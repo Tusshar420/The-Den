@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "approval": {
-      "command": "/Users/work/TheDen/.approval-venv/bin/python3",
-      "args": ["/Users/work/TheDen/approval_server.py"]
+      "command": "/Users/tushar/Data/TheDen/.approval-venv/bin/python3",
+      "args": ["/Users/tushar/Data/TheDen/approval_server.py"]
     }
   }
 }

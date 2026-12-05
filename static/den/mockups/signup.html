@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Sign-up screen · The Den</title>
+<!-- Static design mockup for docs/DESIGN_SHAREABLE.md, Part A. No logic: every state is drawn side by side.
+     Values come from docs/design.md. The real screen will be static/den/DenSignup.dc.html (inline styles). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; background:#05080C; color:#E8EEF3; font-family:'Bricolage Grotesque', system-ui, -apple-system, sans-serif; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  @keyframes denSpin { to { transform:rotate(360deg); } }
+  @keyframes octo-wig { 0%, 100% { transform:rotate(-7deg); } 50% { transform:rotate(7deg); } }
+  @keyframes octo-blink { 0%, 92%, 100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
+
+  /* board around the frames (not part of the design) */
+  .board { max-width:1500px; margin:0 auto; padding:32px 24px 64px; }
+  .board-head { margin-bottom:24px; }
+  .eyebrow { font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#6B7A8A; }
+  .board-title { font-size:26px; font-weight:800; letter-spacing:-.02em; margin-top:4px; }
+  .board-sub { font-size:13.5px; line-height:1.6; color:#93A1B0; margin-top:4px; max-width:760px; }
+  .frames { display:grid; grid-template-columns:repeat(auto-fill, minmax(460px, 1fr)); gap:24px; }
+  .frame-label { display:flex; gap:8px; align-items:baseline; margin:0 0 8px 4px; font-size:13px; font-weight:650; }
+  .frame-label span { font-family:'JetBrains Mono', monospace; font-size:11px; color:#FF7B5C; }
+  .frame-label em { font-style:normal; font-weight:400; color:#6B7A8A; font-size:12px; }
+
+  /* the window */
+  .win { position:relative; min-height:680px; border-radius:16px; overflow:hidden; border:1px solid rgba(255,255,255,0.06);
+         display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px 28px;
+         background:radial-gradient(800px 500px at 50% 0%, rgba(255,123,92,0.10), transparent 60%), #0A0E13; }
+  .card { width:100%; max-width:440px; padding:32px; border-radius:24px; background:rgba(20,28,38,0.45);
+          border:1px solid rgba(255,255,255,0.07); box-shadow:0 24px 60px rgba(0,0,0,0.45); }
+  .top { display:flex; flex-direction:column; align-items:center; text-align:center; }
+  .top .eyebrow { margin-top:14px; }
+  .title { font-size:30px; font-weight:750; letter-spacing:-.01em; margin-top:6px; line-height:1.15; }
+  .body { font-size:15px; line-height:1.6; color:#C2CDD8; margin-top:8px; text-wrap:pretty; }
+  .body b { color:#E8EEF3; font-weight:650; }
+  .fields { margin-top:24px; display:flex; flex-direction:column; gap:14px; }
+  label { display:block; font-size:12.5px; font-weight:650; color:#C2CDD8; margin-bottom:6px; }
+  .input { width:100%; height:46px; padding:0 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.1);
+           background:rgba(6,9,13,0.5); color:#E8EEF3; font:inherit; font-size:15px; outline:none; }
+  .input::placeholder { color:#6B7A8A; }
+  .input.focus { border-color:rgba(255,123,92,0.55); box-shadow:0 0 0 3px rgba(255,123,92,0.15); }
+  .input.bad { border-color:rgba(255,84,112,0.55); box-shadow:0 0 0 3px rgba(255,84,112,0.12); }
+  .input[disabled] { opacity:.6; }
+  textarea.input { height:auto; min-height:84px; padding:12px 14px; resize:none; font-family:'JetBrains Mono', monospace; font-size:12.5px; line-height:1.5; word-break:break-all; }
+  .err { display:flex; gap:6px; align-items:flex-start; margin-top:6px; font-size:12.5px; line-height:1.45; color:#FF8FA2; }
+  .err svg { flex:none; margin-top:1px; }
+  .btn { width:100%; height:46px; margin-top:20px; display:flex; align-items:center; justify-content:center; gap:9px;
+         border:0; border-radius:12px; background:#FF7B5C; color:#1A0A05; font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+  .btn:hover { background:#FFA48C; }
+  .btn.busy { opacity:.8; cursor:default; }
+  .spin { width:15px; height:15px; border-radius:50%; border:2px solid rgba(26,10,5,0.25); border-top-color:#1A0A05; animation:denSpin .8s linear infinite; }
+  .helper { margin-top:10px; text-align:center; font-size:12.5px; color:#93A1B0; }
+  .privacy { display:flex; gap:8px; align-items:flex-start; margin-top:14px; font-size:12px; line-height:1.5; color:#6B7A8A; }
+  .privacy svg { flex:none; margin-top:2px; }
+  .foot { margin-top:18px; font-size:11.5px; color:#6B7A8A; }
+
+  .banner { display:flex; gap:10px; align-items:flex-start; margin-top:20px; padding:12px 14px; border-radius:14px; font-size:13px; line-height:1.5; }
+  .banner + .btn { margin-top:14px; }
+  .banner svg { flex:none; margin-top:1px; }
+  .banner b { font-weight:700; }
+  .banner.amber { background:rgba(255,181,71,0.10); border:1px solid rgba(255,181,71,0.30); color:#FFCB7A; }
+  .banner.red { background:rgba(255,84,112,0.08); border:1px solid rgba(255,84,112,0.32); color:#FF8FA2; }
+  .banner.teal { background:rgba(69,224,200,0.10); border:1px solid rgba(69,224,200,0.30); color:#9FEFE2; }
+  .banner .text { color:#E8EEF3; }
+  .linkrow { display:flex; justify-content:center; margin-top:8px; }
+  .link { border:0; background:none; padding:4px 2px; cursor:pointer; font:inherit; font-size:12.5px; font-weight:650; color:#93A1B0; }
+  .link.coral { color:#FF7B5C; font-size:14px; }
+  .bubble { width:72px; height:72px; border-radius:50%; display:grid; place-items:center; }
+  .bubble.coral { background:rgba(255,123,92,0.10); border:1px solid rgba(255,123,92,0.30); color:#FF7B5C; }
+  .tip { margin-top:16px; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);
+         font-size:13px; line-height:1.55; color:#93A1B0; text-align:left; }
+  .tip b { color:#C2CDD8; font-weight:650; }
+  .stack { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:18px; }
+  .octo-wrap { position:relative; }
+  .tick { position:absolute; right:-6px; top:-4px; width:28px; height:28px; border-radius:50%; background:#45E0C8; color:#04201B;
+          display:grid; place-items:center; box-shadow:0 0 0 3px #0A0E13; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="octo" viewBox="0 0 80 80"><g><g><g style="transform-origin:18px 50px;animation:octo-wig 2.2s ease-in-out 0s infinite"><path d="M18 48 q -5 10 1 18 q 3 5 -4 6" stroke="#FF7B5C" stroke-width="6.5" stroke-linecap="round" fill="none"/></g><g style="transform-origin:27px 50px;animation:octo-wig 2.2s ease-in-out .16s infinite"><path d="M27 48 q 5 10 -1 18 q -3 5 4 6" stroke="#FF7B5C" stroke-width="6.5" stroke-linecap="round" fill="none"/></g><g style="transform-origin:36px 50px;animation:octo-wig 2.2s ease-in-out .32s infinite"><path d="M36 48 q -5 10 1 18 q 3 5 -4 6" stroke="#FF7B5C" stroke-width="6.5" stroke-linecap="round" fill="none"/></g><g style="transform-origin:45px 50px;animation:octo-wig 2.2s ease-in-out .48s infinite"><path d="M45 48 q 5 10 -1 18 q -3 5 4 6" stroke="#FF7B5C" stroke-width="6.5" stroke-linecap="round" fill="none"/></g><g style="transform-origin:54px 50px;animation:octo-wig 2.2s ease-in-out .64s infinite"><path d="M54 48 q -5 10 1 18 q 3 5 -4 6" stroke="#FF7B5C" stroke-width="6.5" stroke-linecap="round" fill="none"/></g><g style="transform-origin:62px 50px;animation:octo-wig 2.2s ease-in-out .8s infinite"><path d="M62 48 q 5 10 -1 18 q -3 5 4 6" stroke="#FF7B5C" stroke-width="6.5" stroke-linecap="round" fill="none"/></g></g><path d="M13 40 C13 16 26 6 40 6 C54 6 67 16 67 40 C67 49 57 53 40 53 C23 53 13 49 13 40 Z" fill="#FF7B5C"/><ellipse cx="29" cy="17" rx="7" ry="4" fill="#fff" opacity=".2" transform="rotate(-20 29 17)"/><g style="transform-origin:40px 34px;animation:octo-blink 4.5s infinite"><ellipse cx="31" cy="34" rx="5.5" ry="6.5" fill="#FFF3EC"/><ellipse cx="49" cy="34" rx="5.5" ry="6.5" fill="#FFF3EC"/><circle cx="31" cy="34" r="2.2" fill="#0B1016"/><circle cx="49" cy="34" r="2.2" fill="#0B1016"/></g></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+    <symbol id="i-wifioff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.2-1.6M2 9.3a15 15 0 0 1 4.3-2.7M22 9.3A15 15 0 0 0 11 5.1M12 20h.01"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 14 0M2 9.3a15 15 0 0 1 20 0M12 20h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="board">
+  <div class="board-head">
+    <div class="eyebrow">Mockup · not wired</div>
+    <div class="board-title">First-open sign-up screen</div>
+    <div class="board-sub">Every state of the screen, side by side. Same card width and the same top block in every state, so it feels like one screen. Full spec: <code>docs/DESIGN_SHAREABLE.md</code>, Part A. Names and emails are made up.</div>
+  </div>
+
+  <div class="frames">
+
+    <!-- 1. Ready -->
+    <div>
+      <div class="frame-label"><span>1</span>Ready <em>first open, name field focused</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="eyebrow">Welcome to The Den</div>
+            <div class="title">Let's get you set up</div>
+            <div class="body">Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.</div>
+          </div>
+          <div class="fields">
+            <div><label for="n1">Your name</label><input id="n1" class="input focus" placeholder="e.g. Priya Shah" autocomplete="name"></div>
+            <div><label for="e1">Work email</label><input id="e1" class="input" type="email" placeholder="name@company.com" autocomplete="email"></div>
+          </div>
+          <button class="btn">Get my licence</button>
+          <div class="privacy"><svg width="13" height="13"><use href="#i-lock"/></svg>We only use your email for your licence and account emails. Your work, files and chats never leave this computer.</div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 2. Fix a field -->
+    <div>
+      <div class="frame-label"><span>2</span>Fix a field <em>pressed with a bad email</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="eyebrow">Welcome to The Den</div>
+            <div class="title">Let's get you set up</div>
+            <div class="body">Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.</div>
+          </div>
+          <div class="fields">
+            <div><label>Your name</label><input class="input" value="Priya Shah"></div>
+            <div><label>Work email</label><input class="input bad focus" value="priya@company" aria-invalid="true">
+              <div class="err"><svg width="14" height="14"><use href="#i-alert"/></svg>That email doesn't look right. Check it for typos, like name@company.com.</div></div>
+          </div>
+          <button class="btn">Get my licence</button>
+          <div class="privacy"><svg width="13" height="13"><use href="#i-lock"/></svg>We only use your email for your licence and account emails. Your work, files and chats never leave this computer.</div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 3. Sending -->
+    <div>
+      <div class="frame-label"><span>3</span>Sending <em>waiting for the reply</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="eyebrow">Welcome to The Den</div>
+            <div class="title">Let's get you set up</div>
+            <div class="body">Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.</div>
+          </div>
+          <div class="fields">
+            <div><label>Your name</label><input class="input" value="Priya Shah" disabled></div>
+            <div><label>Work email</label><input class="input" value="priya@company.com" disabled></div>
+          </div>
+          <button class="btn busy" disabled><span class="spin"></span>Setting things up…</button>
+          <div class="helper" aria-live="polite">This usually takes a few seconds.</div>
+          <div class="privacy"><svg width="13" height="13"><use href="#i-lock"/></svg>We only use your email for your licence and account emails. Your work, files and chats never leave this computer.</div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 4. No internet -->
+    <div>
+      <div class="frame-label"><span>4</span>No internet <em>fields keep what was typed</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="eyebrow">Welcome to The Den</div>
+            <div class="title">Let's get you set up</div>
+            <div class="body">Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.</div>
+          </div>
+          <div class="fields">
+            <div><label>Your name</label><input class="input" value="Priya Shah"></div>
+            <div><label>Work email</label><input class="input" value="priya@company.com"></div>
+          </div>
+          <div class="banner amber" aria-live="polite"><svg width="16" height="16"><use href="#i-wifioff"/></svg><div class="text"><b>You're offline.</b> The Den needs the internet once to set up your licence. Check your Wi-Fi, then press Try again.</div></div>
+          <button class="btn">Try again</button>
+          <div class="privacy"><svg width="13" height="13"><use href="#i-lock"/></svg>We only use your email for your licence and account emails. Your work, files and chats never leave this computer.</div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 4b. Back online -->
+    <div>
+      <div class="frame-label"><span>4b</span>Back online <em>we never send by ourselves</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="eyebrow">Welcome to The Den</div>
+            <div class="title">Let's get you set up</div>
+            <div class="body">Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.</div>
+          </div>
+          <div class="fields">
+            <div><label>Your name</label><input class="input" value="Priya Shah"></div>
+            <div><label>Work email</label><input class="input" value="priya@company.com"></div>
+          </div>
+          <div class="banner teal" aria-live="polite"><svg width="16" height="16"><use href="#i-wifi"/></svg><div class="text">You're back online. Press Try again.</div></div>
+          <button class="btn">Try again</button>
+          <div class="privacy"><svg width="13" height="13"><use href="#i-lock"/></svg>We only use your email for your licence and account emails. Your work, files and chats never leave this computer.</div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 5. Something went wrong -->
+    <div>
+      <div class="frame-label"><span>5</span>Something went wrong <em>unexpected reply or 30 s time-out</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="eyebrow">Welcome to The Den</div>
+            <div class="title">Let's get you set up</div>
+            <div class="body">Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.</div>
+          </div>
+          <div class="fields">
+            <div><label>Your name</label><input class="input" value="Priya Shah"></div>
+            <div><label>Work email</label><input class="input" value="priya@company.com"></div>
+          </div>
+          <div class="banner red" role="alert"><svg width="16" height="16"><use href="#i-alert"/></svg><div class="text"><b>That didn't work.</b> It's not you, it's us. Nothing was lost. Please try again in a minute.</div></div>
+          <button class="btn">Try again</button>
+          <div class="linkrow"><button class="link">Copy details for support</button></div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 6. Too many tries -->
+    <div>
+      <div class="frame-label"><span>6</span>Too many tries <em>rate limit</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="eyebrow">Welcome to The Den</div>
+            <div class="title">Let's get you set up</div>
+            <div class="body">Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.</div>
+          </div>
+          <div class="fields">
+            <div><label>Your name</label><input class="input" value="Priya Shah"></div>
+            <div><label>Work email</label><input class="input" value="priya@company.com"></div>
+          </div>
+          <div class="banner amber" aria-live="polite"><svg width="16" height="16"><use href="#i-clock"/></svg><div class="text"><b>Too many tries in a row.</b> Please wait a few minutes, then try again.</div></div>
+          <button class="btn">Try again</button>
+          <div class="privacy"><svg width="13" height="13"><use href="#i-lock"/></svg>We only use your email for your licence and account emails. Your work, files and chats never leave this computer.</div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 7. Check your email -->
+    <div>
+      <div class="frame-label"><span>7</span>Check your email <em>reply lost, or signed up before</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <div class="bubble coral"><svg width="34" height="34"><use href="#i-mail"/></svg></div>
+            <div class="title" style="margin-top:16px">Check your email</div>
+            <div class="body">We've sent your licence to <b>priya@company.com</b>. It should arrive in a few minutes.</div>
+          </div>
+          <div class="tip">Look for an email from <b>The Den</b> called <b>"Your Den licence"</b>. If you can't see it, check your spam or junk folder.</div>
+          <div class="stack">
+            <button class="link coral">Got the email? Paste your licence key</button>
+            <button class="link">Wrong email? Go back</button>
+          </div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 7b. Signed up before -->
+    <div>
+      <div class="frame-label"><span>7b</span>Signed up before <em>same email used again</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <div class="bubble coral"><svg width="34" height="34"><use href="#i-mail"/></svg></div>
+            <div class="title" style="margin-top:16px">You've signed up before</div>
+            <div class="body">So we've emailed your licence to <b>priya@company.com</b> again.</div>
+          </div>
+          <div class="tip">Look for an email from <b>The Den</b> called <b>"Your Den licence"</b>. If you can't see it, check your spam or junk folder.</div>
+          <div class="stack">
+            <button class="link coral">Got the email? Paste your licence key</button>
+            <button class="link">Wrong email? Go back</button>
+          </div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 8. Paste your key -->
+    <div>
+      <div class="frame-label"><span>8</span>Paste your key <em>shown with the "not a real key" error</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <svg width="60" height="60" style="overflow:visible"><use href="#octo"/></svg>
+            <div class="title" style="margin-top:14px">Paste your licence key</div>
+            <div class="body">Open the email from The Den, copy the long key, and paste it here.</div>
+          </div>
+          <div class="fields">
+            <div><label>Licence key</label><textarea class="input bad" rows="3" aria-invalid="true">eyJpZCI6IjdmM2E5YyIsIm5hbWUiOiJQcml5YSBTaGFoIiwidG9vbHMiOiIqIi</textarea>
+              <div class="err"><svg width="14" height="14"><use href="#i-alert"/></svg>That key didn't work. Make sure you copied all of it, from the first letter to the last.</div></div>
+          </div>
+          <button class="btn">Switch on The Den</button>
+          <div class="linkrow"><button class="link">Back</button></div>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+    <!-- 9. You're in -->
+    <div>
+      <div class="frame-label"><span>9</span>You're in <em>licence switched on</em></div>
+      <div class="win">
+        <div class="card">
+          <div class="top">
+            <div class="octo-wrap"><svg width="72" height="72" style="overflow:visible"><use href="#octo"/></svg><div class="tick"><svg width="15" height="15"><use href="#i-check"/></svg></div></div>
+            <div class="eyebrow">Ready to go</div>
+            <div class="title">You're all set, Priya!</div>
+            <div class="body">The Den is ready. We've also emailed a copy of your licence to <b>priya@company.com</b>. Keep that email: you'll need it if you ever reinstall.</div>
+          </div>
+          <button class="btn" style="margin-top:24px">Open The Den</button>
+        </div>
+        <div class="foot">The Den · version 2.4.0</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body></html>

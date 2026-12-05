@@ -39,3 +39,15 @@ API calls need the key: see "Tushar's Workspace" in the user's global CLAUDE.md 
 
 `.venv/bin/python -m unittest discover -s tests -t .` (about 3 minutes; run it in the background).
 Test a module by loading its file directly with a fake `ctx`, like `tests/test_approval_reminder.py`.
+
+## How to write replies (plain and simple)
+
+The owner is not a developer. Every reply must be easy to understand on the first read.
+
+- Use short, everyday words. No jargon; if a technical term is unavoidable, explain it in a few words.
+- Start with the answer or result in one or two sentences. Details come after, only if needed.
+- Keep sentences short. One idea per sentence. Prefer short bullet points over long paragraphs.
+- Say what you did, what it means for the user, and what (if anything) they need to do next.
+- Don't list file names, function names or code unless the user asks. Describe the effect instead.
+- If something failed or is unfinished, say so plainly and say what happens next.
+- Don't pad. No long recaps, no repeating the question back.

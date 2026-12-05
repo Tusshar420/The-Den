@@ -1619,6 +1619,7 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
   <sc-if value="{{ ovLogin }}" hint-placeholder-val="{{ false }}"><div style="position:fixed; inset:0; z-index:950; overflow:auto; padding-top:env(safe-area-inset-top); background:#05080C;"><button onClick="{{ closeOverlay }}" title="Close (Esc)" style="position:fixed; top:calc(16px + env(safe-area-inset-top)); right:16px; z-index:960; height:38px; display:flex; align-items:center; gap:7px; padding:0 14px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:rgba(20,28,38,0.7); backdrop-filter:blur(16px); cursor:pointer; font-family:inherit; font-size:13px; font-weight:650; color:#E8EEF3;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.2; stroke-linecap:round;"><path d="M6 6l12 12M18 6L6 18"></path></svg>Back to Den</button><dc-import name="DenSystem" currency="{{ currency }}" page="login" overlay="{{ true }}" say="{{ sayFn }}" on-done="{{ closeOverlay }}" hint-size="100%,100vh"></dc-import></div></sc-if>
   <sc-if value="{{ ovTour }}" hint-placeholder-val="{{ false }}"><dc-import name="DenSystem" currency="{{ currency }}" page="tour" overlay="{{ true }}" say="{{ sayFn }}" on-done="{{ tourDoneFn }}" hint-size="0px,0px"></dc-import></sc-if>
   <sc-if value="{{ ovStatus }}" hint-placeholder-val="{{ false }}"><div style="position:fixed; inset:0; z-index:945; overflow:auto; padding-top:env(safe-area-inset-top); background:#0A0E13;"><dc-import name="DenStatus" page="{{ statusPage }}" overlay="{{ true }}" say="{{ sayFn }}" on-done="{{ statusDone }}" on-recover="{{ statusRecover }}" hint-size="100%,100vh"></dc-import></div></sc-if>
+  <sc-if value="{{ suOn }}" hint-placeholder-val="{{ false }}"><div style="position:fixed; inset:0; z-index:990; overflow:auto; background:#0A0E13;"><dc-import name="DenSignup" on-done="{{ suDone }}" hint-size="100%,100vh"></dc-import></div></sc-if>
   <sc-if value="{{ splashOn }}" hint-placeholder-val="{{ true }}">
     <div onDoubleClick="{{ splashEnter }}" onKeyDown="{{ splashKey }}" tabindex="0" ref="{{ splashRef }}" style="position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:24px; background:#0A0E13; cursor:{{ splashCur }}; outline:none; user-select:none; transition:opacity .6s ease, filter .6s ease, transform .6s cubic-bezier(.2,.7,.3,1); opacity:{{ splashOp }}; filter:{{ splashBlur }}; transform:{{ splashT }};">
       <div style="display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center;">
@@ -1792,7 +1793,7 @@ class Component extends DCLogic {
     D.openPalette = cat => this.openPalette(cat);
     D.openPanel = id => this.setState({ rp:id, drawer:false });   /* tours open the Queue / Notifications panel */
     D.showOverlay = o => this.setState({ overlay:o, palette:false });   /* Help › Guides: the welcome tour, the login screen */
-    D.shellIdle = () => this._splashOn === false && !this.state.overlay && !this.state.palette && !!D.prefs().tourDone;   /* tour.js waits for this before "What's new" */
+    D.shellIdle = () => this._splashOn === false && this.state.su === 'off' && !this.state.overlay && !this.state.palette && !!D.prefs().tourDone;   /* tour.js waits for this before "What's new" */
     this.off = D.on(() => this.forceUpdate());
     // Links made for the old dashboard (push notifications, emails, SwiftBar) still land on the right page.
     const legacy = h => { const [v, a, b] = h;
@@ -2063,9 +2064,10 @@ class Component extends DCLogic {
   }
   // One tile per attached file: a thumbnail for a picture, the file's type for anything else.
   fileTiles(list, rm) {
+    const pics = () => (list || []).map(u => ({ id:u.id || u, name:u.name || u.id || u })).filter(x => /\.(png|jpe?g|gif|webp)$/i.test(x.id));
     return (list || []).map(u => { const id = u.id || u; const name = u.name || id; const pic = /\.(png|jpe?g|gif|webp)$/i.test(id); const src = pic ? D.imgUrl(id) : '';
       return { name, img: pic && !!src, doc: !(pic && src), src, ext:(String(name).split('.').pop() || 'FILE').toUpperCase().slice(0, 4), canRm: !!rm,
-        open:() => this.openUpload(id, name, src), rm:() => rm && rm(u) }; });
+        open:() => src ? D.lightbox(pics(), pics().findIndex(x => x.id === id)) : this.openUpload(id, name, src), rm:() => rm && rm(u) }; });
   }
   openUpload(id, name, src) {
     if (src) return window.open(src, '_blank', 'noopener');
@@ -3111,7 +3113,7 @@ class Component extends DCLogic {
         return { showSkel: known && !rdy && !s.pageCrash, pgDisp: rdy && !s.pageCrash ? 'block' : 'none', readyFn:this.readyFn, skel:{ cards:k === 'cards', split:k === 'split', board:k === 'board', list:k === 'list' } }; })(),
       pgMessages: s.active === 'messages', msgInitial: s.msgInitial || '', frameWidth: s.w, msgCollapse:this.msgCollapse,
       pgSoon: !BUILT.includes(s.active),
-      soon: ALLNAV.find(x => x.id === s.active) || { label:'', icon:'' }, sayFn:this.sayFn, openChatFn:this.openChatFn, navFn:this.navFn, setCurrencyFn:this.setCurrencyFn, closeOverlay:this.closeOverlay, tourDoneFn:this.tourDoneFn, ovLogin: s.overlay === 'login', ovTour: s.overlay === 'tour' || (D.store.loaded && !D.store.needKey && !D.prefs().tourDone && this._splashOn === false && !s.tourLater),
+      soon: ALLNAV.find(x => x.id === s.active) || { label:'', icon:'' }, sayFn:this.sayFn, openChatFn:this.openChatFn, navFn:this.navFn, setCurrencyFn:this.setCurrencyFn, closeOverlay:this.closeOverlay, tourDoneFn:this.tourDoneFn, ovLogin: s.overlay === 'login', ovTour: s.overlay === 'tour' || (D.store.loaded && !D.store.needKey && !D.prefs().tourDone && this._splashOn === false && !s.tourLater && s.su === 'off'),
       ...this.vaultVals(s), rpDrag:this.rpDrag, rpDragReset:this.rpDragReset, chatDrag:this.chatDrag, chatDragReset:this.chatDragReset,
       ...(() => { if (!this._wLoaded) { this._wLoaded = true; try { const a = +localStorage.getItem('den.rpWpx'), b = +localStorage.getItem('den.chatWpx'); if (a || b) setTimeout(() => this.setState({ rpWpx:a || undefined, chatWpx:b || undefined }), 0); } catch (x) {} } return {}; })(),
       ...(() => { let seen = false; try { seen = sessionStorage.getItem('den.splash') === '1'; } catch (e) {} const on = !s.spGone && !D.store.needKey && (!seen || s.splashForce); this._splashOn = on; if (on) this.startSplash();
@@ -3125,7 +3127,7 @@ class Component extends DCLogic {
           splashOp: s.spOut ? '0' : '1', splashBlur: s.spOut ? 'blur(10px)' : 'none', splashT: s.spOut ? 'scale(1.04)' : 'none', splashScale: s.spOut ? 'scale(1.6)' : 'none', splashEnter:this.enterSplash, splashKey:e => { if (e.key === 'Enter' || e.key === ' ') this.enterSplash(); }, splashRef:this.splashRef,
           ovStatus: ['crash', 'down', 'maint'].includes(s.overlay), statusPage: s.overlay, statusDone:this.statusDone, statusRecover:this.statusRecover,
           svcDown: down, downTitle: off ? 'The Den isn’t answering' : 'Octopus is offline', downSub: off ? '· retrying every few seconds' : '· ' + held + (held === 1 ? ' task' : ' tasks') + ' waiting · the Den still works',
-          safeMode: !!s.safeMode, exitSafe:() => this.setState({ safeMode:false }), pageCrash: !!s.pageCrash, openDown:() => this.setState({ overlay:'down' }), restartOcto:this.restartOcto }; })(),
+          safeMode: !!s.safeMode, exitSafe:() => { this.setState({ safeMode:false }); const q = location.search.replace(/([?&])safe=1(&|$)/, (m, a, b) => b ? a : '').replace(/^&/, '?'); history.replaceState(null, '', location.pathname + q + location.hash); }, pageCrash: !!s.pageCrash, openDown:() => this.setState({ overlay:'down' }), restartOcto:this.restartOcto }; })(),
       rpLoad: (() => { if (s.rp !== this._lastRp2) { const had = this._lastRp2 !== undefined; this._lastRp2 = s.rp; if (s.rp && had) setTimeout(() => { this.setState({ rpLoad:true }); clearTimeout(this._rpt); this._rpt = setTimeout(() => this.setState({ rpLoad:false }), 420); }, 0); } return !!s.rpLoad || (s.rp === 'todo' && !s.todoReady); })(),
       todoReadyFn:this.todoReadyFn, homeReady: !!D.store.loaded && !s.pageCrash, calFull:() => { if (!this.isDesk()) this.setState({ rp:null }); this.go('calendar'); }, currency: D.currency(),
       heroMood: hero.short === 'Needs you' ? 'wait' : hero.short === 'Working' ? 'work' : hero.short === 'Rate-limited' || hero.short === 'Paused' || hero.asleep ? 'sleep' : (D.finished()[0] && D.finished()[0].status === 'error') ? 'error' : 'idle',
@@ -3252,7 +3254,8 @@ class Component extends DCLogic {
         { name:'Go to', items:[{ label:'Den Home', key:'1' }, { label:'Projects', key:'2' }, { label:'Recipes & schedules', key:'3' }, { label:'Activity', key:'4' }, { label:'Email', key:'5' }, { label:'Message center (panel)', key:'6' }, { label:'Calendar (panel)', key:'7' }, { label:'Reminders (panel)', key:'⌥R' }] },
         { name:'Act', items:[{ label:'Approve next', key:D.keyFor('Approve next') }, { label:'Deny next', key:D.keyFor('Deny next') }, { label:'Morning briefing', key:'G' }, { label:'Palette: next category', key:'Tab' }] }
       ],
-      ...this.gateVals(s)
+      ...this.gateVals(s),
+      ...this.suVals(s)
     };
   }
 
@@ -3280,6 +3283,18 @@ class Component extends DCLogic {
           .then(a => { this.setState({ wsForm:null }); if (a && a.id) D.setArea(a.id); }).catch(() => {}); }
     };
   }
+  /* First-open sign-up on a colleague's Den (modules/signup_license, page DenSignup). Asked once per load,
+     after sign-in. The module decides: only an install whose sign-up isn't finished gets the screen. */
+  suVals(s) {
+    if (!s.su && !this._suAsked && D.store.loaded && !D.store.needKey) {
+      this._suAsked = true;
+      D.api('/modules/commands/den-signup-state', { method:'POST', body:{ arg:'' } })
+        .then(r => this.setState({ su: r && r.result && r.result.show ? 'show' : 'off' }))
+        .catch(() => this.setState({ su:'off' }));
+    }
+    return { suOn: s.su === 'show' && !this._splashOn, suDone: this.suDoneFn };
+  }
+  suDoneFn = () => { this.setState({ su:'off' }); D.refresh && D.refresh().catch(() => {}); };
   gateVals(s) {
     /* Signing in (login.py via Den.auth): a username and password. "setup" creates the login (or resets a
        forgotten password) and needs the API key once - unless this browser still keeps the old key. */

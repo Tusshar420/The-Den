@@ -640,6 +640,12 @@ class HelloExample(ModTest):
         self.mgr = ModuleManager(ROOT)
         self.addCleanup(lambda: self.mgr.stop_all())
 
+    def assertClean(self):
+        # Every real module starts here, and others (usage_counts, den_collab) listen to events
+        # too: only hello's own registrations must be gone.
+        self.assertEqual(set(tools.REGISTRY), self.before[0])
+        self.assertEqual(events.count("hello"), 0)
+
     def test_load_register_use_disable_reload_unload(self):
         self.mgr.start_all()
         self.assertEqual(self.mgr.status("hello")["status"], RUNNING)
@@ -674,7 +680,7 @@ class HelloExample(ModTest):
         self.mgr.set_config("hello", {"greeting": "Namaste"})
         self.assertEqual(self.mgr.run_command("hello", "Den"), "Namaste, Den!")
         self.assertEqual(tools.get("hello").execute("greet", {"name": "Den"}, actions.make_context(None))["text"], "Namaste, Den!")
-        self.assertEqual(snapshot()[1], self.before[1] + 1)
+        self.assertEqual(events.count("hello"), 1)
         self.mgr.stop_all()
         self.assertClean()
         self.assertEqual(self.st("hello")["status"], DISABLED)

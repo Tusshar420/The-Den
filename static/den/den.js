@@ -335,6 +335,36 @@
     return '';
   }
 
+  // Picture viewer: opens on the same page in a modal. Left/Right arrows (keys or buttons) move between the pictures, Esc closes.
+  // items = [{ id, name }] (upload ids), start = which one to show first.
+  let lbEl = null;
+  function lightbox(items, start) {
+    items = (items || []).filter(x => x && x.id); if (!items.length) return;
+    if (lbEl) lbEl.close();
+    let i = Math.max(0, Math.min(start || 0, items.length - 1)); let off = null;
+    const root = document.createElement('div');
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
+    root.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(5,9,14,0.88);backdrop-filter:blur(8px);animation:denRise .18s ease-out;';
+    const mk = (txt, css, title) => { const b = document.createElement('button'); b.textContent = txt; b.title = title; b.setAttribute('aria-label', title);
+      b.style.cssText = 'position:absolute;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.14);background:rgba(20,28,38,0.8);color:#E8EEF3;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;' + css; root.appendChild(b); return b; };
+    const img = document.createElement('img'); img.alt = '';
+    img.style.cssText = 'max-width:90vw;max-height:80vh;object-fit:contain;border-radius:12px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.8);background:rgba(255,255,255,0.04);';
+    const cap = document.createElement('div'); cap.style.cssText = 'position:absolute;bottom:22px;left:0;right:0;text-align:center;font:600 13px Inter,system-ui,sans-serif;color:#C2CDD8;pointer-events:none;';
+    const x = mk('×', 'top:20px;right:20px;', 'Close (Esc)'), prev = mk('‹', 'left:20px;top:50%;margin-top:-22px;', 'Previous (←)'), next = mk('›', 'right:20px;top:50%;margin-top:-22px;', 'Next (→)');
+    root.insertBefore(img, root.firstChild); root.appendChild(cap);
+    const show = () => { const it = items[i]; const u = imgUrl(it.id); img.style.opacity = u ? '1' : '0.3'; if (u && img.getAttribute('src') !== u) img.src = u;
+      cap.textContent = (it.name || '') + (items.length > 1 ? '   ·   ' + (i + 1) + ' / ' + items.length : '');
+      prev.style.display = next.style.display = items.length > 1 ? 'grid' : 'none'; };
+    const go = d => { i = (i + d + items.length) % items.length; show(); };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); go(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(-1); } };
+    function close() { document.removeEventListener('keydown', key, true); if (off) off(); root.remove(); if (lbEl && lbEl.root === root) lbEl = null; }
+    x.onclick = close; prev.onclick = e => { e.stopPropagation(); go(-1); }; next.onclick = e => { e.stopPropagation(); go(1); };
+    root.onclick = e => { if (e.target === root) close(); };
+    document.addEventListener('keydown', key, true);
+    subs.add(show); off = () => subs.delete(show);   // pictures load in the background; refresh when one arrives
+    show(); document.body.appendChild(root); lbEl = { root, close };
+  }
+
   // ---------------------------------------------------------------- conversations: what's new, where to scroll
   // Like the big messengers: a chat opens at the first reply you haven't seen (under a "New messages" line), or at
   // the bottom; it follows new replies while you're at the bottom, and offers "↓ new" when you've scrolled up.
@@ -620,7 +650,7 @@
 
   const Den = {
     C, PALETTE, tint, store, api, refresh, start, need, load, invalidate, act, emit, track: usage.track,
-    commandOf, imgUrl, firstUnread, markSeen, chatScroll, chatToEnd, chatSent, msgEditVals, quoteSplit, lastError: () => errors[errors.length - 1] || null, prefs, setPref, keyFor, shortcut, SHORTCUT_DEFAULTS, workspaces, workspace, addWorkspace, updateWorkspace, useWorkspace, removeWorkspace, base,
+    commandOf, imgUrl, lightbox, firstUnread, markSeen, chatScroll, chatToEnd, chatSent, msgEditVals, quoteSplit, lastError: () => errors[errors.length - 1] || null, prefs, setPref, keyFor, shortcut, SHORTCUT_DEFAULTS, workspaces, workspace, addWorkspace, updateWorkspace, useWorkspace, removeWorkspace, base,
     auth, key: () => { try { return localStorage.getItem(KEY_STORAGE) || ''; } catch (e) { return ''; } },
     setKey: k => { try { localStorage.setItem(KEY_STORAGE, k.trim()); } catch (e) {} store.needKey = false; start(); },
     on: fn => { subs.add(fn); return () => subs.delete(fn); },

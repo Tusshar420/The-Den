@@ -1,0 +1,16 @@
+{
+  "name": "hostinger_deploys",
+  "version": "1.0.0",
+  "description": "A Deployments tab on a project's page: its Hostinger Node.js deployments (author, branch, commit, time, status), read with the Hostinger API token saved in the project's Env & credentials.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "cache_seconds": {"type": "integer", "default": 60},
+    "per_page": {"type": "integer", "default": 25}
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

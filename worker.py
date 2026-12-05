@@ -729,11 +729,12 @@ async def run_claude_task(prompt: str, project_path: str, task_id: int,
     rejected_reset: Optional[datetime] = None
     loose_lines: list[str] = []  # non-JSON stdout (e.g. an old CLI's plain text)
     seen_session: Optional[str] = None
+    got_reply = False   # Claude has answered at least once, so its session holds the request
     last_output = time.monotonic()   # the stuck watch: when Claude Code last printed anything
     stuck = False
 
     async def read_stdout() -> None:
-        nonlocal result_msg, rejected_reset, seen_session, last_output
+        nonlocal result_msg, rejected_reset, seen_session, last_output, got_reply
         assert proc.stdout is not None
         while True:
             raw = await proc.stdout.readline()
@@ -756,6 +757,7 @@ async def run_claude_task(prompt: str, project_path: str, task_id: int,
             if observer:
                 observer.observe(msg)
             if kind == "assistant":
+                got_reply = True
                 for block in (msg.get("message") or {}).get("content") or []:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
                         text = describe_tool(block.get("name", ""), block.get("input") or {}, project_path)
@@ -831,6 +833,13 @@ async def run_claude_task(prompt: str, project_path: str, task_id: int,
 
     new_mode = _mode_switch.pop(task_id, None)
     if new_mode and task_id not in _stopped and result_msg is None:
+        if not got_reply:
+            # Switched before Claude answered: its session may not hold the request yet, and
+            # "carry on" would leave it guessing what to do. So send the request again.
+            db.add_task_event(task_id, "note", f"Permission mode changed to {new_mode} - starting the request again")
+            return await run_claude_task(
+                prompt, project_path, task_id, session_id, model=model, permission_mode=new_mode,
+                extra_args=extra_args, observer=observer, account_id=account_id)
         db.add_task_event(task_id, "note", f"Permission mode changed to {new_mode} - continuing the same session")
         return await run_claude_task(
             f"The permission mode was just changed to {new_mode}. Carry on exactly where you left off.",
