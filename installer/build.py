@@ -44,7 +44,7 @@ EXCLUDE = [
     (".venv/", "Python environments"), (".approval-venv/", "Python environments"), ("venv/", "Python environments"),
     (".git/", "git history"), (".gitignore", "git settings"), (".claude/", "editor settings"),
     (".scratch*/", "scratch folders"), ("__pycache__/", "compiled caches"), ("*.pyc", "compiled caches"), (".DS_Store", "Mac clutter"),
-    ("*.log", "logs"),
+    ("*.log", "logs"), ("modules/hello/", "example module for developers"),
     ("tests/", "tests"), ("data/", "design prototypes"), ("design_handoff*/", "design files"), ("prompts/", "the owner's prompts"),
     ("docs/DEN_UI_HANDOVER.*", "design files"), ("Tushars-Workspace-Overview.pdf", "the owner's overview"),
     ("setup/*.plist", "the owner's launchd file (holds his key)"), ("CLAUDE.md", "the owner's coding rules"),

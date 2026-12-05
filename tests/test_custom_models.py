@@ -68,8 +68,9 @@ class CustomModels(test_e2e.E2E):
         self.assertIn(img["id"], router.registry()["routing"]["categories"]["image"]["candidates"])
         cc = self.http("POST", "/octopus/models", {"label": "Claude Code (Sonnet)", "provider": "claude_code", "model": "sonnet",
                                                     "use_for": ["coding", "general"]})
-        self.assertEqual((cc["id"], cc["lane"], cc["scarce"], cc["vision"]), ("claude-code-sonnet", "agent", True, True))
-        self.assertEqual(router.registry()["routing"]["categories"]["coding"]["candidates"], ["claude-code", "claude-code-sonnet"])
+        # models.json already ships a "claude-code-sonnet", so the new one gets a free id next to it
+        self.assertEqual((cc["id"], cc["lane"], cc["scarce"], cc["vision"]), ("claude-code-sonnet-2", "agent", True, True))
+        self.assertIn("claude-code-sonnet-2", router.registry()["routing"]["categories"]["coding"]["candidates"])
 
     def test_edit_switch_off_and_remove(self):
         mid = self.http("POST", "/octopus/models", NOVA)["id"]

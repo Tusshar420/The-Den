@@ -18,3 +18,4 @@ mcp-config.local.json
 dist/
 .den-stop
 .den-service.lock
+modules/hello/

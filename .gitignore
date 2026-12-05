@@ -41,3 +41,9 @@ mcp-config.local.json
 dist/
 .den-stop
 .den-service.lock
+# Central server: its database, backups and local secrets - never commit them.
+server/data/
+server/.env
+
+# Scratch folders (trial scripts and screenshots from building features) - never commit them.
+.scratch*/

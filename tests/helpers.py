@@ -27,6 +27,14 @@ for _var in ("OPENAI_API_KEY", "GEMINI_API_KEY", "ACTIVITYSMITH_API_KEY", "GOOGL
     os.environ.pop(_var, None)
 
 import db  # noqa: E402
+import accounts as _accounts  # noqa: E402
+import api_keys as _api_keys  # noqa: E402
+
+# Tests never read the owner's real key files (extra OpenAI/Gemini keys, Claude accounts): point them at an
+# empty folder for the whole run. Tests that need a file of their own still swap FILE in their setUp.
+_KEY_DIR = tempfile.mkdtemp(prefix="den-test-keys-")
+_api_keys.FILE = Path(_KEY_DIR) / "api_keys.json"
+_accounts.FILE = Path(_KEY_DIR) / "accounts.json"
 from assistant import tools  # noqa: E402
 from assistant.providers.base import CalendarProvider, EmailProvider  # noqa: E402
 
