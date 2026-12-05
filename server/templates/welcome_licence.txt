@@ -1,0 +1,30 @@
+Hi $first_name,
+
+$opening
+
+Most of the time you don't need to do anything. The Den switches on by
+itself after you sign up. If it's already working, you're done.
+
+If The Den asks for your licence key:
+1. Open The Den.
+2. Click "Got the email? Paste your licence key".
+3. Copy the whole key below and paste it in.
+4. Click "Switch on The Den".
+
+Your licence key (copy all of it, from the first letter to the last):
+
+$licence_key
+
+Please keep this email. You'll need the key again if you reinstall
+The Den or move to a new computer.
+
+A few things to know:
+- Your licence works on one computer.
+- The Den keeps your work, files and chats on your computer. They are
+  never sent to us.
+- The Den only sends usage counts: which parts you use, how many times,
+  and when.
+
+Need help? Reply to this email or ask $owner_name.
+
+The Den

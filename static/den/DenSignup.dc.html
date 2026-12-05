@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up · The Den</title>
+<script src="./den.js"></script>
+<script src="./support.js"></script>
+<!-- Only used when this file is opened on its own (a preview). Inside the dashboard, DenHome's <style> provides these. -->
+<style>
+html,body{margin:0;background:#0A0E13;color-scheme:dark;}
+*{box-sizing:border-box;}
+input::placeholder,textarea::placeholder{color:#6B7A8A;}
+@keyframes denSpin{to{transform:rotate(360deg)}}
+@keyframes denRise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes octo-wig{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes octo-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes octo-dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-6deg)}75%{transform:translateY(-6px) rotate(6deg)}}
+@keyframes octo-shadow{0%,100%{transform:scaleX(1);opacity:.9}50%{transform:scaleX(.7);opacity:.5}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+<x-dc>
+<main style="min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px 28px; box-sizing:border-box; font-family:'Bricolage Grotesque', system-ui, -apple-system, sans-serif; color:#E8EEF3; background:radial-gradient(800px 500px at 50% 0%, rgba(255,123,92,0.10), transparent 60%), #0A0E13;">
+  <div style="width:100%; max-width:440px; padding:{{ cardPad }}; border-radius:24px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.07); box-shadow:0 24px 60px rgba(0,0,0,0.45); animation:denRise .4s cubic-bezier(.2,.7,.3,1); box-sizing:border-box;">
+
+    <!-- Top block: the octopus (or the mail bubble) and the words for this step -->
+    <div style="display:flex; flex-direction:column; align-items:center; text-align:center;">
+      <sc-if value="{{ showOcto }}" hint-placeholder-val="{{ true }}">
+        <div style="position:relative; width:{{ octoPx }}; height:{{ octoPx }}; display:grid; place-items:center;">
+          <dc-import name="DenOcto" mood="{{ octoMood }}" size="{{ octoSize }}" hint-size="72px,72px"></dc-import>
+          <sc-if value="{{ showTick }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute; right:-6px; top:-4px; width:28px; height:28px; border-radius:50%; background:#45E0C8; color:#04201B; display:grid; place-items:center; box-shadow:0 0 0 3px #0A0E13; animation:denRise .4s cubic-bezier(.2,.7,.3,1);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:3; stroke-linecap:round; stroke-linejoin:round;"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showMail }}" hint-placeholder-val="{{ false }}">
+        <span aria-hidden="true" style="width:72px; height:72px; border-radius:50%; display:grid; place-items:center; background:rgba(255,123,92,0.10); border:1px solid rgba(255,123,92,0.30); color:#FF7B5C;"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M3.5 6.5l8.5 6.5 8.5-6.5"></path></svg></span>
+      </sc-if>
+      <sc-if value="{{ showEyebrow }}" hint-placeholder-val="{{ true }}"><div style="margin-top:14px; font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.14em; color:#6B7A8A;">WELCOME TO THE DEN</div></sc-if>
+      <h1 tabIndex="-1" ref="{{ titleRef }}" style="margin:{{ titleGap }} 0 0; font-size:{{ titleSize }}; font-weight:750; letter-spacing:-.01em; line-height:1.15; outline:none; user-select:none;">{{ title }}</h1>
+      <p style="margin:8px 0 0; font-size:15px; line-height:1.6; color:#C2CDD8; text-wrap:pretty;">{{ bodyA }}<sc-if value="{{ bodyEmail }}" hint-placeholder-val="{{ false }}"><b style="color:#E8EEF3; font-weight:650; overflow-wrap:anywhere;">{{ bodyEmail }}</b></sc-if>{{ bodyB }}</p>
+    </div>
+
+    <!-- Loading (only for a moment while we read where sign-up is up to) -->
+    <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+      <div role="status" aria-label="Loading" style="display:flex; justify-content:center; margin-top:24px;"><span style="width:20px; height:20px; border-radius:50%; border:2px solid rgba(255,255,255,0.12); border-top-color:#FF7B5C; animation:denSpin .8s linear infinite;"></span></div>
+    </sc-if>
+
+    <!-- 1-6: name and email -->
+    <sc-if value="{{ isForm }}" hint-placeholder-val="{{ false }}">
+      <form onSubmit="{{ onFormSubmit }}" noValidate="{{ true }}" style="margin:24px 0 0;">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <label for="den-su-name" style="display:block; margin-bottom:6px; font-size:12.5px; font-weight:650; color:#C2CDD8;">Your name</label>
+            <input id="den-su-name" ref="{{ nameRef }}" type="text" name="name" value="{{ name }}" onChange="{{ onName }}" onFocus="{{ focusName }}" onBlur="{{ blurField }}" placeholder="e.g. Priya Shah" autoComplete="name" maxLength="200" disabled="{{ busy }}" aria-invalid="{{ nameInvalid }}" aria-describedby="{{ nameDesc }}" style="width:100%; height:46px; padding:0 14px; border-radius:12px; background:rgba(6,9,13,0.5); border:1px solid {{ nameBd }}; box-shadow:{{ nameRing }}; color:#E8EEF3; font-family:inherit; font-size:15px; outline:none; opacity:{{ fieldOp }}; transition:border-color .15s, box-shadow .15s; box-sizing:border-box;">
+            <sc-if value="{{ nameErr }}" hint-placeholder-val="{{ false }}"><div id="den-su-name-err" style="display:flex; gap:6px; align-items:flex-start; margin-top:6px; font-size:12.5px; line-height:1.45; color:#FF8FA2;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="flex:none; margin-top:1px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg><span>{{ nameErr }}</span></div></sc-if>
+          </div>
+          <div>
+            <label for="den-su-email" style="display:block; margin-bottom:6px; font-size:12.5px; font-weight:650; color:#C2CDD8;">Work email</label>
+            <input id="den-su-email" ref="{{ emailRef }}" type="email" name="email" value="{{ email }}" onChange="{{ onEmail }}" onFocus="{{ focusEmail }}" onBlur="{{ blurField }}" placeholder="name@company.com" autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" maxLength="254" disabled="{{ busy }}" aria-invalid="{{ emailInvalid }}" aria-describedby="{{ emailDesc }}" style="width:100%; height:46px; padding:0 14px; border-radius:12px; background:rgba(6,9,13,0.5); border:1px solid {{ emailBd }}; box-shadow:{{ emailRing }}; color:#E8EEF3; font-family:inherit; font-size:15px; outline:none; opacity:{{ fieldOp }}; transition:border-color .15s, box-shadow .15s; box-sizing:border-box;">
+            <sc-if value="{{ emailErr }}" hint-placeholder-val="{{ false }}"><div id="den-su-email-err" style="display:flex; gap:6px; align-items:flex-start; margin-top:6px; font-size:12.5px; line-height:1.45; color:#FF8FA2;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="flex:none; margin-top:1px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg><span>{{ emailErr }}</span></div></sc-if>
+          </div>
+        </div>
+        <div aria-live="polite">
+          <sc-if value="{{ banner }}" hint-placeholder-val="{{ false }}">
+            <div role="{{ banner.role }}" style="display:flex; gap:10px; align-items:flex-start; margin-top:20px; padding:12px 14px; border-radius:14px; background:{{ banner.bg }}; border:1px solid {{ banner.bd }}; font-size:13px; line-height:1.5; text-align:left;">
+              <span aria-hidden="true" style="flex:none; display:inline-flex; margin-top:1px; color:{{ banner.c }};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><path d="{{ banner.icon }}"></path></svg></span>
+              <span style="color:#E8EEF3;"><sc-if value="{{ banner.bold }}" hint-placeholder-val="{{ false }}"><b style="font-weight:700; color:{{ banner.c }};">{{ banner.bold }} </b></sc-if>{{ banner.text }}</span>
+            </div>
+            <sc-if value="{{ banner.copy }}" hint-placeholder-val="{{ false }}"><div style="display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:6px;"><button type="button" onClick="{{ copyDetails }}" style-focus-visible="outline:2px solid #FF7B5C; outline-offset:2px;" style-hover="color:#E8EEF3;" style="border:0; background:none; padding:4px 2px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#93A1B0;">Copy details for support</button><sc-if value="{{ copiedNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px; color:#93A1B0; text-align:center;">{{ copiedNote }}</span></sc-if></div></sc-if>
+          </sc-if>
+        </div>
+        <button type="submit" disabled="{{ busy }}" style-hover="background:#FFA48C;" style-focus-visible="outline:2px solid #FFA48C; outline-offset:3px;" style="width:100%; height:46px; margin-top:{{ btnGap }}; display:flex; align-items:center; justify-content:center; gap:9px; border:0; border-radius:12px; background:#FF7B5C; color:#1A0A05; font-family:inherit; font-size:15px; font-weight:700; cursor:{{ btnCur }}; opacity:{{ btnOp }};">
+          <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:15px; height:15px; border-radius:50%; border:2px solid rgba(26,10,5,0.25); border-top-color:#1A0A05; animation:denSpin .8s linear infinite;"></span></sc-if>{{ btnLabel }}
+        </button>
+        <div aria-live="polite"><sc-if value="{{ helper }}" hint-placeholder-val="{{ false }}"><div style="margin-top:10px; text-align:center; font-size:12.5px; color:#93A1B0;">{{ helper }}</div></sc-if></div>
+        <div style="display:flex; gap:8px; align-items:flex-start; margin-top:14px; font-size:12px; line-height:1.5; color:#6B7A8A;"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="flex:none; margin-top:2px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><span>We only use your email for your licence and account emails. Your work, files and chats never leave this computer.</span></div>
+      </form>
+    </sc-if>
+
+    <!-- 7: check your email -->
+    <sc-if value="{{ isEmail }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:16px; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); font-size:13px; line-height:1.55; color:#93A1B0; text-align:left;">Look for an email from <b style="color:#C2CDD8; font-weight:650;">The Den</b> called <b style="color:#C2CDD8; font-weight:650;">"Your Den licence"</b>. If you can't see it, check your spam or junk folder.</div>
+      <div style="display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:18px;">
+        <button type="button" onClick="{{ toPaste }}" style-hover="color:#FFA48C;" style-focus-visible="outline:2px solid #FF7B5C; outline-offset:2px;" style="border:0; background:none; padding:6px 4px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:650; color:#FF7B5C;">Got the email? Paste your licence key</button>
+        <button type="button" onClick="{{ backToForm }}" style-hover="color:#E8EEF3;" style-focus-visible="outline:2px solid #FF7B5C; outline-offset:2px;" style="border:0; background:none; padding:4px 2px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#93A1B0;">Wrong email? Go back</button>
+      </div>
+    </sc-if>
+
+    <!-- 8: paste the licence key -->
+    <sc-if value="{{ isPaste }}" hint-placeholder-val="{{ false }}">
+      <form onSubmit="{{ onPasteSubmit }}" noValidate="{{ true }}" style="margin:24px 0 0;">
+        <sc-if value="{{ autoNote }}" hint-placeholder-val="{{ false }}"><div style="margin:-8px 0 16px; padding:12px 14px; border-radius:14px; background:rgba(255,181,71,0.10); border:1px solid rgba(255,181,71,0.30); font-size:13px; line-height:1.5; color:#E8EEF3; text-align:left;">We couldn't switch on The Den by itself. Paste the key from your email to finish.</div></sc-if>
+        <label for="den-su-key" style="display:block; margin-bottom:6px; font-size:12.5px; font-weight:650; color:#C2CDD8;">Licence key</label>
+        <textarea id="den-su-key" ref="{{ keyRef }}" name="licence" rows="3" value="{{ key }}" onChange="{{ onKey }}" onKeyDown="{{ keyEnter }}" onFocus="{{ focusKey }}" onBlur="{{ blurField }}" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck="false" disabled="{{ busy }}" aria-invalid="{{ keyInvalid }}" aria-describedby="{{ keyDesc }}" style="display:block; width:100%; min-height:84px; padding:12px 14px; border-radius:12px; background:rgba(6,9,13,0.5); border:1px solid {{ keyBd }}; box-shadow:{{ keyRing }}; color:#E8EEF3; font-family:'JetBrains Mono', monospace; font-size:12.5px; line-height:1.5; word-break:break-all; resize:none; outline:none; opacity:{{ fieldOp }}; transition:border-color .15s, box-shadow .15s; box-sizing:border-box;"></textarea>
+        <sc-if value="{{ keyErr }}" hint-placeholder-val="{{ false }}"><div id="den-su-key-err" style="display:flex; gap:6px; align-items:flex-start; margin-top:6px; font-size:12.5px; line-height:1.45; color:#FF8FA2;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="flex:none; margin-top:1px; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg><span>{{ keyErr }}</span></div></sc-if>
+        <div aria-live="polite">
+          <sc-if value="{{ banner }}" hint-placeholder-val="{{ false }}">
+            <div role="{{ banner.role }}" style="display:flex; gap:10px; align-items:flex-start; margin-top:20px; padding:12px 14px; border-radius:14px; background:{{ banner.bg }}; border:1px solid {{ banner.bd }}; font-size:13px; line-height:1.5; text-align:left;">
+              <span aria-hidden="true" style="flex:none; display:inline-flex; margin-top:1px; color:{{ banner.c }};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><path d="{{ banner.icon }}"></path></svg></span>
+              <span style="color:#E8EEF3;"><sc-if value="{{ banner.bold }}" hint-placeholder-val="{{ false }}"><b style="font-weight:700; color:{{ banner.c }};">{{ banner.bold }} </b></sc-if>{{ banner.text }}</span>
+            </div>
+            <sc-if value="{{ banner.copy }}" hint-placeholder-val="{{ false }}"><div style="display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:6px;"><button type="button" onClick="{{ copyDetails }}" style-focus-visible="outline:2px solid #FF7B5C; outline-offset:2px;" style-hover="color:#E8EEF3;" style="border:0; background:none; padding:4px 2px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#93A1B0;">Copy details for support</button><sc-if value="{{ copiedNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px; color:#93A1B0; text-align:center;">{{ copiedNote }}</span></sc-if></div></sc-if>
+          </sc-if>
+        </div>
+        <button type="submit" disabled="{{ busy }}" style-hover="background:#FFA48C;" style-focus-visible="outline:2px solid #FFA48C; outline-offset:3px;" style="width:100%; height:46px; margin-top:{{ btnGap }}; display:flex; align-items:center; justify-content:center; gap:9px; border:0; border-radius:12px; background:#FF7B5C; color:#1A0A05; font-family:inherit; font-size:15px; font-weight:700; cursor:{{ btnCur }}; opacity:{{ btnOp }};">
+          <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width:15px; height:15px; border-radius:50%; border:2px solid rgba(26,10,5,0.25); border-top-color:#1A0A05; animation:denSpin .8s linear infinite;"></span></sc-if>{{ pasteLabel }}
+        </button>
+        <div style="display:flex; justify-content:center; margin-top:8px;"><button type="button" onClick="{{ pasteBack }}" style-hover="color:#E8EEF3;" style-focus-visible="outline:2px solid #FF7B5C; outline-offset:2px;" style="border:0; background:none; padding:4px 2px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#93A1B0;">Back</button></div>
+      </form>
+    </sc-if>
+
+    <!-- 9: you're in -->
+    <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+      <button type="button" ref="{{ openRef }}" onClick="{{ openDen }}" style-hover="background:#FFA48C;" style-focus-visible="outline:2px solid #FFA48C; outline-offset:3px;" style="width:100%; height:46px; margin-top:24px; display:flex; align-items:center; justify-content:center; border:0; border-radius:12px; background:#FF7B5C; color:#1A0A05; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;">Open The Den</button>
+    </sc-if>
+  </div>
+  <div style="margin-top:18px; font-size:11.5px; color:#6B7A8A;">{{ footer }}</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:900,&quot;height&quot;:760},&quot;onDone&quot;:{&quot;editor&quot;:&quot;function&quot;,&quot;tsType&quot;:&quot;(why: string) => void&quot;}}">
+const D = window.Den;
+/*
+  First-open sign-up (docs/DESIGN_SHAREABLE.md part A, words from docs/COPY_SHAREABLE.md section 1).
+  Talks only to the signup_license module: den-signup-state, den-signup, den-signup-paste, den-signup-activate.
+  Every reply has ok, code, message and next (done, check_email, paste, retry, wait, fix).
+  Views: loading, form (states 1-6), email (7), paste (8), done (9).
+  Runtime notes: comments stay on their own lines, renderVals errors are swallowed (keep it simple),
+  and componentDidUpdate gets no prevState.
+*/
+const RED = { c:'#FF8FA2', bg:'rgba(255,84,112,0.08)', bd:'rgba(255,84,112,0.32)', role:'alert' };
+const AMBER = { c:'#FFB547', bg:'rgba(255,181,71,0.10)', bd:'rgba(255,181,71,0.30)', role:'status' };
+const TEAL = { c:'#45E0C8', bg:'rgba(69,224,200,0.10)', bd:'rgba(69,224,200,0.30)', role:'status' };
+const ICON = {
+  alert:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7.5v5.5M12 16.5v.01',
+  wifiOff:'M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.2-1.6M2 9.3a15 15 0 0 1 4.3-2.7M22 9.3A15 15 0 0 0 11 5.1M12 20h.01',
+  wifi:'M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 14 0M2 9.3a15 15 0 0 1 20 0M12 20h.01',
+  clock:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2'
+};
+const BANNERS = {
+  offline: { ...AMBER, icon:ICON.wifiOff, bold:"You're offline.", text:'The Den needs the internet once to set up your licence. Check your Wi-Fi, then press Try again.' },
+  back: { ...TEAL, icon:ICON.wifi, bold:'', text:"You're back online. Press Try again." },
+  failed: { ...RED, icon:ICON.alert, bold:"That didn't work.", text:"It's not you, it's us. Nothing was lost. Please try again in a minute.", copy:true },
+  rate: { ...AMBER, icon:ICON.clock, bold:'Too many tries in a row.', text:'Please wait a few minutes, then try again.' },
+  busy: { ...AMBER, icon:ICON.clock, bold:'', text:"We're already setting things up. Please wait a moment." }
+};
+const MSG = {
+  name_empty:'Please type your name.',
+  name_long:"That's a bit long. Please keep it under 80 letters.",
+  email_empty:'Please type your email.',
+  email_bad:"That email doesn't look right. Check it for typos, like name@company.com.",
+  token_empty:'Please paste the key from your email.'
+};
+/* Same rule as the module (and the server), so a press only goes out when it can pass. */
+const EMAIL_RE = /^[^@\s<>()\[\]\\,;:"]{1,64}@[^@\s<>()\[\]\\,;:"]+\.[^@\s<>()\[\]\\,;:"]+$/;
+const WAIT_MS = 40000;
+const SLOW_MS = 15000;
+const RING = '0 0 0 3px rgba(255,123,92,0.15)';
+const RING_BAD = '0 0 0 3px rgba(255,84,112,0.12)';
+
+function checkName(v) {
+  const n = String(v || '').trim().split(/\s+/).join(' ');
+  if (!n) return 'name_empty';
+  if (n.length > 80) return 'name_long';
+  return '';
+}
+function checkEmail(v) {
+  const e = String(v || '').trim().toLowerCase();
+  if (!e) return 'email_empty';
+  const dom = e.split('@').pop();
+  if (e.length > 254 || !EMAIL_RE.test(e) || dom.startsWith('.') || dom.endsWith('.') || dom.includes('..')) return 'email_bad';
+  return '';
+}
+function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || 'there'; }
+function cmd(name, arg) {
+  const call = D.api('/modules/commands/' + name, { method:'POST', body:{ arg: arg ? JSON.stringify(arg) : '' } }).then(r => (r && r.result) || {});
+  let t = null;
+  const limit = new Promise((_, no) => { t = setTimeout(() => { const e = new Error('timeout'); e.timeout = true; no(e); }, WAIT_MS); });
+  return Promise.race([call, limit]).finally(() => clearTimeout(t));
+}
+
+class Component extends DCLogic {
+  state = { view:'loading', name:'', email:'', key:'', errs:{}, focus:'', busy:false, slow:false, banner:null, code:'',
+    exists:false, autoNote:false, pasteFrom:'form', copied:false, version:'', owner:'', doneName:'', doneEmail:'', dance:false, w:1024 };
+
+  componentDidMount() {
+    this.onResize = () => this.setState({ w: window.innerWidth });
+    this.onOnline = () => { if (this.state.banner === 'offline') this.setState({ banner:'back' }); };
+    this.onOffline = () => { if (this.state.banner === 'back') this.setState({ banner:'offline' }); };
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('online', this.onOnline);
+    window.addEventListener('offline', this.onOffline);
+    this.setState({ w: window.innerWidth });
+    this.load();
+  }
+  componentWillUnmount() {
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('online', this.onOnline);
+    window.removeEventListener('offline', this.onOffline);
+    clearTimeout(this.slowT); clearTimeout(this.danceT); clearTimeout(this.waitT); clearTimeout(this.focusT);
+    this.gone = true;
+  }
+  set(patch, cb) { if (!this.gone) this.setState(patch, cb); }
+
+  /* Where is sign-up up to? Opens on the step the person left off at. */
+  load() {
+    cmd('den-signup-state').then(st => {
+      const base = { name: st.name || '', email: st.email || '', version: st.version || '', owner: st.owner_name || '' };
+      if (!st.show) {
+        if (this.props.onDone) { this.props.onDone('skip'); return; }
+        this.set({ ...base, view:'done', doneName: st.name || '', doneEmail: st.email || '' });
+        return;
+      }
+      if (st.status === 'sent' && st.pending) { this.set(base); this.activate(); return; }
+      if (st.status === 'sent') { this.set({ ...base, view:'email', exists:false }); return; }
+      this.set({ ...base, view:'form' }, () => this.focusName());
+    }).catch(() => this.set({ view:'form' }, () => this.focusName()));
+  }
+
+  /* A licence was received earlier but not switched on: try once by itself, else ask for the key. */
+  activate() {
+    this.set({ view:'loading' });
+    cmd('den-signup-activate').then(r => {
+      if (r.next === 'done') return this.toDone(r);
+      this.set({ view:'paste', pasteFrom:'email', autoNote:true });
+    }).catch(() => this.set({ view:'paste', pasteFrom:'email', autoNote:true }));
+  }
+
+  startBusy() {
+    clearTimeout(this.slowT);
+    this.set({ busy:true, slow:false, banner:null, copied:false });
+    this.slowT = setTimeout(() => this.set({ slow:true }), SLOW_MS);
+  }
+  stopBusy() { clearTimeout(this.slowT); this.set({ busy:false, slow:false }); }
+
+  /* Takes the name of a ref (nameEl, emailEl, keyEl...), read after the next paint so the field exists. */
+  focusEl(which) { setTimeout(() => { const el = this[which]; try { if (el && el.isConnected) el.focus(); } catch (e) {} }, 30); }
+  focusTitle() { this.focusEl('titleEl'); }
+  /* On open the dashboard's splash can take focus back as it fades out, so look again once it's gone. */
+  focusName() {
+    this.focusEl('nameEl');
+    clearTimeout(this.focusT);
+    this.focusT = setTimeout(() => { const a = document.activeElement; if (!a || a === document.body) this.focusEl('nameEl'); }, 700);
+  }
+
+  toDone(r) {
+    clearTimeout(this.danceT);
+    this.set({ view:'done', busy:false, banner:null, dance:true, doneName: (r && r.name) || this.state.name, doneEmail: (r && r.email) || this.state.email }, () => this.focusEl('openEl'));
+    this.danceT = setTimeout(() => this.set({ dance:false }), 1800);
+    try { D.refresh && D.refresh().catch(() => {}); } catch (e) {}
+  }
+
+  showBanner(kind, code) { this.set({ banner:kind, code: code || kind, copied:false }); }
+
+  /* What to do with any module reply, for both the sign-up and the paste step. */
+  handle(r, step) {
+    const nx = r.next;
+    if (nx === 'done') return this.toDone(r);
+    if (nx === 'check_email') return this.set({ view:'email', exists: r.code === 'exists', banner:null }, () => this.focusTitle());
+    if (nx === 'paste') return this.set({ view:'paste', pasteFrom:'email', autoNote:true, banner:null }, () => this.focusEl('keyEl'));
+    if (nx === 'retry') {
+      if (r.code === 'offline') return this.showBanner('offline');
+      if (r.code === 'rate_limited') return this.showBanner('rate');
+      return this.showBanner('failed', r.code);
+    }
+    if (nx === 'wait') { this.waitT = setTimeout(() => this.recover(), 3000); return this.showBanner('busy'); }
+    if (nx === 'fix' && r.field && ['name', 'email', 'token'].includes(r.field)) {
+      const f = r.field === 'token' ? 'key' : r.field;
+      return this.set({ errs:{ [f]: r.message || MSG.email_bad } }, () => this.focusEl(f + 'El'));
+    }
+    if (nx === 'fix' && r.message) return this.set({ banner:{ ...RED, icon:ICON.alert, bold:'', text:r.message, copy:true }, code:r.code || 'fix' });
+    return this.showBanner('failed', r.code || step);
+  }
+
+  /* No answer in time: the Den may still have finished. Read the saved progress before saying it failed. */
+  recover() {
+    cmd('den-signup-state').then(st => {
+      if (!st.show || st.status === 'done') return this.toDone({ name: st.name, email: st.email });
+      if (st.status === 'sent' && st.pending) return this.activate();
+      if (st.status === 'sent') return this.set({ view:'email', exists:false, banner:null, email: st.email || this.state.email });
+      this.showBanner('failed', 'timeout');
+    }).catch(() => this.showBanner('failed', 'timeout'));
+  }
+
+  submit() {
+    const s = this.state;
+    if (s.busy) return;
+    const ne = checkName(s.name), ee = checkEmail(s.email);
+    if (ne || ee) {
+      this.set({ errs:{ name: ne ? MSG[ne] : '', email: ee ? MSG[ee] : '' } });
+      return this.focusEl(ne ? 'nameEl' : 'emailEl');
+    }
+    this.set({ errs:{} });
+    if (navigator.onLine === false) return this.showBanner('offline');
+    this.startBusy();
+    cmd('den-signup', { name: s.name.trim(), email: s.email.trim() })
+      .then(r => { this.stopBusy(); this.handle(r, 'signup'); })
+      .catch(e => { this.stopBusy(); if (e && e.timeout) return this.recover(); this.showBanner('failed', e && e.status ? 'den_' + e.status : 'den_unreachable'); });
+  }
+
+  pasteSubmit() {
+    const s = this.state;
+    if (s.busy) return;
+    const token = String(s.key || '').split(/\s+/).join('');
+    if (!token) { this.set({ errs:{ key: MSG.token_empty } }); return this.focusEl('keyEl'); }
+    this.set({ errs:{} });
+    if (navigator.onLine === false) return this.showBanner('offline');
+    this.startBusy();
+    cmd('den-signup-paste', { token })
+      .then(r => { this.stopBusy(); this.handle(r, 'paste'); })
+      .catch(e => { this.stopBusy(); if (e && e.timeout) return this.recover(); this.showBanner('failed', e && e.status ? 'den_' + e.status : 'den_unreachable'); });
+  }
+
+  /* Short code for support. Never shown on screen, never any personal detail. */
+  copyDetails() {
+    const s = this.state;
+    const txt = 'The Den sign-up problem: ' + (s.code || 'unknown') + ' at ' + new Date().toISOString() + ' (version ' + (s.version || '?') + ')';
+    const done = () => this.set({ copied:true });
+    try { navigator.clipboard.writeText(txt).then(done, done); } catch (e) { done(); }
+  }
+
+  nameRef = el => { this.nameEl = el; };
+  emailRef = el => { this.emailEl = el; };
+  keyRef = el => { this.keyEl = el; };
+  openRef = el => { this.openEl = el; };
+  titleRef = el => { this.titleEl = el; };
+
+  renderVals() {
+    const s = this.state;
+    const narrow = s.w < 480;
+    const v = s.view;
+    const errs = s.errs || {};
+    const bn = typeof s.banner === 'string' ? BANNERS[s.banner] : s.banner;
+    const owner = (s.owner || '').trim() || 'the person who shared The Den with you';
+    const shownEmail = String(s.email || '').trim().toLowerCase();
+    const inBanner = !!bn;
+    const field = (k, err) => ({
+      bd: err ? 'rgba(255,84,112,0.55)' : s.focus === k ? 'rgba(255,123,92,0.55)' : 'rgba(255,255,255,0.1)',
+      ring: err && s.focus === k ? RING_BAD : err ? 'none' : s.focus === k ? RING : 'none'
+    });
+    const fn = field('name', errs.name), fe = field('email', errs.email), fk = field('key', errs.key);
+    const setF = k => e => { const val = e.target.value; this.setState(st => ({ [k]: val, errs:{ ...st.errs, [k]: '' } })); };
+    const enter = (fn2) => e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); fn2(); } };
+    const words = {
+      loading: { title:"Let's get you set up", a:'', em:'', b:'' },
+      form: { title:"Let's get you set up", a:"Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.", em:'', b:'' },
+      email: s.exists ? { title:"You've signed up before", a:"So we've emailed your licence to ", em:shownEmail, b:' again.' }
+        : { title:'Check your email', a:"We've sent your licence to ", em:shownEmail, b:'. It should arrive in a few minutes.' },
+      paste: { title:'Paste your licence key', a:'Open the email from The Den, copy the long key, and paste it here.', em:'', b:'' },
+      done: { title:"You're all set, " + firstName(s.doneName || s.name) + '!', a: (s.doneEmail || s.email) ? "The Den is ready. We've also emailed a copy of your licence to " : 'The Den is ready.', em: s.doneEmail || s.email, b: (s.doneEmail || s.email) ? ". Keep that email: you'll need it if you ever reinstall." : '' }
+    }[v] || { title:'', a:'', em:'', b:'' };
+    return {
+      cardPad: narrow ? '24px' : '32px',
+      octoSize: narrow ? 60 : 72, octoPx: (narrow ? 60 : 72) + 'px',
+      titleSize: narrow ? '26px' : '30px',
+      titleGap: v === 'form' || v === 'loading' ? '6px' : '14px',
+      showOcto: v !== 'email', showMail: v === 'email', showTick: v === 'done',
+      showEyebrow: v === 'form' || v === 'loading',
+      octoMood: s.dance ? 'dance' : 'idle',
+      title: words.title, bodyA: words.a, bodyEmail: words.em, bodyB: words.b,
+      isLoading: v === 'loading', isForm: v === 'form', isEmail: v === 'email', isPaste: v === 'paste', isDone: v === 'done',
+      name: s.name, email: s.email, key: s.key,
+      onName: setF('name'), onEmail: setF('email'), onKey: setF('key'),
+      focusName: () => this.setState({ focus:'name' }), focusEmail: () => this.setState({ focus:'email' }), focusKey: () => this.setState({ focus:'key' }),
+      blurField: () => this.setState({ focus:'' }),
+      nameErr: errs.name || '', emailErr: errs.email || '', keyErr: errs.key || '',
+      nameInvalid: errs.name ? 'true' : 'false', emailInvalid: errs.email ? 'true' : 'false', keyInvalid: errs.key ? 'true' : 'false',
+      nameDesc: errs.name ? 'den-su-name-err' : undefined, emailDesc: errs.email ? 'den-su-email-err' : undefined, keyDesc: errs.key ? 'den-su-key-err' : undefined,
+      nameBd: fn.bd, nameRing: fn.ring, emailBd: fe.bd, emailRing: fe.ring, keyBd: fk.bd, keyRing: fk.ring,
+      fieldOp: s.busy ? '0.6' : '1',
+      busy: !!s.busy,
+      banner: bn || null,
+      copiedNote: s.copied ? 'Copied. Send it to ' + owner + ' if this keeps happening.' : '',
+      copyDetails: () => this.copyDetails(),
+      btnGap: inBanner ? '14px' : '20px',
+      btnOp: s.busy ? '0.8' : '1', btnCur: s.busy ? 'default' : 'pointer',
+      btnLabel: s.busy ? 'Setting things up…' : inBanner ? 'Try again' : 'Get my licence',
+      pasteLabel: s.busy ? 'Switching on…' : inBanner ? 'Try again' : 'Switch on The Den',
+      helper: v === 'form' && s.busy ? (s.slow ? 'Still working. Thanks for waiting.' : 'This usually takes a few seconds.') : '',
+      onFormSubmit: e => { e.preventDefault(); this.submit(); },
+      onPasteSubmit: e => { e.preventDefault(); this.pasteSubmit(); },
+      keyEnter: enter(() => this.pasteSubmit()),
+      autoNote: !!s.autoNote,
+      toPaste: () => this.set({ view:'paste', pasteFrom:'email', autoNote:false, banner:null, errs:{} }, () => this.focusEl('keyEl')),
+      backToForm: () => this.set({ view:'form', banner:null, errs:{}, exists:false }, () => this.focusEl('emailEl')),
+      pasteBack: () => this.set({ view: s.pasteFrom === 'email' ? 'email' : 'form', banner:null, errs:{} }, () => this.focusTitle()),
+      openDen: () => { if (this.props.onDone) this.props.onDone('done'); else location.href = '/dashboard'; },
+      nameRef: this.nameRef, emailRef: this.emailRef, keyRef: this.keyRef, openRef: this.openRef, titleRef: this.titleRef,
+      footer: 'The Den' + (s.version ? ' · version ' + s.version : '')
+    };
+  }
+}
+</script>
+</body>
+</html>

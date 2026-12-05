@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Den Central · People using The Den</title>
+<!-- The owner's admin page (docs/DESIGN_SHAREABLE.md Part B). It holds no data: it asks for the admin key,
+     keeps it for this browser tab only (sessionStorage: survives a refresh, gone when the tab closes or
+     Lock is pressed) and calls the /v1/admin/* endpoints. It can only show what they return: names,
+     emails, dates, licence status and per-feature counts. No work content exists on the server. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; min-height:100%; background:#05080C; color:#E8EEF3; font-family:'Bricolage Grotesque', system-ui, -apple-system, sans-serif; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  button, input, select { font:inherit; color:inherit; }
+  [hidden] { display:none !important; }
+  @keyframes denShimmer { from { background-position:-200px 0; } to { background-position:200px 0; } }
+  @keyframes denSlideR { from { transform:translateX(24px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes denFade { from { opacity:0; } to { opacity:1; } }
+  .mono { font-family:'JetBrains Mono', monospace; }
+  .eyebrow { font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#6B7A8A; }
+  :focus-visible { outline:2px solid rgba(255,123,92,0.7); outline-offset:2px; }
+
+  .page { position:relative; overflow:hidden; min-height:100vh; }
+  .glow { position:absolute; border-radius:50%; filter:blur(20px); pointer-events:none; }
+  .wrap { position:relative; max-width:1180px; margin:0 auto; padding:32px 24px 48px; }
+
+  .topbar { display:flex; align-items:center; gap:10px; }
+  .topbar .grow { flex:1; }
+  .ghost { height:34px; padding:0 13px; display:inline-flex; align-items:center; gap:7px; border-radius:10px; border:1px solid rgba(255,255,255,0.12);
+           background:rgba(255,255,255,0.05); font-size:12.5px; font-weight:650; color:#E8EEF3; cursor:pointer; }
+  .ghost:hover { background:rgba(255,255,255,0.09); }
+  .danger { height:38px; padding:0 14px; border-radius:11px; border:1px solid rgba(255,84,112,0.35); background:rgba(255,84,112,0.08); color:#FF8FA2; font-size:13px; font-weight:600; cursor:pointer; }
+  .danger:hover { background:rgba(255,84,112,0.14); }
+  .primary { height:38px; padding:0 16px; border-radius:11px; border:0; background:#FF7B5C; color:#1A0A05; font-size:13px; font-weight:700; cursor:pointer; }
+  .primary:disabled, .danger:disabled, .ghost:disabled { opacity:.55; cursor:default; }
+  .title { font-size:26px; font-weight:800; letter-spacing:-.02em; margin-top:14px; }
+  .sub { font-size:13.5px; color:#93A1B0; margin-top:4px; display:flex; align-items:center; gap:7px; }
+
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-top:20px; }
+  .tile { display:flex; flex-direction:column; gap:3px; padding:14px; border-radius:16px; background:rgba(20,28,38,0.5); border:1px solid rgba(255,255,255,0.06); min-width:0; }
+  .tile .eyebrow { letter-spacing:.1em; }
+  .big { font-size:24px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cap { font-size:11.5px; color:#93A1B0; }
+
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:20px; }
+  .search { flex:1 1 280px; height:38px; display:flex; align-items:center; gap:9px; padding:0 12px; border-radius:11px;
+            border:1px solid rgba(255,255,255,0.1); background:rgba(6,9,13,0.5); color:#6B7A8A; }
+  .search:focus-within { border-color:rgba(255,123,92,0.55); box-shadow:0 0 0 3px rgba(255,123,92,0.15); }
+  .search input { flex:1; min-width:0; border:0; outline:none; background:transparent; color:#E8EEF3; font-size:14px; }
+  .search input::placeholder { color:#6B7A8A; }
+  .search .clear { border:0; background:none; color:#6B7A8A; cursor:pointer; padding:4px; display:flex; }
+  .seg { display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(20,28,38,0.5); border:1px solid rgba(255,255,255,0.06); max-width:100%; overflow:auto; }
+  .seg button { height:30px; padding:0 12px; border-radius:9px; border:0; background:transparent; cursor:pointer; white-space:nowrap; font-size:12.5px; font-weight:650; color:#93A1B0; }
+  .seg button.on { background:rgba(255,255,255,0.08); color:#E8EEF3; }
+  .seg .n { font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A; margin-left:5px; font-weight:500; }
+  .sort { height:38px; padding:0 12px; display:flex; align-items:center; gap:8px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.05); font-size:13px; font-weight:650; }
+  .sort .lbl { color:#93A1B0; font-weight:500; }
+  .sort select { border:0; background:transparent; font-weight:650; cursor:pointer; outline:none; }
+  .sort option { background:#141C26; }
+
+  .panel { margin-top:12px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); padding:6px 0; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th { height:38px; padding:0 16px; text-align:left; font-family:'JetBrains Mono', monospace; font-size:10px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#6B7A8A; white-space:nowrap; user-select:none; }
+  th .sortbtn { all:unset; cursor:pointer; display:inline-flex; align-items:center; border-radius:4px; }
+  th .sortbtn:hover { color:#C2CDD8; }
+  th .sortbtn:focus-visible { outline:2px solid rgba(255,123,92,0.7); outline-offset:2px; }
+  th.on, th.on .sortbtn { color:#E8EEF3; }
+  tbody tr:focus-visible { outline:2px solid rgba(255,123,92,0.7); outline-offset:-2px; }
+  th .arr { display:inline-block; margin-left:4px; font-size:10px; }
+  td { height:56px; padding:0 16px; border-top:1px solid rgba(255,255,255,0.05); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover td { background:rgba(255,255,255,0.03); }
+  .who { display:flex; align-items:center; gap:10px; min-width:0; }
+  .who .nm { font-size:13.5px; font-weight:650; overflow:hidden; text-overflow:ellipsis; }
+  .av { flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; }
+  .av.c { background:rgba(255,123,92,0.16); color:#FFA48C; } .av.t { background:rgba(69,224,200,0.14); color:#9FEFE2; }
+  .av.v { background:rgba(165,139,255,0.16); color:#C9B8FF; } .av.a { background:rgba(255,181,71,0.14); color:#FFCB7A; }
+  .muted { color:#93A1B0; } .faint { color:#6B7A8A; }
+  .recent::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:#45E0C8; margin-right:7px; vertical-align:1px; }
+  .chips { display:flex; gap:5px; overflow:hidden; }
+  .chip { flex:none; height:24px; padding:0 8px; display:inline-flex; align-items:center; gap:5px; border-radius:7px; background:rgba(255,255,255,0.05); font-size:12px; font-weight:600; color:#C2CDD8; }
+  .chip .mono { font-size:11px; color:#6B7A8A; font-weight:500; }
+  .pill { height:22px; padding:0 9px; display:inline-flex; align-items:center; gap:6px; border-radius:999px; font-size:11.5px; font-weight:650; white-space:nowrap; }
+  .pill::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .pill.ok { color:#45E0C8; background:rgba(69,224,200,0.10); } .pill.wait { color:#FFB547; background:rgba(255,181,71,0.10); }
+  .pill.off { color:#FF8FA2; background:rgba(255,84,112,0.08); } .pill.other { color:#7FB2FF; background:rgba(127,178,255,0.12); }
+  .footline { margin-top:12px; font-size:12px; color:#6B7A8A; }
+
+  .center { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; }
+  .card { width:100%; max-width:400px; padding:28px; border-radius:24px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.07); box-shadow:0 24px 60px rgba(0,0,0,0.45); text-align:left; }
+  label { display:block; font-size:12.5px; font-weight:650; color:#C2CDD8; margin:20px 0 6px; }
+  .input { width:100%; height:42px; padding:0 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background:rgba(6,9,13,0.5); color:#E8EEF3; font-size:15px; outline:none; }
+  .input:focus { border-color:rgba(255,123,92,0.55); box-shadow:0 0 0 3px rgba(255,123,92,0.15); }
+  .input.bad { border-color:rgba(255,84,112,0.55); box-shadow:0 0 0 3px rgba(255,84,112,0.12); }
+  .err { margin-top:6px; font-size:12.5px; color:#FF8FA2; }
+  .err.amber { color:#FFB547; }
+  .skel { height:12px; border-radius:6px; background:linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.09), rgba(255,255,255,0.04)); background-size:400px 100%; animation:denShimmer 1.4s linear infinite; }
+  .banner { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 14px; margin-top:12px; border-radius:14px; background:rgba(255,84,112,0.08); border:1px solid rgba(255,84,112,0.32); font-size:13px; }
+  .banner .t { flex:1; min-width:200px; }
+  .link { border:0; background:none; cursor:pointer; font-size:13px; font-weight:650; color:#FF7B5C; padding:0; }
+
+  .scrim { position:fixed; inset:0; background:rgba(3,5,8,0.55); backdrop-filter:blur(4px); animation:denFade .15s ease-out; z-index:10; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:420px; max-width:100%; padding:22px; display:flex; flex-direction:column; gap:18px; overflow:auto; z-index:11;
+            background:rgba(20,28,38,0.92); backdrop-filter:blur(14px); border-left:1px solid rgba(255,255,255,0.1); box-shadow:0 24px 60px rgba(0,0,0,0.45); animation:denSlideR .2s ease-out; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:6px 16px; font-size:13px; }
+  .facts .k { color:#6B7A8A; }
+  .frow { display:grid; grid-template-columns:110px 1fr 48px 84px; gap:10px; align-items:center; font-size:13px; padding:6px 0; }
+  .frow > span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar { height:7px; border-radius:5px; background:rgba(255,255,255,0.06); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:5px; background:#FF7B5C; }
+  .confirm { padding:12px 14px; border-radius:14px; background:rgba(255,84,112,0.08); border:1px solid rgba(255,84,112,0.32); font-size:13px; line-height:1.5; }
+  .confirm.calm { background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.12); }
+
+  .cards { display:none; padding:0 10px 4px; }
+  .pcard { display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:16px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); margin-top:8px; cursor:pointer; }
+  .pline { display:flex; align-items:center; gap:10px; min-width:0; }
+  @media (max-width: 760px) {
+    .wrap { padding:20px 14px 40px; }
+    .tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .toolbar { flex-direction:column; align-items:stretch; }
+    .search { flex:none; }
+    .search input { font-size:16px; }
+    .panel table { display:none; }
+    .panel .cards { display:block; }
+    .panel { background:transparent; border:0; padding:0; }
+  }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="octo" viewBox="0 0 80 80"><path d="M18 48 q -5 10 1 18 q 3 5 -4 6 M27 48 q 5 10 -1 18 q -3 5 4 6 M36 48 q -5 10 1 18 q 3 5 -4 6 M45 48 q 5 10 -1 18 q -3 5 4 6 M54 48 q -5 10 1 18 q 3 5 -4 6 M62 48 q 5 10 -1 18 q -3 5 4 6" stroke="#FF7B5C" stroke-width="6.5" stroke-linecap="round" fill="none"/><path d="M13 40 C13 16 26 6 40 6 C54 6 67 16 67 40 C67 49 57 53 40 53 C23 53 13 49 13 40 Z" fill="#FF7B5C"/><ellipse cx="29" cy="17" rx="7" ry="4" fill="#fff" opacity=".2" transform="rotate(-20 29 17)"/><ellipse cx="31" cy="34" rx="5.5" ry="6.5" fill="#FFF3EC"/><ellipse cx="49" cy="34" rx="5.5" ry="6.5" fill="#FFF3EC"/><circle cx="31" cy="34" r="2.2" fill="#0B1016"/><circle cx="49" cy="34" r="2.2" fill="#0B1016"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <div class="glow" style="width:720px;height:720px;left:-220px;top:-300px;background:radial-gradient(circle, rgba(255,123,92,0.22), rgba(255,123,92,0) 65%);"></div>
+  <div class="glow" style="width:680px;height:680px;right:-240px;top:12%;background:radial-gradient(circle, rgba(69,224,200,0.12), rgba(69,224,200,0) 65%);"></div>
+  <div class="glow" style="width:640px;height:640px;left:30%;top:900px;background:radial-gradient(circle, rgba(165,139,255,0.14), rgba(165,139,255,0) 65%);"></div>
+
+  <!-- Locked: owner sign-in -->
+  <div id="locked" class="wrap center" style="min-height:100vh">
+    <form id="signin" class="card" autocomplete="off">
+      <div style="display:flex; align-items:center; gap:10px"><svg width="28" height="28"><use href="#octo"/></svg><div class="eyebrow">Den Central</div></div>
+      <div style="font-size:26px; font-weight:800; letter-spacing:-.02em; margin-top:12px">Owner sign-in</div>
+      <label for="key">Admin key</label>
+      <input id="key" class="input" type="password" autocomplete="off" spellcheck="false" required>
+      <div id="signin-err" class="err" hidden></div>
+      <button id="open" class="primary" type="submit" style="width:100%; height:42px; margin-top:18px; font-size:14px">Open</button>
+    </form>
+  </div>
+
+  <!-- Main view -->
+  <div id="main" class="wrap" hidden>
+    <div class="topbar">
+      <svg width="28" height="28" aria-hidden="true"><use href="#octo"/></svg>
+      <div class="eyebrow grow">Den Central</div>
+      <button class="ghost" id="refresh"><svg width="14" height="14"><use href="#i-refresh"/></svg>Refresh</button>
+      <button class="ghost" id="lock"><svg width="14" height="14"><use href="#i-lock"/></svg>Lock</button>
+    </div>
+    <h1 class="title" style="margin-bottom:0">People using The Den</h1>
+    <div class="sub"><svg width="14" height="14"><use href="#i-shield"/></svg>Usage counts only. No work, files or chats are ever collected.</div>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="toolbar">
+      <div class="search"><svg width="16" height="16"><use href="#i-search"/></svg>
+        <input id="q" placeholder="Search by name or email" aria-label="Search by name or email">
+        <button class="clear" id="q-clear" aria-label="Clear search" hidden><svg width="14" height="14"><use href="#i-x"/></svg></button></div>
+      <div class="seg" role="group" aria-label="Show" id="seg"></div>
+      <label class="sort" style="margin:0"><span class="lbl">Sort</span>
+        <select id="sort" aria-label="Sort">
+          <option value="last_used">Last used</option><option value="joined">Joined</option>
+          <option value="name">Name</option><option value="active">Most active</option>
+        </select></label>
+    </div>
+
+    <div id="banner" class="banner" role="alert" hidden><div class="t" style="color:#FF8FA2"><b>Couldn't load the latest numbers.</b> <span id="banner-when" style="color:#E8EEF3"></span></div><button class="ghost" id="retry">Try again</button></div>
+    <div class="panel" id="panel"></div>
+    <div class="footline" id="footline" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="drawer-host" hidden></div>
+
+<script nonce="__NONCE__">
+(function () {
+  "use strict";
+  // Kept for this tab only (sessionStorage): a refresh keeps you in; closing the tab or Lock forgets it.
+  var KEY_SLOT = "den-central-admin-key";
+  var key = "";
+  try { key = sessionStorage.getItem(KEY_SLOT) || ""; } catch (e) { key = ""; }
+  function keepKey(k) { key = k; try { if (k) sessionStorage.setItem(KEY_SLOT, k); else sessionStorage.removeItem(KEY_SLOT); } catch (e) { /* private mode: memory only */ } }
+  var users = null, featureTotals = [], loadedAt = null, loading = false;
+  var state = { q: "", status: "all", sort: "last_used", dir: "desc" };
+  var drawer = { id: null, data: null, confirm: null, busy: false, error: "" };
+  var $ = function (id) { return document.getElementById(id); };
+  var DAY = 86400000;
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function t(iso) { var d = iso ? Date.parse(iso) : NaN; return isNaN(d) ? null : d; }
+  function day(ms) { var d = new Date(ms); return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+  function dayTime(ms) { var d = new Date(ms); return day(ms) + ", " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+  function friendly(iso) {
+    var ms = t(iso); if (ms == null) return null;
+    var diff = Date.now() - ms;
+    if (diff < 2 * 60000) return "Just now";
+    if (diff < 3600000) return Math.floor(diff / 60000) + " min ago";
+    if (diff < DAY) { var h = Math.floor(diff / 3600000); return h + (h === 1 ? " hour ago" : " hours ago"); }
+    if (diff < 2 * DAY) return "Yesterday";
+    if (diff < 30 * DAY) return Math.floor(diff / DAY) + " days ago";
+    return day(ms);
+  }
+  function recent(iso) { var ms = t(iso); return ms != null && Date.now() - ms < 7 * DAY; }
+  function initials(name) {
+    var p = String(name || "").trim().split(/\s+/);
+    return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
+  }
+  function firstName(name) { return String(name || "").trim().split(/\s+/)[0] || "this person"; }
+  function avClass(id) { return ["c", "t", "v", "a"][Math.abs(id || 0) % 4]; }
+  var PILLS = { active: ["ok", "Active"], not_activated: ["wait", "Waiting"], revoked: ["off", "Switched off"], other_computer: ["other", "Other computer"] };
+  function pill(status) { var p = PILLS[status] || ["wait", status]; return '<span class="pill ' + p[0] + '">' + esc(p[1]) + "</span>"; }
+  var FILTERS = [["all", "All"], ["active", "Active"], ["not_activated", "Waiting"], ["revoked", "Switched off"]];
+  var SORT_DEFAULT_DIR = { last_used: "desc", joined: "desc", name: "asc", active: "desc" };
+
+  // ------------------------------------------------------------ talking to the server
+  function api(method, path, body) {
+    var opts = { method: method, headers: { "Authorization": "Bearer " + key }, cache: "no-store" };
+    if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    return fetch(path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) { return { status: r.status, data: data }; });
+    });
+  }
+
+  // ------------------------------------------------------------ sign-in
+  $("signin").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var given = $("key").value.trim();
+    if (!given) return;
+    $("open").disabled = true;
+    key = given;
+    api("GET", "/v1/admin/users").then(function (r) {
+      $("open").disabled = false;
+      if (r.status === 200) {
+        $("key").value = ""; signinError(""); keepKey(given);
+        users = r.data.users || []; featureTotals = r.data.feature_totals || []; loadedAt = Date.now();
+        $("locked").hidden = true; $("main").hidden = false;
+        render();
+      } else {
+        keepKey("");
+        if (r.status === 429) signinError("Too many tries. Wait a few minutes.", true);
+        else if (r.status === 401) signinError("That key isn't right.");
+        else signinError("Something went wrong on our side. Try again in a minute.");
+      }
+    }).catch(function () {
+      keepKey(""); $("open").disabled = false;
+      signinError("Couldn't reach Den Central. Check your connection and try again.");
+    });
+  });
+  function signinError(msg, amber) {
+    var el = $("signin-err");
+    el.hidden = !msg; el.textContent = msg; el.className = "err" + (amber ? " amber" : "");
+    $("key").className = "input" + (msg && !amber ? " bad" : "");
+  }
+  function lock(msg) {
+    keepKey(""); users = null; loadedAt = null; closeDrawer();
+    $("main").hidden = true; $("locked").hidden = false;
+    signinError(msg || ""); $("key").focus();
+  }
+  $("lock").addEventListener("click", function () { lock(); });
+
+  // ------------------------------------------------------------ loading
+  function load() {
+    if (loading || !key) return;
+    loading = true;
+    if (!users) render();
+    api("GET", "/v1/admin/users").then(function (r) {
+      loading = false;
+      if (r.status === 401) return lock("That key isn't right any more. Sign in again.");
+      if (r.status !== 200) return failed();
+      users = r.data.users || []; featureTotals = r.data.feature_totals || []; loadedAt = Date.now(); $("banner").hidden = true;
+      render();
+      if (drawer.id != null) openDrawer(drawer.id, true);
+    }).catch(function () { loading = false; failed(); });
+  }
+  function failed() {
+    var b = $("banner"); b.hidden = false;
+    $("banner-when").textContent = loadedAt ? "Showing what we had at " + dayTime(loadedAt).split(", ")[1] + "." : "";
+    render();
+  }
+  $("refresh").addEventListener("click", load);
+  $("retry").addEventListener("click", load);
+
+  // ------------------------------------------------------------ list
+  function totalUses(u) { return typeof u.total_uses === "number" ? u.total_uses : (u.top_features || []).reduce(function (a, f) { return a + f.uses; }, 0); }
+  function matches(u) {
+    var q = state.q.trim().toLowerCase();
+    if (q && String(u.name).toLowerCase().indexOf(q) < 0 && String(u.email).toLowerCase().indexOf(q) < 0) return false;
+    return state.status === "all" || u.licence_status === state.status;
+  }
+  function sorted(list) {
+    var dir = state.dir === "asc" ? 1 : -1, s = state.sort;
+    return list.slice().sort(function (a, b) {
+      var x, y;
+      if (s === "name") { return dir * String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" }); }
+      if (s === "joined") { x = t(a.joined_at) || 0; y = t(b.joined_at) || 0; }
+      else if (s === "active") { x = totalUses(a); y = totalUses(b); }
+      else { x = t(a.last_used) || 0; y = t(b.last_used) || 0; }
+      return x === y ? String(a.name).localeCompare(String(b.name)) : dir * (x - y);
+    });
+  }
+
+  function renderTiles() {
+    var el = $("tiles");
+    if (!users) {
+      el.innerHTML = ["Signed up", "Active this week", "Waiting to switch on", "Most used"].map(function (n) {
+        return '<div class="tile"><div class="eyebrow">' + n + '</div><div class="skel" style="width:40%;height:22px;margin-top:6px"></div></div>';
+      }).join("");
+      return;
+    }
+    var week = users.filter(function (u) { return recent(u.joined_at); }).length;
+    var active = users.filter(function (u) { return recent(u.last_used); }).length;
+    var waiting = users.filter(function (u) { return u.licence_status === "not_activated"; }).length;
+    var top = featureTotals[0];
+    el.innerHTML =
+      '<div class="tile"><div class="eyebrow">Signed up</div><div class="big">' + users.length + '</div><div class="cap">' + (week ? "+" + week + " this week" : "None new this week") + "</div></div>" +
+      '<div class="tile"><div class="eyebrow">Active this week</div><div class="big" style="color:#45E0C8">' + active + '</div><div class="cap">Used The Den in the last 7 days</div></div>' +
+      '<div class="tile"><div class="eyebrow">Waiting to switch on</div><div class="big" style="color:#FFB547">' + waiting + '</div><div class="cap">Signed up but not opened yet</div></div>' +
+      '<div class="tile"><div class="eyebrow">Most used</div><div class="big" title="' + esc(top ? top.label : "") + '">' + (top ? esc(top.label) : "—") + '</div><div class="cap">' +
+        (top ? top.uses.toLocaleString() + " uses across everyone" : "No use yet") + "</div></div>";
+  }
+
+  function renderSeg() {
+    var counts = { all: users ? users.length : 0 };
+    (users || []).forEach(function (u) { counts[u.licence_status] = (counts[u.licence_status] || 0) + 1; });
+    $("seg").innerHTML = FILTERS.map(function (f) {
+      return '<button type="button" data-status="' + f[0] + '" aria-pressed="' + (state.status === f[0]) + '" class="' + (state.status === f[0] ? "on" : "") + '">' +
+        f[1] + '<span class="n">' + (counts[f[0]] || 0) + "</span></button>";
+    }).join("");
+  }
+
+  function chips(u) {
+    var top = u.top_features || [];
+    if (!top.length) return '<span class="faint">No use yet</span>';
+    var more = (u.feature_count || top.length) - top.length;
+    return '<div class="chips">' + top.map(function (f) {
+      return '<span class="chip">' + esc(f.label) + '<span class="mono">' + f.uses.toLocaleString() + "</span></span>";
+    }).join("") + (more > 0 ? '<span class="chip"><span class="mono">+' + more + "</span></span>" : "") + "</div>";
+  }
+  function lastUsedCell(u) {
+    var f = friendly(u.last_used);
+    if (!f) return '<td class="faint">Not yet</td>';
+    return '<td class="' + (recent(u.last_used) ? "recent" : "") + '" title="' + esc(dayTime(t(u.last_used))) + '">' + esc(f) + "</td>";
+  }
+
+  var COLS = [["name", "Name", "20%"], [null, "Email", "19%"], ["joined", "Joined", "11%"], ["last_used", "Last used", "12%"], ["active", "Top features", "24%"], [null, "Status", "14%"]];
+
+  function renderPanel() {
+    var panel = $("panel"), foot = $("footline");
+    if (!users) {
+      panel.innerHTML = '<div style="padding:12px 16px; display:flex; flex-direction:column; gap:22px">' +
+        [90, 75, 85, 60, 80, 70].map(function (w) { return '<div class="skel" style="width:' + w + '%"></div>'; }).join("") + "</div>";
+      foot.textContent = "";
+      return;
+    }
+    if (!users.length) {
+      panel.innerHTML = '<div class="center" style="min-height:340px; padding:20px"><svg width="72" height="72"><use href="#octo"/></svg>' +
+        '<div style="font-size:18px; font-weight:750">No one has signed up yet</div>' +
+        '<div class="muted" style="font-size:13.5px; line-height:1.6; max-width:320px">When a colleague installs The Den and signs up, they\'ll show up here.</div></div>';
+      foot.textContent = "Updated " + (friendly(new Date(loadedAt).toISOString()) || "").toLowerCase();
+      return;
+    }
+    var shown = sorted(users.filter(matches));
+    if (!shown.length) {
+      var what = state.q.trim() ? 'No one matches "' + esc(state.q.trim()) + '"' : "No one in this group";
+      panel.innerHTML = '<div class="center" style="min-height:290px; gap:8px"><div style="font-size:16px; font-weight:700">' + what + "</div>" +
+        '<button class="link" data-act="clear">' + (state.q.trim() ? "Clear search" : "Show everyone") + "</button></div>";
+    } else {
+      var head = COLS.map(function (c) {
+        if (!c[0]) return '<th scope="col">' + c[1] + "</th>";
+        var on = state.sort === c[0];
+        return '<th scope="col" class="' + (on ? "on" : "") + '"' + (on ? ' aria-sort="' + (state.dir === "asc" ? "ascending" : "descending") + '"' : "") + ">" +
+          '<button type="button" class="sortbtn" data-sort="' + c[0] + '">' + c[1] +
+          (on ? '<span class="arr" aria-hidden="true">' + (state.dir === "asc" ? "▲" : "▼") + "</span>" : "") + "</button></th>";
+      }).join("");
+      var rows = shown.map(function (u) {
+        var j = t(u.joined_at);
+        return '<tr data-id="' + u.id + '" tabindex="0">' +
+          '<td><div class="who"><div class="av ' + avClass(u.id) + '">' + esc(initials(u.name)) + '</div><div class="nm" title="' + esc(u.name) + '">' + esc(u.name) + "</div></div></td>" +
+          '<td class="muted" title="' + esc(u.email) + '">' + esc(u.email) + "</td>" +
+          '<td title="' + (j ? esc(dayTime(j)) : "") + '">' + (j ? esc(day(j)) : "") + "</td>" +
+          lastUsedCell(u) + "<td>" + chips(u) + "</td><td>" + pill(u.licence_status) + "</td></tr>";
+      }).join("");
+      var cards = shown.map(function (u) {
+        var j = t(u.joined_at), f = friendly(u.last_used);
+        return '<div class="pcard" data-id="' + u.id + '" tabindex="0"><div class="pline"><div class="av ' + avClass(u.id) + '">' + esc(initials(u.name)) + "</div>" +
+          '<div style="flex:1; min-width:0; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">' + esc(u.name) + "</div>" + pill(u.licence_status) + "</div>" +
+          '<div class="muted" style="font-size:13px; overflow:hidden; text-overflow:ellipsis">' + esc(u.email) + "</div>" +
+          '<div class="muted" style="font-size:12px">Joined ' + (j ? esc(day(j).split(" ").slice(0, 2).join(" ")) : "") + " · " + (f ? "Used " + esc(f.toLowerCase()) : "Not used yet") + "</div>" +
+          ((u.top_features || []).length ? chips(u) : "") + "</div>";
+      }).join("");
+      panel.innerHTML = "<table><colgroup>" + COLS.map(function (c) { return '<col style="width:' + c[2] + '">'; }).join("") +
+        "</colgroup><thead><tr>" + head + "</tr></thead><tbody>" + rows + '</tbody></table><div class="cards">' + cards + "</div>";
+    }
+    foot.textContent = "Showing " + shown.length + " of " + users.length + (users.length === 1 ? " person" : " people") +
+      " · Updated " + (friendly(new Date(loadedAt).toISOString()) || "").replace(/^Just now$/, "just now");
+  }
+
+  function render() {
+    renderTiles(); renderSeg(); renderPanel();
+    $("q").value !== state.q && ($("q").value = state.q);
+    $("q-clear").hidden = !state.q;
+    $("sort").value = state.sort;
+    saveUrl();
+  }
+
+  // ------------------------------------------------------------ search, filter, sort (kept in the address)
+  function saveUrl() {
+    var p = new URLSearchParams();
+    if (state.q) p.set("q", state.q);
+    if (state.status !== "all") p.set("status", state.status);
+    if (state.sort !== "last_used" || state.dir !== "desc") p.set("sort", state.sort + (state.dir !== SORT_DEFAULT_DIR[state.sort] ? "-" + state.dir : ""));
+    var s = p.toString();
+    history.replaceState(null, "", location.pathname + (s ? "?" + s : ""));
+  }
+  (function readUrl() {
+    var p = new URLSearchParams(location.search);
+    state.q = (p.get("q") || "").slice(0, 100);
+    if (FILTERS.some(function (f) { return f[0] === p.get("status"); })) state.status = p.get("status");
+    var s = (p.get("sort") || "").split("-");
+    if (SORT_DEFAULT_DIR[s[0]]) { state.sort = s[0]; state.dir = s[1] === "asc" || s[1] === "desc" ? s[1] : SORT_DEFAULT_DIR[s[0]]; }
+  })();
+
+  $("q").addEventListener("input", function () { state.q = this.value; render(); });
+  $("q-clear").addEventListener("click", function () { state.q = ""; render(); $("q").focus(); });
+  $("sort").addEventListener("change", function () { state.sort = this.value; state.dir = SORT_DEFAULT_DIR[this.value]; render(); });
+  $("seg").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-status]"); if (!b) return;
+    state.status = b.getAttribute("data-status"); render();
+  });
+  $("panel").addEventListener("click", function (e) {
+    var th = e.target.closest("[data-sort]");
+    if (th) {
+      var s = th.getAttribute("data-sort");
+      if (state.sort === s) state.dir = state.dir === "asc" ? "desc" : "asc"; else { state.sort = s; state.dir = SORT_DEFAULT_DIR[s]; }
+      return render();
+    }
+    if (e.target.closest("[data-act=clear]")) { state.q = ""; state.status = "all"; return render(); }
+    var row = e.target.closest("[data-id]");
+    if (row) openDrawer(Number(row.getAttribute("data-id")));
+  });
+  $("panel").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var row = e.target.closest("[data-id]");
+    if (!row || e.target !== row) return;
+    // Stop the key here: otherwise the same press lands on the drawer's close button and shuts it.
+    e.preventDefault();
+    openDrawer(Number(row.getAttribute("data-id")));
+  });
+
+  // ------------------------------------------------------------ person drawer
+  var returnFocus = null;
+  function openDrawer(id, quiet) {
+    if (!quiet) { returnFocus = document.activeElement; drawer = { id: id, data: null, confirm: null, busy: false, error: "" }; }
+    renderDrawer();
+    api("GET", "/v1/admin/users/" + id).then(function (r) {
+      if (drawer.id !== id) return;
+      if (r.status === 401) return lock("That key isn't right any more. Sign in again.");
+      if (r.status !== 200) { drawer.error = r.status === 404 ? "This person is no longer on file." : "Couldn't load this person. Try again."; return renderDrawer(); }
+      drawer.data = r.data; drawer.error = ""; renderDrawer();
+    }).catch(function () { if (drawer.id === id) { drawer.error = "Couldn't reach Den Central. Try again."; renderDrawer(); } });
+  }
+  function closeDrawer() {
+    var wasOpen = drawer.id != null;
+    drawer = { id: null }; renderDrawer();
+    if (wasOpen && returnFocus) {
+      // The list may have been redrawn while the drawer was open: find the same person's row again.
+      var back = returnFocus;
+      if (!document.contains(back) && back.getAttribute && back.getAttribute("data-id")) {
+        back = $("panel").querySelector(back.tagName.toLowerCase() + '[data-id="' + back.getAttribute("data-id") + '"]');
+      }
+      if (back && document.contains(back)) back.focus();
+    }
+    returnFocus = null;
+  }
+
+  function renderDrawer() {
+    var host = $("drawer-host");
+    if (drawer.id == null) { host.hidden = true; host.innerHTML = ""; return; }
+    var focusedAct = host.contains(document.activeElement) ? document.activeElement.getAttribute("data-act") : null;
+    host.hidden = false;
+    var base = (users || []).filter(function (u) { return u.id === drawer.id; })[0] || {};
+    var u = drawer.data ? drawer.data.user : base;
+    var feats = drawer.data ? drawer.data.features : null;
+    var head = '<div style="display:flex; gap:12px; align-items:center">' +
+      '<div class="av ' + avClass(u.id) + '" style="width:44px;height:44px;font-size:15px">' + esc(initials(u.name)) + "</div>" +
+      '<div style="flex:1; min-width:0"><div style="font-size:18px; font-weight:750; overflow:hidden; text-overflow:ellipsis">' + esc(u.name) + "</div>" +
+      '<div class="muted" style="font-size:13px; overflow:hidden; text-overflow:ellipsis">' + esc(u.email) + "</div></div>" +
+      '<button class="ghost" data-act="close" style="width:34px; padding:0; justify-content:center" aria-label="Close"><svg width="14" height="14"><use href="#i-x"/></svg></button></div>' +
+      "<div>" + (u.licence_status ? pill(u.licence_status) : "") + "</div>";
+    var j = t(u.joined_at);
+    var total = feats ? feats.filter(function (f) { return f.feature !== "app_open"; }).reduce(function (a, f) { return a + f.uses; }, 0) : totalUses(u);
+    var facts = '<div class="facts"><span class="k">Joined</span><span>' + (j ? esc(dayTime(j)) : "") + "</span>" +
+      '<span class="k">Last used</span><span>' + esc(friendly(u.last_used) || "Not yet") + "</span>" +
+      '<span class="k">Total uses</span><span class="mono">' + total.toLocaleString() + "</span></div>";
+    var list;
+    if (drawer.error) list = '<div class="err">' + esc(drawer.error) + "</div>";
+    else if (!feats) list = '<div style="display:flex; flex-direction:column; gap:14px">' + [80, 60, 70].map(function (w) { return '<div class="skel" style="width:' + w + '%"></div>'; }).join("") + "</div>";
+    else if (!feats.length) list = '<div class="faint" style="font-size:13px">No use yet.</div>';
+    else {
+      var max = Math.max.apply(null, feats.map(function (f) { return f.uses; })) || 1;
+      list = feats.map(function (f) {
+        return '<div class="frow"><span title="' + esc(f.label) + '">' + esc(f.label) + '</span><span class="bar"><i style="width:' + Math.max(2, Math.round(f.uses / max * 100)) + '%"></i></span>' +
+          '<span class="mono">' + f.uses.toLocaleString() + '</span><span class="faint" title="' + esc(dayTime(t(f.last_used))) + '">' + esc(friendly(f.last_used) || "") + "</span></div>";
+      }).join("");
+    }
+    var who = esc(firstName(u.name)), actions = "";
+    var revoked = u.licence_status === "revoked";
+    if (drawer.confirm === "revoke") {
+      actions = '<div class="confirm">Switch off ' + who + "'s licence? Their Den will stop working within 6 hours. Their work stays on their computer." +
+        '<div style="display:flex; gap:8px; margin-top:10px"><button class="danger" data-act="do-revoke"' + (drawer.busy ? " disabled" : "") + '>Switch off</button><button class="ghost" data-act="cancel" style="height:38px">Cancel</button></div></div>';
+    } else if (drawer.confirm === "restore") {
+      actions = '<div class="confirm calm">Switch ' + who + "'s licence back on? Their Den starts working again at its next check-in." +
+        '<div style="display:flex; gap:8px; margin-top:10px"><button class="primary" data-act="do-restore"' + (drawer.busy ? " disabled" : "") + '>Switch back on</button><button class="ghost" data-act="cancel" style="height:38px">Cancel</button></div></div>';
+    } else if (drawer.confirm === "reset") {
+      actions = '<div class="confirm calm">Move ' + who + "'s licence to a new computer? The next computer that opens The Den with it becomes the one it works on." +
+        '<div style="display:flex; gap:8px; margin-top:10px"><button class="primary" data-act="do-reset"' + (drawer.busy ? " disabled" : "") + '>Move it</button><button class="ghost" data-act="cancel" style="height:38px">Cancel</button></div></div>';
+    }
+    if (drawer.done) actions += '<div class="muted" style="font-size:12.5px">' + esc(drawer.done) + "</div>";
+    if (drawer.actionError) actions += '<div class="err">' + esc(drawer.actionError) + "</div>";
+    actions += '<div style="display:flex; gap:8px"><button class="ghost" data-act="reset" style="height:38px; flex:1; justify-content:center">Move to a new computer</button>' +
+      (revoked ? '<button class="ghost" data-act="restore" style="height:38px; flex:1; justify-content:center">Switch licence back on</button>'
+               : '<button class="danger" data-act="revoke" style="flex:1">Switch off licence</button>') + "</div>";
+
+    host.innerHTML = '<div class="scrim" data-act="close"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="' + esc(u.name) + '">' +
+      head + facts + '<div><div class="eyebrow" style="margin-bottom:6px">All features</div>' + list + "</div>" +
+      '<div class="faint" style="font-size:12px; line-height:1.5">Only counts are collected: which part of The Den was used, how many times, and when.</div>' +
+      '<div style="flex:1"></div>' + actions + "</aside>";
+    // Keep keyboard focus inside the drawer: on open it goes to the close button; after a re-render it
+    // goes back to the same control, or to the new confirm button when a confirm box just opened.
+    var target = (drawer.confirm && host.querySelector("[data-act^=do-]:not([disabled])")) ||
+                 (focusedAct && host.querySelector('aside [data-act="' + focusedAct + '"]:not([disabled])')) ||
+                 host.querySelector("aside [data-act=close]");
+    target.focus();
+  }
+
+  function act(kind) {
+    var id = drawer.id;
+    drawer.busy = true; drawer.actionError = ""; renderDrawer();
+    var call = kind === "reset" ? api("POST", "/v1/admin/users/" + id + "/reset-computer", {})
+                                : api("POST", "/v1/admin/users/" + id + "/revoke", { revoked: kind === "revoke" });
+    call.then(function (r) {
+      if (drawer.id !== id) return;
+      drawer.busy = false;
+      if (r.status === 401) return lock("That key isn't right any more. Sign in again.");
+      if (r.status !== 200) { drawer.actionError = "That didn't work. Try again."; return renderDrawer(); }
+      drawer.confirm = null;
+      drawer.done = kind === "reset" ? "Done. The next computer that opens The Den with this licence becomes its computer."
+        : kind === "revoke" ? "Switched off. It takes effect at their next check-in." : "Switched back on.";
+      load();
+    }).catch(function () { if (drawer.id === id) { drawer.busy = false; drawer.actionError = "Couldn't reach Den Central. Try again."; renderDrawer(); } });
+  }
+
+  $("drawer-host").addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]"); if (!el) return;
+    var a = el.getAttribute("data-act");
+    if (a === "close") return closeDrawer();
+    if (a === "cancel") { drawer.confirm = null; return renderDrawer(); }
+    if (a === "revoke" || a === "restore" || a === "reset") { drawer.confirm = a; drawer.done = ""; drawer.actionError = ""; return renderDrawer(); }
+    if (a === "do-revoke") return act("revoke");
+    if (a === "do-restore") return act("restore");
+    if (a === "do-reset") return act("reset");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (drawer.id == null) return;
+    if (e.key === "Escape") return closeDrawer();
+    if (e.key !== "Tab") return;
+    var items = [].slice.call($("drawer-host").querySelectorAll("aside button:not([disabled])"));
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!$("drawer-host").contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  });
+
+  // Keep "Updated 2 minutes ago" and the friendly times fresh.
+  setInterval(function () { if (users && !$("main").hidden) { renderPanel(); } }, 30000);
+  if (key) { $("locked").hidden = true; $("main").hidden = false; load(); }
+  else $("key").focus();
+})();
+</script>
+</body></html>

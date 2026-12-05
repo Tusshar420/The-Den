@@ -1,0 +1,16 @@
+{
+  "name": "usage_counts",
+  "version": "1.0.0",
+  "description": "Counts how often each Den feature is used (feature name, number of uses, last-used time only) and sends those counts to the central server on a schedule. Never reads or sends work content.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {"den_license": ">=1.0", "den_usage": ">=1.0"},
+  "config": {
+    "interval_minutes": {"type": "integer", "default": 360},
+    "server_url": {"type": "string", "default": ""}
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

@@ -1,0 +1,18 @@
+{
+  "name": "signup_license",
+  "version": "1.0.1",
+  "description": "First-open sign-up on a colleague's Den: sends name and email to the central server, receives the licence, and switches the Den on through den_license. Remembers whether sign-up is done.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {"den_license": ">=1.0"},
+  "optional": {},
+  "config": {
+    "central_url": {"type": "string", "default": ""},
+    "public_key": {"type": "string", "default": ""},
+    "owner_name": {"type": "string", "default": ""},
+    "timeout_seconds": {"type": "integer", "default": 30}
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}
