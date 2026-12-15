@@ -128,7 +128,7 @@ mkdir -p "$APP" "$LOGS" "$PLIST_DIR" || fail "I couldn't create $APP."
 rsync -a \
     --exclude 'installer/' --exclude '/README-FIRST.txt' --exclude '/Install The Den.command' --exclude '/Uninstall The Den.command' --exclude '__pycache__/' --exclude '.DS_Store' \
     --exclude '/.venv/' --exclude '/.approval-venv/' --exclude '/.den-update/' --exclude '/.git/' \
-    --exclude '/workspace/' --exclude '/vault/' --exclude '/backups/' --exclude '/releases/' --exclude '/static/project-images/' \
+    --exclude '/workspace/' --exclude '/plan_logins/' --exclude '/vault/' --exclude '/backups/' --exclude '/releases/' --exclude '/static/project-images/' \
     --exclude 'queue.db*' --exclude '/accounts.json' --exclude '/login.json' --exclude '/api_keys.json' \
     --exclude '/restart_held.json' --exclude '/restart_requested.json' --exclude '/den.env' --exclude '/den-keys.json' \
     --exclude '/mcp-config.local.json' \

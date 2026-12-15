@@ -133,7 +133,7 @@ class Component extends DCLogic {
       { name:'WORKSPACES', rows:[(() => {
         // Working areas in this Den (Work, Personal, a client…). A project belongs to one; the top-left menu shows one at a time.
         const list = D.areas(); const err = e => this.say('Couldn’t change it', e.message, C.err);
-        const counts = Object.fromEntries(list.map(a => [a.id, D.allVisibleProjects().filter(p => !p.is_general && (p.category || 'personal') === a.id).length]));
+        const counts = Object.fromEntries(list.map(a => [a.id, a.projects || 0]));   // from the server: the page only holds this workspace's projects
         const rename = a => { const v = window.prompt('Name for this workspace:', a.name); if (v == null || !v.trim() || v.trim() === a.name) return;
           D.act(() => D.api('/den/areas/' + encodeURIComponent(a.id), { method:'PATCH', body:{ name:v.trim() } }), { ok:['Renamed', v.trim(), C.green], reload:['areas'], core:false }).catch(() => {}); };
         const remove = a => { const others = list.filter(x => x.id !== a.id); if (!others.length) return this.say('Keep at least one workspace', '', C.amber);
@@ -141,7 +141,7 @@ class Component extends DCLogic {
           if (counts[a.id]) { const v = window.prompt('Move its ' + counts[a.id] + ' project(s) to which workspace?\\n' + others.map(x => '• ' + x.name).join('\\n'), others[0].name); if (v == null) return;
             to = others.find(x => x.name.toLowerCase() === v.trim().toLowerCase()); if (!to) return this.say('No workspace called ' + v.trim(), 'Nothing was changed', C.amber); }
           else if (!window.confirm('Delete the workspace “' + a.name + '”? It has no projects.')) return;
-          if (D.area() === a.id) D.setArea('all');
+          if (D.area() === a.id) D.setArea(to.id);
           D.act(() => D.api('/den/areas/' + encodeURIComponent(a.id) + '?move_to=' + encodeURIComponent(to.id), { method:'DELETE' }), { ok:r => ['Workspace deleted', (r && r.moved ? r.moved + ' project(s) moved to ' : 'Nothing to move · ') + to.name, C.err], reload:['areas'] }).catch(() => {}); };
         return items(row('Your workspaces', 'Separate working areas in this Den — pick one from the top-left menu (⌃1–9). Move a project between them from its Overview.'),
           list.map(a => ({ label:a.name + (D.area() === a.id ? ' · showing now' : ''), sub:counts[a.id] + (counts[a.id] === 1 ? ' project' : ' projects'),

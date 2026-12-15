@@ -1,0 +1,15 @@
+{
+  "name": "markitdown_uploads",
+  "version": "1.0.0",
+  "description": "Saves tokens: when a PDF, Word, Excel or PowerPoint file is attached, it is turned into plain text (Microsoft MarkItDown) and Claude reads that instead of the raw file. Nothing leaves this computer.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "max_chars": {"type": "integer", "default": 400000}
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

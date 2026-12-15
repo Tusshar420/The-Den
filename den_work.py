@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 import db
+import den_scope
 import den_recipes
 import timeline
 
@@ -96,13 +97,14 @@ def _tests_label(art: dict[str, Any]) -> tuple[str, str]:
 def review_runs(days: int = REVIEW_DAYS) -> list[dict[str, Any]]:
     """Newest first: per chat, its latest finished Claude Code run that left changed files."""
     cutoff = (datetime.now(timezone.utc) - timedelta(days=max(1, min(days, 90)))).isoformat()
+    sc, sa = den_scope.task_sql("t")   # the workspace on screen (den_scope.py)
     with db._lock:
         conn = db.get_conn()
         rows = conn.execute(
             "SELECT t.*, p.name AS project_name FROM tasks t JOIN projects p ON p.id = t.project_id "
             "WHERE t.lane = 'agent' AND t.kind = 'task' AND t.status IN ('done', 'needs_review') AND t.hidden = 0 "
-            "AND COALESCE(p.hidden, 0) = 0 AND (t.finished_at >= ? OR t.status = 'needs_review') "
-            "ORDER BY COALESCE(t.finished_at, t.created_at) DESC, t.id DESC LIMIT 600", (cutoff,)).fetchall()
+            "AND COALESCE(p.hidden, 0) = 0 AND (t.finished_at >= ? OR t.status = 'needs_review') AND " + sc + " "
+            "ORDER BY COALESCE(t.finished_at, t.created_at) DESC, t.id DESC LIMIT 600", (cutoff, *sa)).fetchall()
         runs = [db._row_to_dict(r) for r in rows]
         # Chats with a message still to run: what "changes requested" looks like.
         busy: dict[int, int] = {}

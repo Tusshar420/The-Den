@@ -89,6 +89,13 @@ class Planning(TestBase):
         self.assertEqual([t["id"] for t in p["tools"]], ["image_generation"])
         self.assertEqual(p["est_cost_usd"], 0.04)
 
+    def test_image_request_with_a_text_model_picked_still_goes_to_an_image_model(self):
+        p = plan.build_plan("Create a white labrador image", force_model="gpt-6-luna")
+        self.assertEqual(p["category"], "image")
+        self.assertEqual(p["model"]["id"], "gpt-image-1")
+        self.assertIn("can't make pictures", p["model_swap"])
+        self.assertNotIn("model", p["overrides"])
+
     def test_no_change_request_runs_claude_code_in_plan_mode(self):
         p = plan.build_plan("Check why the contact form is failing in KodeAura7, but don't change anything yet.")
         self.assertEqual((p["category"], p["permission_mode"], p["read_only"]), ("coding", "plan", True))

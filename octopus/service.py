@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 import accounts
 import db
+import den_scope
 import uploads
 from octopus import control, plan as planner
 
@@ -188,7 +189,7 @@ def submit(text: str, *, project_id: Optional[int] = None, model: str = "auto", 
     root = None
     if thread_id is not None:
         root = db.get_task(thread_id)
-        if not root:
+        if not root or not den_scope.row_ok(root):   # none, or another workspace's chat (den_scope.py)
             raise ServiceError(404, "thread_id does not refer to a task")
     elif continue_recent:
         recent = db.recent_thread(15) if is_followup(text) else None

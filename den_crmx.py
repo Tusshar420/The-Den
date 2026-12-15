@@ -31,6 +31,7 @@ import activities
 import crm
 import crm_reports
 import db
+import den_scope
 import mailer
 from assistant import timeutil
 
@@ -68,8 +69,11 @@ def all_activities(limit: int = 300) -> list[dict[str, Any]]:
     limit = max(1, min(int(limit), ACTIVITY_LIMIT))
     with db._lock:
         conn = db.get_conn()
-        rows = conn.execute("SELECT * FROM activities ORDER BY occurred_at DESC, id DESC LIMIT ?", (limit,)).fetchall()
+        # read past the limit when scoped: other workspaces' rows are dropped below (den_scope.py)
+        cap = ACTIVITY_LIMIT * 4 if den_scope.current() else limit
+        rows = conn.execute("SELECT * FROM activities ORDER BY occurred_at DESC, id DESC LIMIT ?", (cap,)).fetchall()
         rows = db._activity_rows(conn, rows)
+    rows = den_scope.crm_rows(rows)[:limit]
     names = activities._Names()
     return [activities.activity_view(a, names) for a in rows]
 
@@ -101,7 +105,7 @@ def set_channel(followup_id: int, channel: str) -> dict[str, Any]:
 
 def _deals() -> list[dict[str, Any]]:
     """The projects the CRM shows as deals: not General, not hidden."""
-    return [p for p in db.list_projects() if not db.is_general_project(p) and not p.get("hidden")]
+    return [p for p in den_scope.projects(db.list_projects()) if not db.is_general_project(p) and not p.get("hidden")]
 
 
 def _local_day(iso: Optional[str]) -> Optional[str]:
@@ -171,6 +175,7 @@ def dataset(name: str) -> tuple[str, list[str], list[list[Any]]]:
                          "Next step", "Due date", "Last activity"], rows
     if name == "contacts":
         projects = names.projects
+        contacts = {k: c for k, c in contacts.items() if den_scope.contacts([c])}
         rows = [[c["name"], c.get("role") or "", c.get("email") or "", c.get("phone") or "",
                  (clients_by_id.get(c.get("client_id")) or {}).get("name") or "",
                  ", ".join(projects[i]["name"] for i in c.get("project_ids") or [] if i in projects),
@@ -184,7 +189,7 @@ def dataset(name: str) -> tuple[str, list[str], list[list[Any]]]:
     if name == "followups":
         ch = channels()
         rows = []
-        for f in db.list_followups(None):
+        for f in den_scope.crm_rows(db.list_followups(None)):
             v = activities.followup_view(f, names=names)
             rows.append([f["due_date"], f.get("due_time") or "", f["title"], ch.get(f["id"], ""), v.get("subject_name") or "",
                          "Done" if f["status"] == "done" else ("Overdue" if v["overdue"] else "Open"),

@@ -8,3 +8,10 @@ keyring>=24; sys_platform == "win32"
 pypdf>=4
 python-docx>=1
 pdfminer.six>=20231228
+
+# Reel Studio (modules/reel_studio): draws the cartoon frames; FFmpeg bundled for computers without one
+Pillow>=10.1
+imageio-ffmpeg>=0.5
+
+# Attached PDFs/Office files are turned into plain text to save tokens (modules/markitdown_uploads)
+markitdown[pdf,docx,xlsx,pptx,xls]>=0.1

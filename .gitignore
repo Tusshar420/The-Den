@@ -47,3 +47,8 @@ server/.env
 
 # Scratch folders (trial scripts and screenshots from building features) - never commit them.
 .scratch*/
+
+# Reel Studio videos (modules/reel_studio) - made on this computer, never in git.
+static/reels/
+# Signed-in ChatGPT / Google plan accounts (modules/plan_logins) - never commit them.
+plan_logins/

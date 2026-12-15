@@ -215,7 +215,7 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
             <span style="flex:none; font-family:'JetBrains Mono', monospace; font-size:10.5px; padding:2px 6px; border-radius:6px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); color:#A3B0BE;">⌘K</span></sc-if>
           </button>
         </sc-if>
-        <sc-if value="{{ notPhone }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}">
           <div data-dd="vm" style="position:relative; flex:none;">
             <button onClick="{{ toggleVm }}" data-tip="View mode · Focus" data-kbd="F" style="height:48px; display:flex; align-items:center; gap:8px; padding:0 12px; border-radius:15px; border:1px solid {{ vmBd }}; background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); cursor:pointer; color:#C2CDD8; font-size:13px; font-weight:650;">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="flex:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><path d="{{ vmCur.icon }}"></path></svg>
@@ -283,6 +283,17 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
                   </button>
                 </sc-for>
                 </div>
+                <sc-for list="{{ planGroups }}" as="g" hint-placeholder-count="1">
+                  <div style="margin:10px 0 6px; padding:0 10px; display:flex; align-items:center; gap:8px;"><span style="width:8px; height:8px; border-radius:50%; background:{{ g.color }};"></span><span style="flex:1; font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A;">{{ g.title }}</span><span style="font-size:11px; color:#6B7A8A;">tap one to use it first</span></div>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:6px; margin-bottom:6px;">
+                    <sc-for list="{{ g.items }}" as="a" hint-placeholder-count="2">
+                      <button onClick="{{ a.pick }}" style="width:100%; min-width:0; box-sizing:border-box; display:flex; flex-direction:column; gap:6px; padding:12px; border-radius:14px; cursor:pointer; text-align:left; background:{{ a.bg }}; border:1px solid {{ a.bd }};">
+                        <span style="display:flex; align-items:center; gap:8px; width:100%;"><span style="width:8px; height:8px; border-radius:50%; background:{{ a.dot }};"></span><span style="font-size:14px; font-weight:650; color:#E8EEF3; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ a.name }}</span><span style="flex:1;"></span><sc-if value="{{ a.on }}" hint-placeholder-val="{{ false }}"><span style="height:20px; padding:0 7px; display:flex; align-items:center; border-radius:6px; background:rgba(255,123,92,0.14); color:#FFA48C; font-family:'JetBrains Mono', monospace; font-size:10px; font-weight:600;">ACTIVE</span></sc-if></span>
+                        <span style="font-size:11.5px; color:#93A1B0;">{{ a.note }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-for>
                 <sc-if value="{{ fc.show }}" hint-placeholder-val="{{ true }}">
                 <div style="margin:4px 0; padding:12px; border-radius:14px; background:rgba(255,181,71,0.06); border:1px solid rgba(255,181,71,0.22); display:flex; flex-direction:column; gap:9px;">
                   <div style="display:flex; align-items:center; gap:7px; font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.1em; color:#FFB547;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="flex:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"></path></svg>FORECAST</div>
@@ -421,6 +432,12 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
         </sc-if>
         <sc-if value="{{ pg.sharing }}" hint-placeholder-val="{{ false }}">
           <div style="display:{{ pgDisp }};"><dc-import name="DenSharing" is-phone="{{ isPhone }}" on-ready="{{ readyFn }}" hint-size="100%,0px"></dc-import></div>
+        </sc-if>
+        <sc-if value="{{ pg.reels }}" hint-placeholder-val="{{ false }}">
+          <div style="display:{{ pgDisp }};"><dc-import name="DenReels" is-phone="{{ isPhone }}" say="{{ sayFn }}" on-ready="{{ readyFn }}" hint-size="100%,0px"></dc-import></div>
+        </sc-if>
+        <sc-if value="{{ pg.agents }}" hint-placeholder-val="{{ false }}">
+          <div style="display:{{ pgDisp }};"><dc-import name="DenAgents" is-phone="{{ isPhone }}" say="{{ sayFn }}" open-chat="{{ openChatFn }}" on-ready="{{ readyFn }}" hint-size="100%,0px"></dc-import></div>
         </sc-if>
         <sc-if value="{{ pg.analytics }}" hint-placeholder-val="{{ false }}">
           <div style="display:{{ pgDisp }};"><dc-import name="DenAnalytics" is-phone="{{ isPhone }}" on-ready="{{ readyFn }}" hint-size="100%,0px"></dc-import></div>
@@ -879,7 +896,7 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
           <div style="display:flex; align-items:center; gap:10px; {{ askRowCss }}">
             <dc-import name="DenOcto" mood="{{ askMood }}" size="22" hint-size="22px,22px"></dc-import>
             <input type="file" ref="{{ fileRef }}" onChange="{{ onFiles }}" multiple style="display:none;">
-            <textarea ref="{{ askRef }}" value="{{ ask }}" onChange="{{ onAsk }}" onKeyDown="{{ onAskKey }}" onPaste="{{ onAskPaste }}" rows="1" placeholder="Ask Octopus anything…  (N)" style="flex:1; min-width:0; height:38px; max-height:180px; padding:8px 0; box-sizing:border-box; resize:none; overflow-y:auto; border:0; outline:none; background:transparent; color:#E8EEF3; font-family:inherit; font-size:16px; line-height:22px; {{ askFadeCss }}"></textarea>
+            <textarea ref="{{ askRef }}" value="{{ ask }}" onChange="{{ onAsk }}" onKeyDown="{{ onAskKey }}" onPaste="{{ onAskPaste }}" disabled="{{ askLock }}" rows="1" placeholder="Ask Octopus anything…  (N)" style="flex:1; min-width:0; height:38px; max-height:180px; padding:8px 0; box-sizing:border-box; resize:none; overflow-y:auto; border:0; outline:none; background:transparent; color:#E8EEF3; font-family:inherit; font-size:16px; line-height:22px; {{ askFadeCss }}"></textarea>
             <sc-if value="{{ askCollapsed }}" hint-placeholder-val="{{ true }}">
               <span style="font-size:12px; color:#5B6A7A; white-space:nowrap; {{ askFadeCss }}">type to see options</span>
               <sc-for list="{{ askTools }}" as="t" hint-placeholder-count="3">
@@ -887,7 +904,7 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
               </sc-for>
             </sc-if>
             <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}">
-              <button onClick="{{ sendAsk }}" title="Send" style="flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
+              <button onClick="{{ sendAsk }}" disabled="{{ askLock }}" title="Send" style="opacity:{{ askLockOp }}; flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
             </sc-if>
           </div>
           <sc-if value="{{ askCollapsed }}" hint-placeholder-val="{{ true }}">
@@ -900,7 +917,7 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
             </sc-if>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; animation:denRise .2s cubic-bezier(.2,.7,.3,1);">
               <div data-dd="model" style="position:relative;">
-                <button onClick="{{ toggleModel }}" style="height:32px; display:flex; align-items:center; gap:7px; padding:0 11px; border-radius:10px; border:1px solid {{ modelBd }}; background:rgba(255,255,255,0.04); cursor:pointer; font-size:12.5px; font-weight:600;"><span style="width:6px; height:6px; border-radius:50%; background:{{ askModelColor }};"></span>{{ askModel }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2; stroke-linecap:round; transform:{{ modelChev }}; transition:transform .2s;"><path d="M6 9l6 6 6-6"></path></svg></button>
+                <button onClick="{{ toggleModel }}" disabled="{{ askLock }}" style="opacity:{{ askLockOp }}; height:32px; display:flex; align-items:center; gap:7px; padding:0 11px; border-radius:10px; border:1px solid {{ modelBd }}; background:rgba(255,255,255,0.04); cursor:pointer; font-size:12.5px; font-weight:600;"><span style="width:6px; height:6px; border-radius:50%; background:{{ askModelColor }};"></span>{{ askModel }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2; stroke-linecap:round; transform:{{ modelChev }}; transition:transform .2s;"><path d="M6 9l6 6 6-6"></path></svg></button>
                 <sc-if value="{{ modelOpen }}" hint-placeholder-val="{{ false }}">
                   <div onClick="{{ closeModel }}" style="position:fixed; inset:0; z-index:20;"></div>
                   <div style="position:absolute; bottom:calc(100% + 10px); left:0; z-index:21; width:290px; padding:6px; border-radius:16px; background:rgba(15,21,29,0.92); border:1px solid rgba(255,255,255,0.1); backdrop-filter:blur(28px) saturate(160%); box-shadow:0 24px 60px -20px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.06); animation:denRise .18s cubic-bezier(.2,.7,.3,1);">
@@ -921,21 +938,22 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
               <sc-if value="{{ showModes }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex; gap:2px; padding:2px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06);">
                 <sc-for list="{{ modes }}" as="m" hint-placeholder-count="3">
-                  <button onClick="{{ m.pick }}" style="height:26px; padding:0 10px; border-radius:8px; border:0; cursor:pointer; font-size:12px; font-weight:600; background:{{ m.bg }}; color:{{ m.fg }};">{{ m.label }}</button>
+                  <button onClick="{{ m.pick }}" disabled="{{ askLock }}" style="opacity:{{ askLockOp }}; height:26px; padding:0 10px; border-radius:8px; border:0; cursor:pointer; font-size:12px; font-weight:600; background:{{ m.bg }}; color:{{ m.fg }};">{{ m.label }}</button>
                 </sc-for>
               </div>
               </sc-if>
               <div style="display:flex; align-items:center; gap:4px; min-width:0; overflow-x:auto;" data-noswipe="1">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7A8A" style="flex:none; margin:0 2px 0 6px; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
                 <sc-for list="{{ projTags }}" as="pt" hint-placeholder-count="4">
-                  <button onClick="{{ pt.pick }}" title="Send to {{ pt.label }}" style="flex:none; height:28px; display:flex; align-items:center; gap:6px; padding:0 10px; border-radius:999px; cursor:pointer; font-size:12px; font-weight:600; white-space:nowrap; background:{{ pt.bg }}; color:{{ pt.fg }}; border:1px solid {{ pt.bd }}; transition:background .15s;"><span style="width:7px; height:7px; border-radius:2px; background:{{ pt.color }};"></span>{{ pt.label }}</button>
+                  <button onClick="{{ pt.pick }}" disabled="{{ askLock }}" title="Send to {{ pt.label }}" style="flex:none; height:28px; display:flex; align-items:center; gap:6px; padding:0 10px; border-radius:999px; cursor:pointer; font-size:12px; font-weight:600; white-space:nowrap; background:{{ pt.bg }}; color:{{ pt.fg }}; border:1px solid {{ pt.bd }}; transition:background .15s;"><span style="width:7px; height:7px; border-radius:2px; background:{{ pt.color }};"></span>{{ pt.label }}</button>
                 </sc-for>
               </div>
+              <sc-if value="{{ askSkShow }}" hint-placeholder-val="{{ false }}"><div style="position:relative; flex:none;"><button onClick="{{ askSkToggle }}" title="Pick a skill: Claude will use it for your next message" style="height:32px; display:flex; align-items:center; gap:6px; padding:0 11px; border-radius:10px; border:1px solid {{ askSkBd }}; background:rgba(6,9,13,0.4); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#E8EEF3; max-width:170px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ askSkLabel }}</button><sc-if value="{{ askSkOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ askSkClose }}" style="position:fixed; inset:-100vh -100vw; z-index:60;"></div><div style="position:absolute; bottom:calc(100% + 6px); left:0; z-index:61; width:280px; max-height:300px; overflow:auto; padding:5px; border-radius:13px; background:#121A23; border:1px solid rgba(255,255,255,0.1); box-shadow:0 12px 32px rgba(0,0,0,0.5);"><sc-for list="{{ askSkOpts }}" as="k" hint-placeholder-count="3"><div style="display:{{ k.hd }}; padding:9px 10px 3px; font-size:10.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#FF9A80;">{{ k.head }}</div><button onClick="{{ k.pick }}" title="{{ k.desc }}" style="display:block; width:100%; text-align:left; padding:7px 10px; border-radius:9px; border:0; cursor:pointer; font-family:inherit; background:{{ k.bg }}; color:#E8EEF3;"><div style="font-size:12.5px; font-weight:650;">{{ k.name }}</div><div style="font-size:11px; color:#93A1B0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ k.desc }}</div></button></sc-for></div></sc-if></div></sc-if>
               <div style="flex:1;"></div>
               <sc-for list="{{ askTools }}" as="t" hint-placeholder-count="3">
                 <button onClick="{{ t.run }}" title="{{ t.label }}" style="width:34px; height:34px; display:grid; place-items:center; border-radius:10px; border:0; background:transparent; cursor:pointer; color:#93A1B0;" style-hover="background:rgba(255,255,255,0.06); color:#E8EEF3;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;"><path d="{{ t.icon }}"></path></svg></button>
               </sc-for>
-              <button onClick="{{ sendAsk }}" title="Send  ↵" style="height:36px; display:flex; align-items:center; gap:8px; padding:0 14px; border-radius:11px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer; font-size:13px; font-weight:700;">Send<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
+              <button onClick="{{ sendAsk }}" disabled="{{ askLock }}" title="Send  ↵" style="opacity:{{ askLockOp }}; height:36px; display:flex; align-items:center; gap:8px; padding:0 14px; border-radius:11px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer; font-size:13px; font-weight:700;">Send<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
             </div>
           </sc-if>
         </div>
@@ -1132,8 +1150,8 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
                 <button onClick="{{ pmProjToggle }}" style="height:34px; display:flex; align-items:center; gap:7px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(6,9,13,0.4); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#E8EEF3; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:50%; background:{{ pmProj.dot }};"></span>{{ pmProj.label }}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.4; stroke-linecap:round; opacity:.6;"><path d="M6 9l6 6 6-6"></path></svg></button>
                 <sc-if value="{{ pmProjOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pmProjClose }}" style="position:fixed; inset:-100vh -100vw; z-index:60;"></div><div style="position:absolute; bottom:calc(100% + 6px); left:0; z-index:61; width:240px; padding:5px; border-radius:13px; background:rgba(15,21,29,0.98); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px -18px rgba(0,0,0,0.85);"><sc-for list="{{ pmProjOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="width:100%; display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:8px; border:0; background:{{ o.bg }}; cursor:pointer; text-align:left; font-family:inherit;"><span style="width:7px; height:7px; border-radius:50%; background:{{ o.dot }};"></span><span style="flex:1;"><span style="display:block; font-size:12.5px; font-weight:650; color:#E8EEF3;">{{ o.label }}</span><span style="display:block; font-size:10.5px; color:#93A1B0;">{{ o.desc }}</span></span></button></sc-for></div></sc-if>
               </div>
-              <sc-if value="{{ pmShowModes }}" hint-placeholder-val="{{ true }}"><div style="display:flex; gap:2px; padding:3px; border-radius:11px; background:rgba(6,9,13,0.5);"><sc-for list="{{ pmModes }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.pick }}" style="height:28px; padding:0 10px; border-radius:8px; border:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:600; background:{{ m.bg }}; color:{{ m.fg }};">{{ m.label }}</button></sc-for></div></sc-if>
-              <label title="Attach files (or drop them here)" style="width:34px; height:34px; display:grid; place-items:center; border-radius:10px; cursor:pointer; color:#C2CDD8;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01"></path></svg><input type="file" multiple onChange="{{ pmAttach }}" style="display:none;"></label>
+              <sc-if value="{{ pmShowModes }}" hint-placeholder-val="{{ true }}"><div style="display:flex; gap:2px; padding:3px; border-radius:11px; background:rgba(6,9,13,0.5);"><sc-for list="{{ pmModes }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.pick }}" style="height:28px; padding:0 10px; border-radius:8px; border:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:600; background:{{ m.bg }}; color:{{ m.fg }};">{{ m.label }}</button></sc-for></div></sc-if><sc-if value="{{ pmSkShow }}" hint-placeholder-val="{{ false }}"><div style="position:relative; flex:none;"><button onClick="{{ pmSkToggle }}" title="Pick a skill: Claude will use it for your next message" style="height:34px; display:flex; align-items:center; gap:6px; padding:0 11px; border-radius:10px; border:1px solid {{ pmSkBd }}; background:rgba(6,9,13,0.4); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#E8EEF3; max-width:170px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ pmSkLabel }}</button><sc-if value="{{ pmSkOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pmSkClose }}" style="position:fixed; inset:-100vh -100vw; z-index:60;"></div><div style="position:absolute; bottom:calc(100% + 6px); left:0; z-index:61; width:280px; max-height:300px; overflow:auto; padding:5px; border-radius:13px; background:#121A23; border:1px solid rgba(255,255,255,0.1); box-shadow:0 12px 32px rgba(0,0,0,0.5);"><sc-for list="{{ pmSkOpts }}" as="k" hint-placeholder-count="3"><div style="display:{{ k.hd }}; padding:9px 10px 3px; font-size:10.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#FF9A80;">{{ k.head }}</div><button onClick="{{ k.pick }}" title="{{ k.desc }}" style="display:block; width:100%; text-align:left; padding:7px 10px; border-radius:9px; border:0; cursor:pointer; font-family:inherit; background:{{ k.bg }}; color:#E8EEF3;"><div style="font-size:12.5px; font-weight:650;">{{ k.name }}</div><div style="font-size:11px; color:#93A1B0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ k.desc }}</div></button></sc-for></div></sc-if></div></sc-if>
+              <label title="Attach files (or drop them here)" style="width:34px; height:34px; display:grid; place-items:center; border-radius:10px; cursor:pointer; color:#C2CDD8;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg><input type="file" multiple onChange="{{ pmAttach }}" style="display:none;"></label>
 
 </div></div></div>
             </sc-if>
@@ -1418,7 +1436,7 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 14px; border-radius:14px; background:rgba(255,84,112,0.05); border:1px solid rgba(255,84,112,0.2);"><div style="flex:1 1 180px;"><div style="font-size:13px; font-weight:650;">Delete this chat</div><div style="font-size:11.5px; color:#93A1B0;">{{ cdDelSub }}</div></div><button onClick="{{ cdDelete }}" style="height:34px; display:inline-flex; align-items:center; gap:6px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.04); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#DCE4EB; white-space:nowrap; border-color:rgba(255,84,112,0.4); background:{{ cdDelBg }}; color:#FF8FA2;">{{ cdDelLabel }}</button></div>
         </div>
         </sc-if>
-        <div ref="{{ chatScrollRef }}" style="flex:1; min-height:0; overflow-y:auto; padding:18px; display:{{ chatMsgDisp }}; flex-direction:column; gap:12px;">
+        <div data-thread="1" ref="{{ chatScrollRef }}" style="flex:1; min-height:0; overflow-y:auto; padding:18px; display:{{ chatMsgDisp }}; flex-direction:column; gap:12px;">
           <sc-for list="{{ chat.msgs }}" as="m" hint-placeholder-count="3">
             <sc-if value="{{ m.you }}" hint-placeholder-val="{{ false }}">
               <div data-msg="1" style="align-self:flex-end; max-width:85%; width:{{ m.boxW }}; display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
@@ -1468,18 +1486,18 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
           <div style="position:relative; height:0;"><sc-if value="{{ ccPill }}" hint-placeholder-val="{{ false }}"><div style="position:absolute; left:50%; bottom:{{ ccPillB }}; transform:translateX(-50%); z-index:7; max-width:calc(100% - 24px); display:flex; align-items:center; gap:7px; padding:8px 14px 8px 12px; border-radius:14px; background:#E8EEF3; color:#0B1016; box-shadow:0 12px 30px rgba(0,0,0,0.45); font-size:12.5px; font-weight:600; white-space:nowrap; pointer-events:none; animation:denPill .26s cubic-bezier(.2,.7,.3,1);"><span style="flex:none; width:7px; height:7px; border-radius:50%; background:{{ ccPill.tone }};"></span><span style="flex:none;">{{ ccPill.title }}</span><sc-if value="{{ ccPill.sub }}" hint-placeholder-val="{{ true }}"><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; color:#5B6775; font-weight:500;">· {{ ccPill.sub }}</span></sc-if></div></sc-if><sc-if value="{{ ccJump }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ccJumpGo }}" style="position:absolute; left:50%; transform:translateX(-50%); bottom:calc(100% + 8px); z-index:6; height:32px; display:flex; align-items:center; gap:6px; padding:0 14px; border-radius:999px; border:1px solid rgba(255,123,92,0.4); background:rgba(20,28,38,0.96); box-shadow:0 10px 30px -10px rgba(0,0,0,0.8); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#FFA48C; white-space:nowrap;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 5v14M5 12l7 7 7-7"></path></svg>{{ ccJumpLabel }}</button></sc-if></div>
           <div onDragOver="{{ onDragOver }}" onDrop="{{ ccDrop }}" style="display:{{ chatMsgDisp }}; flex-direction:column; gap:10px; padding:12px 12px 10px 14px; border-radius:16px; background:rgba(255,255,255,0.04); border:1px solid {{ ccBd }};">
             <sc-if value="{{ ccHasFiles }}" hint-placeholder-val="{{ false }}"><div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:6px;"><sc-for list="{{ ccFiles }}" as="f" hint-placeholder-count="1"><span title="{{ f.name }}" style="position:relative; flex:none; width:52px; height:52px; box-sizing:border-box; border-radius:12px; background:linear-gradient(135deg, rgba(127,178,255,0.25), rgba(165,139,255,0.2)); border:1px solid rgba(255,255,255,0.12); display:grid; place-items:center; color:#B7D1FF; cursor:pointer;"><sc-if value="{{ f.img }}" hint-placeholder-val="{{ false }}"><img src="{{ f.src }}" alt="" onClick="{{ f.open }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:11px;"></sc-if><sc-if value="{{ f.doc }}" hint-placeholder-val="{{ true }}"><span onClick="{{ f.open }}" style="display:flex; flex-direction:column; align-items:center; gap:2px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;"><path d="M14 3H6v18h12V7zM14 3v4h4"></path></svg><span style="font-family:'JetBrains Mono', monospace; font-size:8.5px; font-weight:700; letter-spacing:.04em;">{{ f.ext }}</span></span></sc-if><sc-if value="{{ f.canRm }}" hint-placeholder-val="{{ false }}"><button onClick="{{ f.rm }}" title="Remove" style="position:absolute; top:-6px; right:-6px; width:20px; height:20px; display:grid; place-items:center; border-radius:50%; border:0; background:#223040; color:#E8EEF3; cursor:pointer;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.6; stroke-linecap:round;"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if></span></sc-for><sc-if value="{{ ccBusy }}" hint-placeholder-val="{{ false }}"><span title="Uploading…" style="flex:none; width:52px; height:52px; box-sizing:border-box; border-radius:12px; border:1px dashed rgba(255,255,255,0.18); display:grid; place-items:center; font-family:'JetBrains Mono', monospace; font-size:10px; color:#93A1B0;">…</span></sc-if></div></sc-if>
-                        <textarea data-composer="1" ref="{{ ccTaRef }}" value="{{ chatText }}" onChange="{{ onChatText }}" onKeyDown="{{ ccKey }}" onPaste="{{ ccPaste }}" rows="2" placeholder="{{ chat.placeholder }}" style="width:100%; resize:none; border:0; outline:none; background:transparent; color:#E8EEF3; font-family:inherit; font-size:14.5px; line-height:1.5; padding:0;"></textarea>
+                        <textarea data-composer="1" ref="{{ ccTaRef }}" value="{{ chatText }}" onChange="{{ onChatText }}" onKeyDown="{{ ccKey }}" onPaste="{{ ccPaste }}" disabled="{{ ccLock }}" rows="2" placeholder="{{ chat.placeholder }}" style="width:100%; resize:none; border:0; outline:none; background:transparent; color:#E8EEF3; font-family:inherit; font-size:14.5px; line-height:1.5; padding:0;"></textarea>
             <div style="display:flex; align-items:flex-end; gap:8px;"><div style="flex:1; min-width:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <div style="position:relative;">
-                <button onClick="{{ ccModelToggle }}" style="height:34px; display:flex; align-items:center; gap:7px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(6,9,13,0.4); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#E8EEF3; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:50%; background:{{ cc.dot }};"></span>{{ cc.label }}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.4; stroke-linecap:round; opacity:.6;"><path d="M6 9l6 6 6-6"></path></svg></button>
+                <button onClick="{{ ccModelToggle }}" disabled="{{ ccLock }}" style="opacity:{{ ccLockOp }}; height:34px; display:flex; align-items:center; gap:7px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(6,9,13,0.4); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#E8EEF3; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:50%; background:{{ cc.dot }};"></span>{{ cc.label }}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.4; stroke-linecap:round; opacity:.6;"><path d="M6 9l6 6 6-6"></path></svg></button>
                 <sc-if value="{{ ccModelOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ ccClose }}" style="position:fixed; inset:-100vh -100vw; z-index:60;"></div><div style="position:absolute; bottom:calc(100% + 6px); left:0; z-index:61; width:240px; padding:5px; border-radius:13px; background:rgba(15,21,29,0.98); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px -18px rgba(0,0,0,0.85);"><sc-for list="{{ ccOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="width:100%; display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:8px; border:0; background:{{ o.bg }}; cursor:pointer; text-align:left; font-family:inherit;"><span style="width:7px; height:7px; border-radius:50%; background:{{ o.dot }};"></span><span style="flex:1;"><span style="display:block; font-size:12.5px; font-weight:650; color:#E8EEF3;">{{ o.label }}</span><span style="display:block; font-size:10.5px; color:#93A1B0;">{{ o.desc }}</span></span></button></sc-for></div></sc-if>
               </div>
-              <sc-if value="{{ ccShowModes }}" hint-placeholder-val="{{ true }}"><div style="display:flex; gap:2px; padding:3px; border-radius:11px; background:rgba(6,9,13,0.5);"><sc-for list="{{ ccModes }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.pick }}" style="height:28px; padding:0 10px; border-radius:8px; border:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:600; background:{{ m.bg }}; color:{{ m.fg }};">{{ m.label }}</button></sc-for></div></sc-if>
-              <label title="Attach files (or drop them here)" style="width:34px; height:34px; display:grid; place-items:center; border-radius:10px; cursor:pointer; color:#C2CDD8;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01"></path></svg><input type="file" multiple onChange="{{ ccAttach }}" style="display:none;"></label>
+              <sc-if value="{{ ccShowModes }}" hint-placeholder-val="{{ true }}"><div style="display:flex; gap:2px; padding:3px; border-radius:11px; background:rgba(6,9,13,0.5);"><sc-for list="{{ ccModes }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.pick }}" disabled="{{ ccLock }}" style="opacity:{{ ccLockOp }}; height:28px; padding:0 10px; border-radius:8px; border:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:600; background:{{ m.bg }}; color:{{ m.fg }};">{{ m.label }}</button></sc-for></div></sc-if><sc-if value="{{ ccSkShow }}" hint-placeholder-val="{{ false }}"><div style="position:relative; flex:none;"><button onClick="{{ ccSkToggle }}" title="Pick a skill: Claude will use it for your next message" style="height:34px; display:flex; align-items:center; gap:6px; padding:0 11px; border-radius:10px; border:1px solid {{ ccSkBd }}; background:rgba(6,9,13,0.4); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650; color:#E8EEF3; max-width:170px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ ccSkLabel }}</button><sc-if value="{{ ccSkOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ ccSkClose }}" style="position:fixed; inset:-100vh -100vw; z-index:60;"></div><div style="position:absolute; bottom:calc(100% + 6px); left:0; z-index:61; width:280px; max-height:300px; overflow:auto; padding:5px; border-radius:13px; background:#121A23; border:1px solid rgba(255,255,255,0.1); box-shadow:0 12px 32px rgba(0,0,0,0.5);"><sc-for list="{{ ccSkOpts }}" as="k" hint-placeholder-count="3"><div style="display:{{ k.hd }}; padding:9px 10px 3px; font-size:10.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#FF9A80;">{{ k.head }}</div><button onClick="{{ k.pick }}" title="{{ k.desc }}" style="display:block; width:100%; text-align:left; padding:7px 10px; border-radius:9px; border:0; cursor:pointer; font-family:inherit; background:{{ k.bg }}; color:#E8EEF3;"><div style="font-size:12.5px; font-weight:650;">{{ k.name }}</div><div style="font-size:11px; color:#93A1B0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">{{ k.desc }}</div></button></sc-for></div></sc-if></div></sc-if>
+              <label title="Attach files (or drop them here)" style="width:34px; height:34px; display:grid; place-items:center; border-radius:10px; cursor:pointer; color:#C2CDD8;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg><input type="file" multiple onChange="{{ ccAttach }}" style="display:none;"></label>
               <button onClick="{{ ccPolish }}" title="Polish with Octopus" style="width:34px; height:34px; display:grid; place-items:center; border-radius:10px; border:0; background:transparent; cursor:pointer; color:#93A1B0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.8; stroke-linejoin:round;"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></button>
               </div>
               <sc-if value="{{ canStop }}" hint-placeholder-val="{{ false }}"><button onClick="{{ stopReply }}" title="Stop: Octopus stops now, so no more tokens are spent" style="flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; border:1px solid rgba(255,84,112,0.4); background:rgba(255,84,112,0.12); color:#FF8FA2; cursor:pointer;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"></rect></svg></button></sc-if>
-              <button onClick="{{ sendChat }}" title="Send" style="flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; border:0; background:{{ ccSendBg }}; color:#1A0A05; cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
+              <button onClick="{{ sendChat }}" disabled="{{ ccLock }}" title="Send" style="opacity:{{ ccLockOp }}; flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:12px; border:0; background:{{ ccSendBg }}; color:#1A0A05; cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
             </div>
           </div>
         </div>
@@ -1695,7 +1713,9 @@ const NAV = [
   { id:'auto', name:'Automation', items:[
     { id:'recipes', label:'Recipes & schedules', icon:I.bolt, key:'3' },
     { id:'review', label:'Review runs', icon:'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9', tone:C.amber },
-    { id:'activity', label:'Activity', icon:I.pulse, key:'4' } ] },
+    { id:'activity', label:'Activity', icon:I.pulse, key:'4' },
+    { id:'reels', label:'Reel Studio', icon:'M4 4h16v16H4zM4 9h16M9 4l2 5M15 4l2 5M10 13v4l4-2z' },
+    { id:'agents', label:'Agents', icon:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1' } ] },
   { id:'pa', name:'Personal assistant', items:[
     { id:'email', label:'Email', icon:I.mail, key:'5' },
     { id:'notes', label:'Notes', icon:I.note },
@@ -1748,8 +1768,8 @@ const store = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
 const copy = t => { try { navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 // Pages with a component wired in below; the rest show the "next in line" card until they're built.
-const BUILT = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'crmx', 'review', 'hidden', 'calendar', 'briefing', 'accounts', 'notes', 'recipes', 'usage', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing'];
-const PAGE_IDS = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'briefing', 'calendar', 'crmx', 'review', 'hidden', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing'];
+const BUILT = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'crmx', 'review', 'hidden', 'calendar', 'briefing', 'accounts', 'notes', 'recipes', 'usage', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents'];
+const PAGE_IDS = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'briefing', 'calendar', 'crmx', 'review', 'hidden', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents'];
 
 class Component extends DCLogic {
   state = { w: typeof window !== 'undefined' ? window.innerWidth : 1400, scope:'All', tab:'next', collapsed:{}, railDesk:false, railTab:true, drawer:false, palette:false, q:'', cat:'All', sel:0, keysOpen:false, toast:null, now:Date.now(), active:'home', ask:'', mode:'Edits', model:'auto', projId:null };
@@ -2056,11 +2076,11 @@ class Component extends DCLogic {
   ccVals(s, root, last) {
     const c = this.composerCore(s, 'cc', root, last, s.chatText); const txt = c.txt;
     this._cc = c.payload;
-    return { cc:{ label:c.label, dot:c.dot }, ccModelOpen:c.open, ccModelToggle:c.toggle, ccClose:c.close, ccOpts:c.opts, ccShowModes:c.showModes, ccModes:c.modes,
+    return { ...D.skillMenu('cc', 'cc:' + root.id, () => this.forceUpdate()), cc:{ label:c.label, dot:c.dot }, ccModelOpen:c.open, ccModelToggle:c.toggle, ccClose:c.close, ccOpts:c.opts, ccShowModes:c.showModes, ccModes:c.modes,
       ccFiles:c.files, ccHasFiles:c.hasFiles, ccBusy:c.busy, ccDrop:c.drop, ccPaste:c.paste, ccAttach:c.attach,
       ccPolish:() => { if (!txt) return; D.api('/octopus/polish', { method:'POST', body:{ text:txt } }).then(r => r && r.text && this.setState({ chatText:r.text })).catch(err => this.say('Couldn’t polish', err.message, C.err)); },
       ccKey:e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this._sendChat && this._sendChat(); } },
-      ccBd: txt ? 'rgba(255,123,92,0.35)' : 'rgba(255,255,255,0.08)', ccSendBg: txt ? '#FF7B5C' : 'rgba(255,123,92,0.4)' };
+      ccLock: !!s.ccSending, ccLockOp: s.ccSending ? '0.5' : '1', ccBd: txt ? 'rgba(255,123,92,0.35)' : 'rgba(255,255,255,0.08)', ccSendBg: txt ? '#FF7B5C' : 'rgba(255,123,92,0.4)' };
   }
   // One tile per attached file: a thumbnail for a picture, the file's type for anything else.
   fileTiles(list, rm) {
@@ -2080,7 +2100,7 @@ class Component extends DCLogic {
   enterSplash = () => { if (this.state.spOut || (this.state.spK || 0) < 4) return; this.setState({ spOut:true }); try { sessionStorage.setItem('den.splash', '1'); } catch (e) {} setTimeout(() => this.setState({ spGone:true }), 650); };
   statusDone = a => { if (a === 'retry') { this.setState(st => ({ pageCrash:false, ready:{ ...(st.ready || {}), [st.active]:false } })); setTimeout(() => this.setState(st => ({ ready:{ ...(st.ready || {}), [st.active]:true } })), 500); } else if (a === 'home') { this.setState({ pageCrash:false }); this.go('home'); } else if (a === 'reload') { this.setState({ overlay:null, spGone:false, spOut:false, spK:0, splashForce:true }); this._spS = false; this.startSplash(); } else if (a === 'safe') this.setState({ overlay:null, safeMode:true }); else if (a === 'accounts' || a === 'providers') { this.setState({ overlay:null }); this.go(a); } else this.setState({ overlay:null }); };
   statusRecover = () => { D.invalidate('health'); this.setState({ svcDown:false }); };
-  restartOcto = () => { this.say('Restarting Octopus…', 'Waits for running tasks to finish', C.amber); D.act(() => D.api('/service/restart', { method:'POST', body:{ hard:false } }), { core:false }).then(() => setTimeout(() => { D.invalidate('health'); D.refresh().then(() => this.say('Octopus is back', '', C.green)).catch(() => {}); }, 6000)).catch(() => {}); };
+  restartOcto = () => D.restartDen(false);
   todoReadyFn = () => { if (!this.state.todoReady) this.setState({ todoReady:true }); };
   // The hidden private vault (UI 2.1). Everything lives encrypted on the server (den_secrets.py); the PIN
   // is checked there and only opens a short session - this side keeps just that session token, in memory.
@@ -2142,6 +2162,8 @@ class Component extends DCLogic {
 
   // ------------------------------------------------------------- task actions (shared)
   post(path, body) { return D.api(path, { method:'POST', body: body || {} }); }
+  planCmd(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => { const x = r && r.result !== undefined ? r.result : r; if (x && x.error) throw new Error(x.error); return x; }); }
+  loadPlans() { this.planCmd('plan-status').then(d => this.setState({ planD:d }), () => {}); }
   runNow(t) { return D.act(() => this.post('/tasks/' + t.tid + '/run-now'), { ok:['Running now', t.id + ' · ' + t.title, C.coral], fail:'Couldn’t start it' }); }
   toTop(t) { return D.act(() => this.post('/tasks/' + t.tid + '/top'), { ok:['Moved to top', t.title, C.blue], fail:'Couldn’t move it' }); }
   cancelTask(t) { return D.act(() => this.post('/tasks/' + t.tid + '/cancel'), { ok:['Cancelled ' + t.id, 'Moved to the recycle bin.', C.err], fail:'Couldn’t cancel it' }); }
@@ -2385,10 +2407,7 @@ class Component extends DCLogic {
     if (!p) return;
     D.act(() => this.post('/projects/' + p.id + '/todos/run'), { ok: r => ['Queued ' + ((r && (r.queued || r.count)) || 'the') + ' backlog items', p.name, C.coral], fail:'Couldn’t queue the backlog' });
   }
-  restart(hard) {
-    const run = D.running();
-    D.act(() => this.post('/service/restart', { hard:!!hard }), { ok: hard ? ['Force restarting', run[0] ? '#' + run[0].id + ' moved back to the top of the queue.' : 'Back in a few seconds.', C.err] : ['Octopus is restarting', run.length ? 'Waiting for ' + run.length + ' running task' + (run.length > 1 ? 's' : '') + '…' : 'Back in a few seconds.', C.amber], fail:'Couldn’t restart' });
-  }
+  restart(hard) { D.restartDen(hard); }
   morning() { this.go('briefing'); }
 
   // ------------------------------------------------------------- chat panel
@@ -2456,9 +2475,9 @@ class Component extends DCLogic {
     const msgs = []; const ccNew = this.newStartFor('cc', root.id, th && th.tasks);
     tasks.forEach(t => {
       msgs.push({ ...you(t.prompt || '', D.dayClock(t.created_at), t.images), ...D.msgEditVals(t, tasks, { at:'cc', onNew:n => this.openTask(n, { full:true }) }) });
-      const ev = ((th && th.events && th.events[t.id]) || []).filter(e => e.kind !== 'result');
+      const ev = D.threadFlow(th && th.events && th.events[t.id], t, 6);
       if (t.route_reason && t === root) msgs.push(step('Routed to ' + D.laneLabel(t) + ' · ' + D.projName(p), t.status === 'queued' ? 'wait' : true));
-      ev.slice(-6).forEach(e => msgs.push(step(D.firstLine(e.text, 140), e.kind === 'error' ? false : true)));
+      ev.forEach(({ say, e }) => msgs.push(say ? bot(e.text, D.dayClock(e.created_at)) : step(D.firstLine(e.text, 140), e.kind === 'error' ? false : true)));
       if (t.status === 'queued') { const pos = D.queued().findIndex(x => x.id === t.id); msgs.push(step(pos > 0 ? 'Waiting — ' + pos + ' task(s) ahead' : 'Starts next', 'wait')); }
       const ap = D.pendingApprovals().find(a => a.task_id === t.id);
       if (ap) { const ok = v => this.decide(ap, v); msgs.push({ you:false, bot:false, step:false, ask:true, text:D.commandOf(ap), approve:() => ok(true), deny:() => ok(false) }); }
@@ -2480,11 +2499,12 @@ class Component extends DCLogic {
       canStop:D.chatBusy(tasks), stopReply:() => D.stopChat(last, { reload:['thread:' + c.id] }).catch(() => {}),
       ccPill:this.pillAt('cc'), ccPillB: (s.ccJumpN || 0) > 0 && !(s.chatDet && s.cdFor === root.id) ? 'calc(100% + 48px)' : 'calc(100% + 8px)',
       chat:{ id:'#' + root.id, title:D.taskTitle(root), project:D.projName(p), pc:D.projColor(p), lane:D.laneLabel(last), stLabel:ST.label, stTone:ST.tone, msgs, acts, placeholder: c.edit ? 'Edit the prompt, then Save prompt…' : stt === 'queued' ? 'Add a note before it starts…' : 'Reply to continue this chat…' },
-      sendChat: this._sendChat = () => { const text = (this.state.chatText || '').trim(); if (!text) return;
+      sendChat: this._sendChat = () => { const text = (this.state.chatText || '').trim(); if (!text || this._ccLock) return;
         if (c.edit) return this.savePrompt(last);
-        const cc = this._cc || {}; this.setState({ chatText:'', ccImgs:[] }); D.chatSent(this.chatEl);
-        if (stt === 'queued') return D.act(() => D.api('/tasks/' + last.id, { method:'PATCH', body:{ prompt:(last.prompt || '') + '\n\n' + text } }), { ok:['Note added', '#' + last.id + ' · ' + D.projName(p), C.coral], reload:['thread:' + c.id], at:'cc' });
-        D.act(() => D.api('/projects/' + root.project_id + '/tasks', { method:'POST', body:{ prompt:text, thread_id:root.id, ...(cc.model && cc.model !== 'auto' && cc.model !== last.model_id ? { model:cc.model } : {}), ...(cc.mode ? { permission_mode:cc.mode } : {}), ...(cc.acct && cc.acct !== last.claude_account ? { account:cc.acct } : {}), ...(cc.images && cc.images.length ? { images:cc.images } : {}) } }), { ok:['Sent', '#' + root.id + ' · ' + D.projName(p), C.coral], reload:['thread:' + c.id] }); } };
+        const cc = this._cc || {}; this._ccLock = true; this.setState({ chatText:'', ccImgs:[], ccSending:true }); D.chatSent(this.chatEl);
+        const unlock = () => { this._ccLock = false; this.setState({ ccSending:false }); };
+        if (stt === 'queued') return D.act(() => D.api('/tasks/' + last.id, { method:'PATCH', body:{ prompt:(last.prompt || '') + '\n\n' + text } }), { ok:['Note added', '#' + last.id + ' · ' + D.projName(p), C.coral], reload:['thread:' + c.id], at:'cc' }).finally(unlock);
+        D.act(() => D.api('/projects/' + root.project_id + '/tasks', { method:'POST', body:{ prompt:D.skillPrompt('cc:' + root.id, text), thread_id:root.id, ...(cc.model && cc.model !== 'auto' && cc.model !== last.model_id ? { model:cc.model } : {}), ...(cc.mode ? { permission_mode:cc.mode } : {}), ...(cc.acct && cc.acct !== last.claude_account ? { account:cc.acct } : {}), ...(cc.images && cc.images.length ? { images:cc.images } : {}) } }), { ok:['Sent', '#' + root.id + ' · ' + D.projName(p), C.coral], reload:['thread:' + c.id] }).finally(unlock); } };
   }
   savePrompt(t) { const text = (this.state.chatText || '').trim(); if (!text) return;
     D.act(() => D.api('/tasks/' + t.id, { method:'PATCH', body:{ prompt:text } }), { ok:['Prompt saved', '#' + t.id, C.blue], reload:['thread:' + (t.thread_id || t.id)], at:'cc' }).then(() => this.setState(s => ({ chat:{ ...s.chat, edit:false }, chatText:'' }))); }
@@ -2531,13 +2551,15 @@ class Component extends DCLogic {
     items.push({ cat:'Actions', label:'Try: “pause everything till 9am”', hint:'Type commands in plain words', icon:I.bolt, tone:C.amber, run:() => setTimeout(() => this.setState({ palette:true, q:'pause everything till 9am', sel:0 }), 30) });
     if (cat !== 'All') items = items.filter(i => i.cat === cat);
     if (ql) items = items.filter(i => (i.label + ' ' + (i.hint || '')).toLowerCase().includes(ql));
-    // Global search: queue items and chats from every workspace (not only the one chosen), newest first.
+    // Search: in a workspace, only its queue items and chats (the server never sends another workspace's); under
+    // "All workspaces", everything, each marked with its workspace. Newest first.
     if (ql && (cat === 'All' || cat === 'Tasks')) {
       const idq = ql.replace(/^#/, ''); const seen = new Set(); const found = [];
       const add = (id, title, prompt, projectId, projectName, status) => { if (!id || seen.has(id)) return; seen.add(id);
-        const p = D.projectById(projectId); const a = p && D.areaById(p.category || 'personal');
-        found.push({ cat:'Tasks', label: title || ('Task #' + id), hint: ['#' + id, projectName || (p && p.name), a && a.name, status].filter(Boolean).join(' · '), icon:I.check, tone:C.blue || C.coral, run:() => this.openTask(id) }); };
-      D.store.tasks.filter(t => !t.thread_id && !t.hidden).forEach(t => { const proj = D.projectById(t.project_id);
+        const p = D.projectById(projectId); if (!p) return;   // not a project in this workspace: never shown
+        const a = D.area() === 'all' && !p.is_general ? D.areaById(p.category || 'personal') : null;
+        found.push({ cat:'Tasks', label: title || ('Task #' + id), hint: ['#' + id, projectName || p.name, a && a.name, status].filter(Boolean).join(' · '), icon:I.check, tone:C.blue || C.coral, run:() => this.openTask(id) }); };
+      D.store.tasks.filter(t => !t.thread_id && !t.hidden && D.taskInArea(t)).forEach(t => { const proj = D.projectById(t.project_id);
         if (String(t.id) === idq || (D.taskTitle(t) + ' ' + (t.prompt || '') + ' ' + ((proj && proj.name) || '')).toLowerCase().includes(ql)) add(t.id, D.taskTitle(t), t.prompt, t.project_id, proj && proj.name, t.status); });
       const srv = D.need('palq:' + ql, '/messages?limit=15&q=' + encodeURIComponent(q.trim()), 15000);
       ((srv && srv.chats) || []).forEach(c => add(c.id, c.title, '', c.project_id, c.project_name, c.status));
@@ -2561,7 +2583,7 @@ class Component extends DCLogic {
     const qb = (D.store.settings && D.store.settings.quick_buttons) || [];
     const brief = { label:'Good morning', icon:I.sun, tone:C.amber, key:'G', hint:'Your morning briefing', run:() => this.morning() };
     return [brief, ...qb.map((b, i) => ({ label:b.label, icon:QUICK_ICONS[(i + 1) % QUICK_ICONS.length], tone:QUICK_TONES[(i + 1) % QUICK_TONES.length], key:'', hint:D.firstLine(b.prompt, 60),
-      run:() => { if (b.pic) { this.setState({ ask:b.prompt, attached:false }); this.say(b.label, 'Attach a picture, then Send.', C.blue); setTimeout(() => this.newChat(), 40); } else this.sendAsk(b.prompt); } })),
+      run:() => { if (b.pic) { this.setState({ ask:b.prompt, attached:false }); this.say(b.label, 'Attach a picture, then Send.', C.blue); setTimeout(() => this.newChat(), 40); } else if (/[:\-–—]\s*$/.test(b.prompt)) { const typed = (this.state.ask || '').trim(); if (typed) this.sendAsk(b.prompt.replace(/\s+$/, '') + '\n\n' + typed); else { this.setState({ ask:b.prompt.replace(/\s+$/, '') + '\n\n' }); this.say(b.label, 'Type or paste your text after it, then Send.', C.blue); setTimeout(() => this.newChat(), 40); } } else this.sendAsk(b.prompt); } })),
       { label:'Queue backlog', icon:I.play, tone:C.coral, key:'', hint:'Run the backlog in order', run:() => this.queueBacklog() }];
   }
 
@@ -2687,12 +2709,12 @@ class Component extends DCLogic {
     const pmc = mRoot ? this.composerCore(s, 'pm', mRoot, mLast, s.rpMsgText) : null;
     const sendMsg = () => { const t = (this.state.rpMsgText || '').trim(); if (!curMsg || !pmc) return; const pay = pmc.payload;
       if (!t && !pay.images.length) return; this.setState({ rpMsgText:'', pmImgs:[] }); D.chatSent(this.rpEl);
-      const body = { prompt: t || 'Look at the attached ' + (pay.images.length === 1 ? 'file.' : 'files.'), thread_id:curMsg.id,
+      const body = { prompt: D.skillPrompt('pm:' + mRoot.id, t || 'Look at the attached ' + (pay.images.length === 1 ? 'file.' : 'files.')), thread_id:curMsg.id,
         ...(pay.model && pay.model !== 'auto' && pay.model !== (mLast && mLast.model_id) ? { model:pay.model } : {}), ...(pay.mode ? { permission_mode:pay.mode } : {}), ...(pay.acct && mLast && pay.acct !== mLast.claude_account ? { account:pay.acct } : {}), ...(pay.images.length ? { images:pay.images } : {}) };
       D.act(() => D.api('/projects/' + (mRoot.project_id || curMsg.project_id) + '/tasks', { method:'POST', body }), { ok:['Sent', '#' + curMsg.id + (pay.images.length ? ' · ' + pay.images.length + ' attached' : ''), C.coral], reload:['thread:' + curMsg.id, 'rpMessages'] }); };
     const pmProject = mRoot ? D.projectById(mRoot.project_id) : null; const pmBusyRun = mLast && mLast.status === 'running';
     const pmVals = !pmc ? { pm:{ label:'', dot:'' }, pmOpts:[], pmModes:[], pmShowModes:false, pmFiles:[], pmHasFiles:false, pmBusy:false, pmModelOpen:false, pmModelToggle:() => {}, pmClose:() => {}, pmDrop:() => {}, pmPaste:() => {}, pmAttach:() => {}, pmProj:{ label:'', dot:'' }, pmProjOpen:false, pmProjOpts:[], pmProjToggle:() => {}, pmProjClose:() => {}, pmBd:'rgba(255,255,255,0.08)', pmSendBg:'rgba(255,123,92,0.4)' }
-      : { pm:{ label:pmc.label, dot:pmc.dot }, pmOpts:pmc.opts, pmModes:pmc.modes, pmShowModes:pmc.showModes, pmFiles:pmc.files, pmHasFiles:pmc.hasFiles, pmBusy:pmc.busy, pmModelOpen:pmc.open, pmModelToggle:pmc.toggle, pmClose:pmc.close,
+      : { ...D.skillMenu('pm', 'pm:' + mRoot.id, () => this.forceUpdate()), pm:{ label:pmc.label, dot:pmc.dot }, pmOpts:pmc.opts, pmModes:pmc.modes, pmShowModes:pmc.showModes, pmFiles:pmc.files, pmHasFiles:pmc.hasFiles, pmBusy:pmc.busy, pmModelOpen:pmc.open, pmModelToggle:pmc.toggle, pmClose:pmc.close,
         pmDrop:pmc.drop, pmPaste:pmc.paste, pmAttach:pmc.attach,
         pmProj:{ label:D.projName(pmProject) || 'General', dot:D.projColor(pmProject) }, pmProjOpen: !!s.pmProjOpen, pmProjToggle:() => this.setState({ pmProjOpen:!s.pmProjOpen }), pmProjClose:() => this.setState({ pmProjOpen:false }),
         pmProjOpts: D.visibleProjects().map(x => ({ label:x.name, dot:D.projColor(x), desc: x.id === mRoot.project_id ? 'This chat’s project' : 'Move the chat here', bg: x.id === mRoot.project_id ? 'rgba(255,123,92,0.08)' : 'transparent',
@@ -2924,13 +2946,14 @@ class Component extends DCLogic {
     const t = (text != null ? text : this.state.ask).trim(); if (!t) { this.newChat(); return; }
     const s = this.state; const model = s.model || 'auto';
     const isAgent = model === 'claude-code' || (model === 'auto' && false);
-    const body = { text:t, project_id: s.projId || null, model, source:'dashboard', images: (s.uploads || []).map(u => u.id) };
+    const body = { text:D.skillPrompt('ask', t), project_id: (s.projId && D.projectById(s.projId)) ? s.projId : null, model, source:'dashboard', images: (s.uploads || []).map(u => u.id) };
     if (model === 'claude-code') body.permission_mode = ASKMODES[s.mode] || 'acceptEdits';
+    if (this._askLock) return; this._askLock = true;
     if (text == null) { this.setState({ ask:'', attached:false, uploads:[], modelOpen:false }); this._askFit && requestAnimationFrame(this._askFit); }
     if (!(opts && opts.quiet)) this.say('Routing…', `“${t.slice(0, 48)}” → ${D.projName(D.projectById(s.projId)) || 'General'} · ${D.modelLabel(model)}`);
     this.setState({ routing:true });
     try {
-      const r = await D.api('/octopus', { method:'POST', body }).finally(() => this.setState({ routing:false }));
+      const r = await D.api('/octopus', { method:'POST', body }).finally(() => { this._askLock = false; this.setState({ routing:false }); });
       D.refresh();
       if (opts && opts.quiet) return r;
       if (r.status === 'proposed' || r.status === 'needs_input') this.setState({ chat:{ id:'plan', plan:r }, chatText:'' });
@@ -2968,6 +2991,11 @@ class Component extends DCLogic {
     const t = this.state.ask.trim(); if (!t) return this.say('Write something first', '', C.amber);
     this.say('Polishing…', '', C.blue);
     try { const r = await D.api('/octopus/polish', { method:'POST', body:{ text:t } }); this.setState({ ask:r.text || t }); this.say('Polished', 'Check it, then Send.', C.green); } catch (e) { this.say('Couldn’t polish it', e.message, C.err); }
+  }
+  async pasteText() {
+    try { const clip = await navigator.clipboard.readText(); if (!clip) { this.say('Nothing to paste', 'Copy some text first.', C.amber); return; }
+      this.setState(st => ({ ask: (st.ask || '') + clip })); setTimeout(() => { const el = this.askEl; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 60);
+    } catch (e) { this.say('Couldn’t paste', 'Click the box and press Ctrl+V (Cmd+V on Mac).', C.err); this.askEl?.focus(); }
   }
   dictate() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3016,7 +3044,8 @@ class Component extends DCLogic {
     const sched = D.need('schedules', '/schedules', 30000) || [];
     const recipes = D.need('recipes', '/recipes', 60000) || [];
     const pinItems = pins.map(p => { if (p.type === 'project') { const pr = D.projectById(p.id); return pr ? { id:'pin:p' + p.id, label:pr.name, icon:I.folder, href:this.hrefFor('projects', [D.projSlug(pr)]), run:() => this.go('projects', { route:[String(pr.id)] }) } : null; }
-      if (p.type === 'chat') { const t = D.taskById(p.id); return { id:'pin:c' + p.id, label:'#' + p.id + ' ' + (t ? D.taskTitle(t) : (p.label || 'Chat')), icon:I.chat, run:() => this.openTask(t || p.id) }; }
+      if (p.type === 'chat') { const t = D.taskById(p.id); if (!t || !D.taskInArea(t)) return null;   // another workspace's chat: not shown here
+        return { id:'pin:c' + p.id, label:'#' + p.id + ' ' + D.taskTitle(t), icon:I.chat, run:() => this.openTask(t) }; }
       if (p.type === 'view') return { id:'pin:v' + p.id, label:p.label, icon:'M4 5h16l-6 8v6l-4-2v-4z', href:this.hrefFor(p.page || 'activity', p.route || []), run:() => this.go(p.page || 'activity', { route:p.route || [] }) };
       return null; }).filter(Boolean);
     const badge = { home: needsN ? String(needsN) : '', projects: String(projs.filter(p => !p.is_general).length), recipes: String(recipes.length + sched.filter(x => x.enabled).length), review: (n => n ? String(n) : '')(D.store.tasks.filter(t => t.status === 'needs_review' && !t.error_message && !t.thread_hidden).length) };
@@ -3039,6 +3068,11 @@ class Component extends DCLogic {
       meters:[{ label:'Session · 5h', pct:a.h5 + '%', color:ucol(a.h5), reset:'resets ' + a.r5 }, { label:'Weekly', pct:a.wk + '%', color:ucol(a.wk), reset:'resets ' + a.rwk }],
       h5:a.h5 + '%', wk:a.wk + '%', c5:ucol(a.h5), cwk:ucol(a.wk), reset:'5h ' + a.r5 + ' · wk ' + a.rwk,
       pick:() => { this.setState({ usageOpen:false }); if (i !== ai && a.id !== 'mac') D.act(() => this.post('/accounts/' + a.id + '/activate'), { ok:[a.name + ' is now the default', a.plan, a.color] }); } }));
+    const PCOL = { chatgpt_plan:'#6FCF97', gemini_plan:'#FFB547' };
+    const planGroups = ((s.planD && s.planD.providers) || []).filter(p => p.accounts.length > 1).map(p => ({ title:(p.id === 'gemini_plan' ? 'GEMINI' : 'CHATGPT') + ' ACCOUNTS', color:PCOL[p.id] || '#45E0C8',
+      items:p.accounts.map((a, i) => { const on = !!a.active || (i === 0 && !p.accounts.some(x => x.active)); const rest = a.resting_until ? 'Limit reached · back ' + D.dayClock(a.resting_until) : a.error ? a.error : !a.signed_in ? 'Signed out' : [a.plan ? a.plan[0].toUpperCase() + a.plan.slice(1) + ' plan' : '', a.last_used ? 'used ' + D.ago(a.last_used, false) : 'not used yet'].filter(Boolean).join(' · ');
+        return { name:a.alias || a.label || a.email || 'Account ' + (i + 1), note:rest, on, dot: a.resting_until ? '#FFB547' : a.error || !a.signed_in ? '#FF5470' : '#6FCF97', bg:on ? 'rgba(255,255,255,0.04)' : 'transparent', bd:on ? 'rgba(255,255,255,0.09)' : 'transparent',
+          pick:() => { if (on) return this.setState({ usageOpen:false }); this.planCmd('plan-move', { provider:p.id, id:a.id }).then(r => { this.setState({ planD:r, usageOpen:false }); D.invalidate && D.invalidate('providers'); this.say((a.alias || a.label || 'Account') + ' is now first', p.label, PCOL[p.id]); }, e => this.say('Couldn’t switch', e.message, '#FF5470')); } }; }) }));
     const UA = ACC[ai] || { name:'—', color:'#E8825A', h5:0, wk:0, r5:'—', rwk:'—' };
     const usageMeters = [{ label:'SESSION', n:String(UA.h5), deg:(UA.h5 * 3.6) + 'deg', color:ucol(UA.h5), reset:UA.r5 }, { label:'WEEKLY', n:String(UA.wk), deg:(UA.wk * 3.6) + 'deg', color:ucol(UA.wk), reset:UA.rwk }];
     const other = ACC.filter((a, i) => i !== ai).sort((a, b) => a.h5 - b.h5)[0];
@@ -3107,9 +3141,9 @@ class Component extends DCLogic {
       contentMax: wide ? '2400px' : '1480px', palPad: isPhone ? '12px' : '10vh 20px 20px',
       eyebrow: s.active === 'home' ? (isPhone ? "TUSHAR'S" : new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'short' }).replace(',', ' ·').toUpperCase()) : (NAV.find(g => g.items.some(i => i.id === s.active)) || { name:'Den' }).name.toUpperCase(),
       pageTitle: s.active === 'home' ? (isPhone ? 'Workspace' : 'Den Home') : (ALLNAV.find(x => x.id === s.active) || VAULT_PAGES.find(x => x.id === s.active) || { label:'' }).label,
-      pgHome: s.active === 'home', pgProjects: s.active === 'projects', pgActivity: s.active === 'activity', pg: Object.fromEntries(['devices', 'email', 'crm', 'crmx', 'review', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'voice', 'settings', 'bin', 'briefing', 'calendar', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing'].map(k => [k, s.active === k]).concat([['hidden', s.active === 'hidden' && !!this._vTok]])),
+      pgHome: s.active === 'home', pgProjects: s.active === 'projects', pgActivity: s.active === 'activity', pg: Object.fromEntries(['devices', 'email', 'crm', 'crmx', 'review', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'voice', 'settings', 'bin', 'briefing', 'calendar', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents'].map(k => [k, s.active === k]).concat([['hidden', s.active === 'hidden' && !!this._vTok]])),
       route: s.route || [], routeId: (s.route || [])[0] || '', routeArg: (s.route || [])[1] || '', routeChat: (s.route || [])[2] || '',
-      ...(() => { const known = s.active !== 'home' && BUILT.includes(s.active); const KIND = { devices:'cards', messages:'split', email:'split', notes:'split', bin:'split', clients:'split', contacts:'split', team:'split', crm:'board', projects:'cards', usage:'cards', accounts:'cards', providers:'cards', connections:'cards', voice:'cards', activity:'list', recipes:'list', routing:'list', settings:'list', briefing:'list', calendar:'list', about:'cards', setup:'list', guides:'cards', updates:'list', analytics:'cards', sharing:'cards' }; const k = KIND[s.active] || 'cards'; const rdy = !!(s.ready || {})[s.active];
+      ...(() => { const known = s.active !== 'home' && BUILT.includes(s.active); const KIND = { devices:'cards', messages:'split', email:'split', notes:'split', bin:'split', clients:'split', contacts:'split', team:'split', crm:'board', projects:'cards', usage:'cards', accounts:'cards', providers:'cards', connections:'cards', voice:'cards', activity:'list', recipes:'list', routing:'list', settings:'list', briefing:'list', calendar:'list', about:'cards', setup:'list', guides:'cards', updates:'list', analytics:'cards', sharing:'cards', reels:'cards', agents:'cards' }; const k = KIND[s.active] || 'cards'; const rdy = !!(s.ready || {})[s.active];
         return { showSkel: known && !rdy && !s.pageCrash, pgDisp: rdy && !s.pageCrash ? 'block' : 'none', readyFn:this.readyFn, skel:{ cards:k === 'cards', split:k === 'split', board:k === 'board', list:k === 'list' } }; })(),
       pgMessages: s.active === 'messages', msgInitial: s.msgInitial || '', frameWidth: s.w, msgCollapse:this.msgCollapse,
       pgSoon: !BUILT.includes(s.active),
@@ -3131,7 +3165,7 @@ class Component extends DCLogic {
       rpLoad: (() => { if (s.rp !== this._lastRp2) { const had = this._lastRp2 !== undefined; this._lastRp2 = s.rp; if (s.rp && had) setTimeout(() => { this.setState({ rpLoad:true }); clearTimeout(this._rpt); this._rpt = setTimeout(() => this.setState({ rpLoad:false }), 420); }, 0); } return !!s.rpLoad || (s.rp === 'todo' && !s.todoReady); })(),
       todoReadyFn:this.todoReadyFn, homeReady: !!D.store.loaded && !s.pageCrash, calFull:() => { if (!this.isDesk()) this.setState({ rp:null }); this.go('calendar'); }, currency: D.currency(),
       heroMood: hero.short === 'Needs you' ? 'wait' : hero.short === 'Working' ? 'work' : hero.short === 'Rate-limited' || hero.short === 'Paused' || hero.asleep ? 'sleep' : (D.finished()[0] && D.finished()[0].status === 'error') ? 'error' : 'idle',
-      askMood: s.routing ? 'dance' : 'idle',
+      askMood: s.routing ? 'dance' : 'idle', askLock: !!s.routing, askLockOp: s.routing ? '0.5' : '1',
       hero, prog, elapsedLabel: hero.short === 'Working' ? el : '',
       heroToQueue:e => { if (e && e.target.closest('button, a, input, textarea, select, [data-noq]')) return; if (String(window.getSelection() || '')) return; this.showInQueue(hero.task); },   /* the hero card (title, label, background) opens the queue panel on that task; its buttons keep their own jobs */
       sideAccts: this.accts().map(a => { const until = this.restUntil(a), bad = !!(a.raw && a.raw.auth_error), top = Math.max(a.h5 || 0, a.wk || 0);
@@ -3171,8 +3205,8 @@ class Component extends DCLogic {
       usageAccts: ACC.map((a, i) => ({ short: a.name.slice(0, 2).toUpperCase(), color:a.color, tint:tint(a.color, 0.16), on: i === ai, padL: i ? '10px' : '0', sep: i ? '1px solid rgba(255,255,255,0.08)' : '0',
         meters:[{ label:'SESSION', n:String(a.h5), deg:(a.h5 * 3.6) + 'deg', color:ucol(a.h5), reset:a.r5 }, { label:'WEEKLY', n:String(a.wk), deg:(a.wk * 3.6) + 'deg', color:ucol(a.wk), reset:a.rwk }].slice(0, mainW < 1000 ? 1 : 2) })),
       searchText: mainW >= 1040, hdrVmLabel: mainW >= 1160, hdrUsageLbl: mainW >= 1320, searchBtnW: mainW >= 1040 ? '1 1 auto' : '0 0 42px', hdrSpacer: mainW >= 1040 ? '0 0 0px' : '1 1 auto', searchMin: mainW >= 1040 ? '200px' : '42px',
-      accounts, usageMeters, uAcct:{ name:UA.name, color:UA.color, tint:tint(UA.color, 0.16) },
-      usageOpen:!!s.usageOpen, toggleUsage:() => this.setState(st2 => ({ usageOpen:!st2.usageOpen })), closeUsage:() => this.setState({ usageOpen:false }),
+      accounts, planGroups, usageMeters, uAcct:{ name:UA.name, color:UA.color, tint:tint(UA.color, 0.16) },
+      usageOpen:!!s.usageOpen, toggleUsage:() => { this.loadPlans(); this.setState(st2 => ({ usageOpen:!st2.usageOpen })); }, closeUsage:() => this.setState({ usageOpen:false }),
       usageBd: s.usageOpen ? 'rgba(255,123,92,0.4)' : 'rgba(255,255,255,0.08)', usageChev: s.usageOpen ? 'rotate(180deg)' : 'none',
       qNext: nextBase.map((r, i) => { const hv = this.hovFor(r.id, 'n'); const qa = this.qActs(r, 'next'); const pr = r.prio; const depT = r.task.run_after ? D.taskById(r.task.run_after) : null; const dep = r.task.run_after ? '#' + r.task.run_after : '';
         const pc = { Urgent:C.err, High:C.amber, Normal:'#C2CDD8', Low:'#5B6A7A' };
@@ -3231,12 +3265,15 @@ class Component extends DCLogic {
       modelOpts: [{ id:'auto', label:'Auto', color:'#45E0C8', desc:'Octopus picks the best model' }, ...st.models.filter(m => m.enabled !== false && m.lane !== 'control').map(m => ({ id:m.id, label:m.label, color: m.available === false ? '#FFB547' : '#6FCF97', desc: m.lane === 'agent' ? 'Coding in the project · ' + Math.max(1, D.accounts().length) + ' account' + (D.accounts().length > 1 ? 's' : '') : (m.available === false ? (m.unavailable_reason || 'unavailable') : 'Answers · ' + (m.provider || '')) }))]
         .map(m => ({ name:m.label, color:m.color, desc:m.desc, on:(s.model || 'auto') === m.id, bg: (s.model || 'auto') === m.id ? 'rgba(255,123,92,0.1)' : 'transparent', bd: (s.model || 'auto') === m.id ? 'rgba(255,123,92,0.22)' : 'transparent', pick:() => this.setState({ model:m.id, modelOpen:false }) })),
       projTags: (() => { const g = D.generalProject(); const recent = [...new Set(st.tasks.map(t => t.project_id))].map(id => D.projectById(id)).filter(p => p && !p.is_general && p.active !== 0 && !p.hidden).slice(0, 4); const list = [g, ...recent].filter(Boolean);
-        if (s.projId && !list.some(p => p.id === s.projId)) list.push(D.projectById(s.projId));
-        return list.map(p => { const on = (s.projId || (g && g.id)) === p.id; const color = D.projColor(p); return { label:p.name, color, pick:() => this.setState({ projId: p.is_general ? null : p.id }), bg: on ? tint(color, 0.14) : 'rgba(255,255,255,0.03)', fg: on ? '#FFFFFF' : '#A3B0BE', bd: on ? tint(color, 0.45) : 'rgba(255,255,255,0.07)' }; }); })(),
+        // The project picked last may be in another workspace after a switch (or not loaded yet): then it isn't shown.
+        const picked = s.projId ? D.projectById(s.projId) : null;
+        if (picked && !list.some(p => p.id === picked.id)) list.push(picked);
+        return list.map(p => { const on = ((picked && picked.id) || (g && g.id)) === p.id; const color = D.projColor(p); return { label:p.name, color, pick:() => this.setState({ projId: p.is_general ? null : p.id }), bg: on ? tint(color, 0.14) : 'rgba(255,255,255,0.03)', fg: on ? '#FFFFFF' : '#A3B0BE', bd: on ? tint(color, 0.45) : 'rgba(255,255,255,0.07)' }; }); })(),
       showModes: (s.model || 'auto') === 'claude-code',
       modes:['Edits', 'Plan', 'Auto', 'Ask'].map(m => ({ label:m, pick:() => this.setState({ mode:m }), bg: s.mode === m ? 'rgba(255,255,255,0.1)' : 'transparent', fg: s.mode === m ? '#FFFFFF' : '#93A1B0' })),
-      askTools:[{ label:'Attach file', icon:'M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9', kind:'file' }, { label:'Attach picture', icon:I.image, kind:'image' }, { label:'Polish prompt', icon:I.sparkle, kind:'polish' }, { label:'Dictate', icon:I.mic, kind:'dictate' }]
-        .map(t => ({ ...t, run:() => t.kind === 'polish' ? this.polish() : t.kind === 'dictate' ? this.dictate() : (this.fileEl && (this.fileEl.accept = t.kind === 'image' ? 'image/*' : '', this.fileEl.click())) })),
+      ...D.skillMenu('ask', 'ask', () => this.forceUpdate()),
+      askTools:[{ label:'Attach file', icon:'M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9', kind:'file' }, { label:'Attach picture', icon:I.image, kind:'image' }, { label:'Polish prompt', icon:I.sparkle, kind:'polish' }, { label:'Paste text', icon:'M9 4h6v3H9zM8 5.5H6.5A1.5 1.5 0 0 0 5 7v12a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V7a1.5 1.5 0 0 0-1.5-1.5H16', kind:'paste' }, { label:'Dictate', icon:I.mic, kind:'dictate' }]
+        .map(t => ({ ...t, run:() => t.kind === 'polish' ? this.polish() : t.kind === 'paste' ? this.pasteText() : t.kind === 'dictate' ? this.dictate() : (this.fileEl && (this.fileEl.accept = t.kind === 'image' ? 'image/*' : '', this.fileEl.click())) })),
       onFiles:e => { this.attach(e.target.files); e.target.value = ''; },
       attached: !!s.attached, removeAttach:() => this.setState({ attached:false, uploads:[] }),
       askFiles: this.fileTiles(s.uploads || [], u => this.setState(st => { const left = (st.uploads || []).filter(x => x.id !== u.id); return { uploads:left, attached: left.length > 0 || !!st.uploading }; })), askBusy: !!s.uploading,
@@ -3261,10 +3298,12 @@ class Component extends DCLogic {
 
   // ------------------------------------------------------------- workspaces (other Dens, reached by URL + key)
   // Workspaces = working areas in this Den (Work, Personal, any you add). Picking one shows only its projects
-  // and their work everywhere (see D.area); "All workspaces" shows everything.
+  // and their work everywhere - nothing from another workspace (see D.area, den_scope.py). "All workspaces" is the
+  // overview that shows everything. Counts come from the server (/den/areas), not from the projects on screen,
+  // which are only the chosen workspace's.
   wsVals(s) {
-    const list = D.areas(); const cur = D.area(); const projs = D.allVisibleProjects().filter(p => !p.is_general);
-    const count = id => projs.filter(p => id === 'all' || (p.category || 'personal') === id).length;
+    const list = D.areas(); const cur = D.area();
+    const count = id => id === 'all' ? list.reduce((n, a) => n + (a.projects || 0), 0) : (((list.find(x => x.id === id)) || {}).projects || 0);
     const rows = [{ id:'all', name:'All workspaces', color:'#FF7B5C' }, ...list].map((w, i) => ({ id:w.id, name:w.name, eyebrow:"TUSHAR'S", title: w.id === 'all' ? 'Workspace' : w.name,
       initial: w.id === 'all' ? 'T' : (w.name[0] || '?').toUpperCase(), color:w.color || D.PALETTE[i % D.PALETTE.length], desc: count(w.id) + (count(w.id) === 1 ? ' project' : ' projects') }));
     const here = rows.find(w => w.id === cur) || rows[0];

@@ -183,6 +183,14 @@
   <sc-if value="{{ showPhases }}" hint-placeholder-val="{{ false }}">
     <div style="display:flex; flex-direction:column; gap:8px;">
       <div style="font-size:13.5px; line-height:1.5; color:#93A1B0;">{{ buildNote }}</div>
+      <sc-if value="{{ canSet }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07);">
+          <span style="font-size:12.5px; font-weight:650; color:#C2CDD8;">All tasks that haven't started:</span>
+          <select ref="{{ fixSel }}" data-v="" onChange="{{ allMode }}" style="height:26px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#DCE4EB; font-family:inherit; font-size:11.5px; cursor:pointer; color-scheme:dark;"><sc-for list="{{ modeOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+          <select ref="{{ fixSel }}" data-v="" onChange="{{ allTool }}" style="height:26px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#DCE4EB; font-family:inherit; font-size:11.5px; cursor:pointer; color-scheme:dark;"><sc-for list="{{ toolOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+          <span style="font-size:11.5px; color:#6B7A8A;">Pick one to apply it to every task. You can still change a phase or a single task below.</span>
+        </div>
+      </sc-if>
       <sc-for list="{{ phaseRows }}" as="r" hint-placeholder-count="4">
         <div style="display:flex; flex-direction:column; gap:8px; padding:12px 16px; border-radius:16px; background:rgba(20,28,38,0.45); border:1px solid {{ r.bd }};">
           <div onClick="{{ r.toggle }}" title="{{ r.tip }}" style="display:flex; flex-direction:column; gap:8px; cursor:pointer;">
@@ -196,6 +204,13 @@
           <sc-if value="{{ r.hasBlocked }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#FFB3C0;">{{ r.blocked }} - open the task below to see what happened, fix or retry it in its chat, and the phase carries on.</div></sc-if>
           <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
             <div style="display:flex; flex-direction:column; gap:8px; padding-top:2px;">
+              <sc-if value="{{ r.canSet }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                  <span style="font-size:12px; color:#93A1B0;">This phase:</span>
+                  <select ref="{{ fixSel }}" data-v="{{ r.mode }}" value="{{ r.mode }}" onChange="{{ r.onMode }}"  style="height:26px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#DCE4EB; font-family:inherit; font-size:11.5px; cursor:pointer; color-scheme:dark;"><sc-for list="{{ modeOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+                  <select ref="{{ fixSel }}" data-v="{{ r.tool }}" value="{{ r.tool }}" onChange="{{ r.onTool }}"  style="height:26px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#DCE4EB; font-family:inherit; font-size:11.5px; cursor:pointer; color-scheme:dark;"><sc-for list="{{ toolOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+                </div>
+              </sc-if>
               <sc-if value="{{ r.hasGoal }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#93A1B0;">Goal: {{ r.goal }}</div></sc-if>
               <div style="display:flex; flex-direction:column; gap:2px; padding:4px; border-radius:13px; background:rgba(6,9,13,0.4);">
                 <sc-for list="{{ r.tasks }}" as="t" hint-placeholder-count="3">
@@ -208,6 +223,13 @@
                     </div>
                     <sc-if value="{{ t.open }}" hint-placeholder-val="{{ false }}">
                       <div style="display:flex; flex-direction:column; gap:8px; padding-left:19px;">
+                        <sc-if value="{{ t.canSet }}" hint-placeholder-val="{{ false }}">
+                          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                            <span style="font-size:12px; color:#93A1B0;">Runs as:</span>
+                            <select ref="{{ fixSel }}" data-v="{{ t.mode }}" value="{{ t.mode }}" onChange="{{ t.onMode }}"  style="height:26px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#DCE4EB; font-family:inherit; font-size:11.5px; cursor:pointer; color-scheme:dark;"><sc-for list="{{ modeOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+                            <select ref="{{ fixSel }}" data-v="{{ t.tool }}" value="{{ t.tool }}" onChange="{{ t.onTool }}"  style="height:26px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#DCE4EB; font-family:inherit; font-size:11.5px; cursor:pointer; color-scheme:dark;"><sc-for list="{{ toolOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+                          </div>
+                        </sc-if>
                         <sc-if value="{{ t.hasMore }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px; line-height:1.55; color:#C2CDD8; white-space:pre-wrap; overflow-wrap:anywhere;">{{ t.text }}</div></sc-if>
                         <sc-if value="{{ t.noDetail }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#6B7A8A;">{{ t.wait }}</div></sc-if>
                         <sc-if value="{{ t.hasResult }}" hint-placeholder-val="{{ false }}">
@@ -345,6 +367,8 @@ class Component extends DCLogic {
     const go = () => this.run('pm-approve', {}, 'Setting up the phases and starting phase 1…');
     (this.state.dirty ? this.run('pm-save-plan', { plan:this.plan() }, 'Saving the plan…').then(go) : go()).catch(() => {});
   };
+  // Mode (Edit / Plan / Auto) and AI tool for a task, a phase or every task that has not started.
+  setRun(scope, id, change) { this.run('pm-run-settings', { scope, id, ...change }, '').catch(() => {}); }
   next = () => this.run('pm-next', {}, 'Starting the next phase…').catch(() => {});
   askChanges = () => {
     const note = this.state.change.trim();
@@ -392,6 +416,8 @@ class Component extends DCLogic {
     const views = (d && d.phases) || [];
     const ci = views.findIndex(v => d && v.id === d.current);
     const nextPhase = views.slice(ci + 1).find(v => v.status !== 'done');
+    const modeOpts = [{ v:'', l:'Default mode' }].concat(((d && d.modes) || []).map(m => ({ v:m.id, l:m.label })));
+    const toolOpts = [{ v:'', l:'Default AI tool' }].concat(((d && d.models) || []).map(m => ({ v:m.id, l:m.label })));
     const phaseRows = views.map((v, i) => {
       const [word, c] = STATUS[v.status] || ['', '#93A1B0'];
       const open = s.phOpen[v.id] ?? (i === ci && stage === 'building');
@@ -403,11 +429,15 @@ class Component extends DCLogic {
           open:tOpen, toggle:() => this.setState(st => ({ tOpen:{ ...st.tOpen, [t.id]:!tOpen } })),
           hasResult:!!t.result, result:D.plain(t.result), hasError:!!t.error && t.state !== 'done', error:t.error || '',
           noDetail:!t.result && !(t.error && t.state !== 'done'), wait:t.state === 'pending' ? 'This task hasn\'t started yet. It runs after the ones above it.' : t.state === 'running' ? 'Working on it now. What it did shows here when it finishes.' : 'No report yet.',
+          canSet:t.can_set && !!t.id, mode:t.mode || '', tool:t.model_id || '', modeOpts, toolOpts,
+          onMode:e => this.setRun('task', t.id, { mode:e.target.value }), onTool:e => this.setRun('task', t.id, { model_id:e.target.value }),
           canOpen:!!t.task_id, openChat:() => D.go('projects', { route:[String(this._pid), 'chats', String(t.task_id)] }) };
       });
       return { n:i + 1, name:v.name, word, c:v.blocked_note ? '#FF5470' : c, count:(v.counts.done || 0) + '/' + v.total + ' tasks',
         pct:(v.progress || 0) + '%', bd:i === ci ? 'rgba(255,123,92,0.35)' : 'rgba(255,255,255,0.06)', hasBlocked:!!v.blocked_note, blocked:v.blocked_note || '',
         open, rot:open ? '90deg' : '0deg', tip:open ? 'Hide the tasks' : 'Show the tasks', toggle:() => this.setState(st => ({ phOpen:{ ...st.phOpen, [v.id]:!open } })),
+        canSet:(v.tasks || []).some(t => t.can_set), mode:'', tool:'', modeOpts, toolOpts,
+        onMode:e => this.setRun('phase', v.id, { mode:e.target.value }), onTool:e => this.setRun('phase', v.id, { model_id:e.target.value }),
         hasGoal:!!v.goal, goal:v.goal || '', tasks, noTasks:!tasks.length, hasReview:!!(v.review && v.review.text), review:v.review ? v.review.text : '' };
     });
     const roleName = id => (((d && d.roles) || []).find(r => r.id === id) || {}).label || id;
@@ -440,6 +470,8 @@ class Component extends DCLogic {
       hasReview:live && !!(d && d.review) && ['review', 'finished'].includes(stage), reviewPhase:d && d.review ? d.review.phase : '', reviewText:d && d.review ? d.review.text : '',
       canNext:stage === 'review' && !!nextPhase, nextLabel:nextPhase ? 'Looks good - start ' + nextPhase.name : '', next:this.next,
       change:s.change, onChange:e => this.setState({ change:e.target.value }), askChanges:this.askChanges,
+      canSet:views.some(v => (v.tasks || []).some(t => t.can_set)), modeOpts, toolOpts,
+      allMode:e => this.setRun('all', 0, { mode:e.target.value }), allTool:e => this.setRun('all', 0, { model_id:e.target.value }),
       showPhases:live && ['building', 'review', 'finished'].includes(stage) && views.length > 0, phaseRows,
       buildNote:stage === 'building' && cur ? 'Working on "' + cur.name + '". Tasks run one at a time. Tap a phase to see its tasks, and a task to see what it did. I\'ll write a review when this phase is done.'
         : stage === 'finished' ? 'Every phase in the plan is done. Ask for changes above if something still needs work. Tap a phase to see its tasks.' : 'The plan (tap a phase to see its tasks):',

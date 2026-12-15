@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "default_mode": "normal",
+  "quality_floor": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "video_codec": "h264",
+    "pixel_format": "yuv420p",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "crf": 18,
+    "audio_bitrate_kbps": 192,
+    "container": "mp4",
+    "allow_automatic_resolution_downgrade": false
+  },
+  "budget_notes": [
+    "Caps are maximums, not quotas or permissions to spend. Reuse existing assets first.",
+    "Caps cover the entire job, including failed paid attempts and retries; they do not automatically increase with duration.",
+    "One requested image or video variation is one candidate, even when batched. Video seconds count requested duration across all candidates.",
+    "Planning-word caps are workflow limits, not measured tokens or provider billing controls.",
+    "Basic safety, factuality, legibility, identity and technical checks are required in every mode."
+  ],
+  "modes": {
+    "low": {
+      "label": "Low",
+      "hook_candidates_max": 1,
+      "style_directions_max": 1,
+      "shots_per_30s": [
+        3,
+        4
+      ],
+      "unique_setups_max": 2,
+      "expression_library_max": 3,
+      "gesture_library_max": 3,
+      "sfx_events_per_30s_max": 4,
+      "optional_polish_rounds_max": 1,
+      "planning_words_max": 700,
+      "final_response_words_target": [
+        100,
+        180
+      ],
+      "generation_caps": {
+        "image_candidates": 2,
+        "video_candidates": 2,
+        "video_seconds": 12,
+        "tts_requests": 2,
+        "music_candidates": 0,
+        "sfx_candidates": 0
+      },
+      "read": [
+        "modes/low.md"
+      ],
+      "approach": "Reuse one approved character or subject system and a small pose library. Simple purposeful motion; no exploratory asset batches."
+    },
+    "normal": {
+      "label": "Normal",
+      "hook_candidates_max": 3,
+      "style_directions_max": 1,
+      "shots_per_30s": [
+        5,
+        7
+      ],
+      "unique_setups_max": 4,
+      "expression_library_max": 5,
+      "gesture_library_max": 5,
+      "sfx_events_per_30s_max": 7,
+      "optional_polish_rounds_max": 2,
+      "planning_words_max": 1400,
+      "final_response_words_target": [
+        120,
+        240
+      ],
+      "generation_caps": {
+        "image_candidates": 5,
+        "video_candidates": 5,
+        "video_seconds": 35,
+        "tts_requests": 3,
+        "music_candidates": 1,
+        "sfx_candidates": 2
+      },
+      "read": [
+        "modes/normal.md",
+        "references/visual-direction.md",
+        "references/performance-voice.md",
+        "references/audio-motion.md"
+      ],
+      "approach": "A balanced production with scene-specific expression, directed gestures, natural speech, limited camera variety and layered but restrained sound."
+    },
+    "best": {
+      "label": "Best",
+      "hook_candidates_max": 5,
+      "style_directions_max": 2,
+      "shots_per_30s": [
+        6,
+        10
+      ],
+      "unique_setups_max": 6,
+      "expression_library_max": 8,
+      "gesture_library_max": 8,
+      "sfx_events_per_30s_max": 10,
+      "optional_polish_rounds_max": 3,
+      "planning_words_max": 2400,
+      "final_response_words_target": [
+        150,
+        300
+      ],
+      "generation_caps": {
+        "image_candidates": 10,
+        "video_candidates": 9,
+        "video_seconds": 65,
+        "tts_requests": 4,
+        "music_candidates": 1,
+        "sfx_candidates": 4
+      },
+      "read": [
+        "modes/best.md",
+        "references/visual-direction.md",
+        "references/performance-voice.md",
+        "references/audio-motion.md"
+      ],
+      "approach": "More nuanced acting, continuity checks, considered lighting and detail, selective micro-expressions and additional targeted refinement. Not more effects by default."
+    }
+  }
+}

@@ -851,6 +851,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if not _get_setting(conn, "migrated_failures_to_error"):
         conn.execute("UPDATE tasks SET status = 'error' WHERE status = 'needs_review' AND error_message IS NOT NULL")
         _set_setting(conn, "migrated_failures_to_error", True)
+    # Den 2.2 strict workspaces (den_scope.py): things with no real project of their own (chats in General,
+    # loose notes, clients, side-model usage...) remember the workspace they were made in.
+    for table in AREA_TABLES:
+        ensure_area_column(conn, table)
     if not _get_setting(conn, "recipes_seeded"):
         if not conn.execute("SELECT 1 FROM recipes LIMIT 1").fetchone():
             for name, prompt, target in DEFAULT_RECIPES:
@@ -868,6 +872,43 @@ DEFAULT_RECIPES = [
     ("Bump dependencies", "Update minor and patch deps, run tests, revert anything that breaks.", "any"),
     ("Changelog since last tag", "Write a CHANGELOG entry for every commit since the last tag.", "any"),
 ]
+
+
+# Tables whose rows carry their own workspace (den_scope.py). NULL = from before: the General project's workspace.
+AREA_TABLES = ("tasks", "usage_log", "schedules", "recipes", "reminders", "routing", "assistant_activity",
+               "clients", "contacts", "activities", "followups", "employees", "employee_tasks")
+
+
+def ensure_area_column(conn: sqlite3.Connection, table: str) -> None:
+    cols = {r["name"] if isinstance(r, sqlite3.Row) else r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if cols and "area" not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN area TEXT")
+
+
+def _new_area() -> Optional[str]:
+    """The workspace a new row is made in (the request's, see den_scope), or None outside a request."""
+    try:
+        import den_scope
+        return den_scope.current()
+    except Exception:
+        return None
+
+
+def _scope_sql(alias: str, project_col: str = "project_id", has_area: bool = True) -> tuple[str, list[Any]]:
+    """WHERE fragment keeping only rows in the request's workspace ("1=1" outside a request). See den_scope.py."""
+    import den_scope
+    return den_scope.row_sql(alias, project_col, has_area)
+
+
+def _tag(conn: sqlite3.Connection, table: str, row_id: Optional[int], task_id: Optional[int] = None) -> None:
+    """Stamp a new row with its workspace: its task's when it has one, else the request's (den_scope.py)."""
+    area = None
+    if task_id is not None:
+        r = conn.execute("SELECT area FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        area = r["area"] if r else None
+    area = area or _new_area()
+    if area and row_id:
+        conn.execute(f"UPDATE {table} SET area = ? WHERE id = ?", (area, row_id))
 
 
 def get_conn() -> sqlite3.Connection:
@@ -1394,6 +1435,8 @@ PROJECT_CONTACT_ROLES = ("key", "stakeholder")
 def _insert(table: str, fields: dict[str, Any]) -> int:
     now = _now()
     values = {**fields, "created_at": now, "updated_at": now}
+    if table in AREA_TABLES and "area" not in values and _new_area():
+        values["area"] = _new_area()
     with _lock:
         conn = get_conn()
         cur = conn.execute(f"INSERT INTO {table} ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})",
@@ -1585,6 +1628,7 @@ def add_crm_activity(fields: dict[str, Any], contact_ids: Optional[list[int]] = 
         cur = conn.execute(f"INSERT INTO activities ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})",
                            tuple(values.values()))
         _set_activity_contacts(conn, cur.lastrowid, contact_ids or [])
+        _tag(conn, "activities", cur.lastrowid)
         conn.commit()
         return get_crm_activity(cur.lastrowid)
 
@@ -1827,6 +1871,15 @@ def add_task(
              agent_id, json.dumps(tools) if tools is not None else None, routing_id, source, risk,
              json.dumps(images) if images else None, env_id, kind),
         )
+        # Its workspace (den_scope.py): a reply is always in its chat's; a new chat in the one it was started in.
+        area = None
+        if thread_id is not None:
+            r = conn.execute("SELECT area FROM tasks WHERE id = ?", (thread_id,)).fetchone()
+            area = r["area"] if r else None
+        else:
+            area = _new_area()
+        if area:
+            conn.execute("UPDATE tasks SET area = ? WHERE id = ?", (area, cur.lastrowid))
         if claude_account:   # pinned by the user: the queue runs it on this account, not its project's
             conn.execute("UPDATE tasks SET pinned_account = ? WHERE id = ?", (claude_account, cur.lastrowid))
         if only_account:
@@ -1970,14 +2023,18 @@ def mark_stopped(task_id: int) -> None:
 # ------------------------------------------------------------- task events
 
 def add_task_event(task_id: int, kind: str, text: str) -> None:
-    text = text.strip()[:500]
+    # "say" is something Claude wrote while still working (e.g. "Still checking the last two
+    # tests..."): the chat shows it as a message right away, so it keeps more text and does
+    # not replace the live "what it is doing" line.
+    text = text.strip()[:4000 if kind == "say" else 500]
     if not text:
         return
     with _lock:
         conn = get_conn()
         conn.execute("INSERT INTO task_events (task_id, kind, text, created_at) VALUES (?, ?, ?, ?)",
                      (task_id, kind, text, _now()))
-        conn.execute("UPDATE tasks SET current_step = ? WHERE id = ?", (text[:200], task_id))
+        if kind != "say":
+            conn.execute("UPDATE tasks SET current_step = ? WHERE id = ?", (text[:200], task_id))
         conn.commit()
 
 
@@ -2221,6 +2278,9 @@ def list_all_tasks(
         if kind:
             q += " AND t.kind = ?"
             params.append(kind)
+        sql, sargs = _scope_sql("t")   # only the workspace on screen (den_scope.py)
+        q += " AND " + sql
+        params += sargs
         q += " ORDER BY t.id DESC LIMIT ?"
         params.append(limit)
         return [_row_to_dict(r) for r in conn.execute(q, params).fetchall()]
@@ -2302,6 +2362,9 @@ def list_chats(q: str = "", status: str = "all", project_ids: Optional[list[int]
     if unread:
         where.append("EXISTS (SELECT 1 FROM tasks x WHERE COALESCE(x.thread_id, x.id) = l.root_id "
                      "AND x.kind = 'message' AND x.status = 'done' AND x.read_at IS NULL)")
+    sql, sargs = _scope_sql("r")     # only the workspace on screen (den_scope.py) - searches included
+    where.append(sql)
+    args += sargs
     frm = (
         "FROM (SELECT COALESCE(thread_id, id) AS root_id, MAX(id) AS last_id, COUNT(*) AS turns "
         "      FROM tasks WHERE status != 'deleted' GROUP BY COALESCE(thread_id, id)) l "
@@ -2612,10 +2675,11 @@ def mark_thread_read(root_id: int) -> int:
 
 
 def unread_message_count() -> int:
+    sc, sa = _scope_sql("tasks")
     with _lock:
         return get_conn().execute(
             "SELECT COUNT(*) FROM tasks WHERE kind = 'message' AND status = 'done' AND read_at IS NULL "
-            "AND hidden = 0").fetchone()[0]
+            "AND hidden = 0 AND " + sc, sa).fetchone()[0]
 
 
 def mark_error(task_id: int, error_message: str, needs_review: bool = True) -> None:
@@ -2913,12 +2977,13 @@ def get_approval(approval_id: int) -> Optional[dict[str, Any]]:
 
 
 def list_pending_approvals() -> list[dict[str, Any]]:
+    sql, args = _scope_sql("t")   # in a request: only approvals for the workspace on screen (den_scope.py)
     with _lock:
         conn = get_conn()
         rows = conn.execute(
             "SELECT a.*, t.prompt AS task_prompt, t.title AS task_title, t.project_id, t.model_id, t.lane FROM approvals a "
             "JOIN tasks t ON t.id = a.task_id "
-            "WHERE a.status = 'pending' ORDER BY a.created_at ASC"
+            "WHERE a.status = 'pending' AND " + sql + " ORDER BY a.created_at ASC", args
         ).fetchall()
         return [_row_to_dict(r) for r in rows]
 
@@ -3490,6 +3555,7 @@ def tasks_run_since(since: str) -> list[dict[str, Any]]:
 
 
 def queue_status() -> dict[str, Any]:
+    sc, sa = _scope_sql("tasks")   # in a request: only the workspace on screen (den_scope.py)
     with _lock:
         conn = get_conn()
         # One count per chat, by its latest message - a reply is part of its
@@ -3499,24 +3565,27 @@ def queue_status() -> dict[str, Any]:
             r["status"]: r["n"]
             for r in conn.execute(
                 "SELECT status, COUNT(*) as n FROM tasks "
-                "WHERE id IN (SELECT MAX(id) FROM tasks WHERE status != 'deleted' GROUP BY COALESCE(thread_id, id)) GROUP BY status"
+                "WHERE id IN (SELECT MAX(id) FROM tasks WHERE status != 'deleted' GROUP BY COALESCE(thread_id, id)) AND " + sc
+                + " GROUP BY status", sa
             ).fetchall()
         }
         counts.pop("queued", None)
-        n_queued = conn.execute("SELECT COUNT(*) AS n FROM tasks WHERE status = 'queued'").fetchone()["n"]
+        n_queued = conn.execute("SELECT COUNT(*) AS n FROM tasks WHERE status = 'queued' AND " + sc, sa).fetchone()["n"]
         if n_queued:
             counts["queued"] = n_queued
         # "running" stays the agent lane's own task for older clients;
         # running_all adds whatever the api lane is doing alongside it.
         running = conn.execute(
-            "SELECT * FROM tasks WHERE status = 'running' AND lane = 'agent' LIMIT 1"
+            "SELECT * FROM tasks WHERE status = 'running' AND lane = 'agent' AND " + sc + " LIMIT 1", sa
         ).fetchone()
         running_all = conn.execute(
-            "SELECT * FROM tasks WHERE status = 'running' ORDER BY started_at ASC"
+            "SELECT * FROM tasks WHERE status = 'running' AND " + sc + " ORDER BY started_at ASC", sa
         ).fetchall()
         next_up = get_next_queued_task("agent") or get_next_queued_task("api")
+        if next_up and sc != "1=1" and not conn.execute("SELECT 1 FROM tasks WHERE id = ? AND " + sc, [next_up["id"], *sa]).fetchone():
+            next_up = None
         rate_limited = conn.execute(
-            "SELECT * FROM tasks WHERE status = 'rate_limited' ORDER BY resume_at ASC LIMIT 1"
+            "SELECT * FROM tasks WHERE status = 'rate_limited' AND " + sc + " ORDER BY resume_at ASC LIMIT 1", sa
         ).fetchone()
         return {
             "counts": counts,
@@ -3575,6 +3644,7 @@ def model_rate_limited_until(model_id: str) -> Optional[str]:
 def usage_summary(days: int = 30) -> dict[str, Any]:
     """Per-model and per-category totals over the last `days` - the data
     future routing decisions can learn from (success rate, cost, speed)."""
+    sc, sa = _scope_sql("tasks")
     with _lock:
         conn = get_conn()
         since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
@@ -3591,10 +3661,10 @@ def usage_summary(days: int = 30) -> dict[str, Any]:
                        SUM(input_tokens) AS input_tokens,
                        SUM(output_tokens) AS output_tokens,
                        SUM(cost_usd) AS cost_usd
-                FROM tasks WHERE created_at >= ?
+                FROM tasks WHERE created_at >= ? AND {sc}
                 GROUP BY key ORDER BY tasks DESC
                 """,
-                (since,),
+                (since, *sa),
             ).fetchall()
             return [_row_to_dict(r) for r in rows]
 
@@ -3855,6 +3925,7 @@ def add_recipe(name: str, prompt: str, target: str = "any") -> dict[str, Any]:
         conn = get_conn()
         cur = conn.execute("INSERT INTO recipes (name, prompt, target, created_at) VALUES (?, ?, ?, ?)",
                            (name, prompt, target, _now()))
+        _tag(conn, "recipes", cur.lastrowid)
         conn.commit()
         return get_recipe(cur.lastrowid)
 
@@ -3931,6 +4002,7 @@ def add_schedule(label: str, prompt: str, project_id: Optional[int], cadence: st
             "enabled, next_run_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
             (label, prompt, project_id, cadence, time_of_day, weekday, model, priority, _utc_iso(nxt), _now()),
         )
+        _tag(conn, "schedules", cur.lastrowid)
         conn.commit()
         return get_schedule(cur.lastrowid)
 
@@ -4035,12 +4107,13 @@ def spend_summary(days: int = 7) -> dict[str, Any]:
     month0 = today0.replace(day=1)
     week0 = today0 - timedelta(days=days - 1)
     since = min(month0, week0)
+    sc, sa = _scope_sql("t")   # in a request: the workspace on screen's spend only (den_scope.py)
     with _lock:
         rows = get_conn().execute(
             "SELECT t.project_id, p.name AS project_name, t.cost_usd, COALESCE(t.finished_at, t.created_at) AS at "
             "FROM tasks t JOIN projects p ON p.id = t.project_id "
-            "WHERE t.lane IN ('api', 'assistant') AND t.cost_usd IS NOT NULL AND COALESCE(t.finished_at, t.created_at) >= ?",
-            (_utc_iso(since),),
+            "WHERE t.lane IN ('api', 'assistant') AND t.cost_usd IS NOT NULL AND COALESCE(t.finished_at, t.created_at) >= ? AND " + sc,
+            (_utc_iso(since), *sa),
         ).fetchall()
     by_day = {(week0 + timedelta(days=i)).date().isoformat(): 0.0 for i in range(days)}
     by_project: dict[int, dict[str, Any]] = {}
@@ -4077,10 +4150,14 @@ def log_usage(kind: str, model_id: Optional[str], input_tokens: Optional[int], o
             if project_id is None and task_id is not None:
                 row = conn.execute("SELECT project_id FROM tasks WHERE id = ?", (task_id,)).fetchone()
                 project_id = row["project_id"] if row else None
+            area = _new_area()
+            if task_id is not None:   # a task's side call counts in the task's workspace
+                row = conn.execute("SELECT area FROM tasks WHERE id = ?", (task_id,)).fetchone()
+                area = (row["area"] if row else None) or area
             conn.execute(
-                "INSERT INTO usage_log (created_at, kind, model_id, task_id, project_id, input_tokens, output_tokens, cost_usd) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (_now(), kind, model_id, task_id, project_id, input_tokens, output_tokens, cost_usd),
+                "INSERT INTO usage_log (created_at, kind, model_id, task_id, project_id, input_tokens, output_tokens, cost_usd, area) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (_now(), kind, model_id, task_id, project_id, input_tokens, output_tokens, cost_usd, area),
             )
             conn.commit()
     except sqlite3.Error:
@@ -4122,6 +4199,9 @@ def _usage_rows(conn: sqlite3.Connection, since: datetime, until: datetime, proj
              "WHERE COALESCE(t.finished_at, t.created_at) >= ? AND COALESCE(t.finished_at, t.created_at) < ? "
              "AND (t.input_tokens IS NOT NULL OR t.output_tokens IS NOT NULL OR t.cost_usd IS NOT NULL)")
         args: list[Any] = [default_account, _utc_iso(since), _utc_iso(until)]
+        sc, sa = _scope_sql("t")   # the workspace on screen only (den_scope.py)
+        q += " AND " + sc
+        args += sa
         if account:
             q += " AND COALESCE(t.claude_account, ?) = ?"
             args += [default_account, account]
@@ -4145,6 +4225,9 @@ def _usage_rows(conn: sqlite3.Connection, since: datetime, until: datetime, proj
              "FROM usage_log u LEFT JOIN projects p ON p.id = u.project_id LEFT JOIN tasks t ON t.id = u.task_id "
              "WHERE u.created_at >= ? AND u.created_at < ?")
         args = [_utc_iso(since), _utc_iso(until)]
+        sc, sa = _scope_sql("u")
+        q += " AND " + sc
+        args += sa
         if project_id is not None:
             q += " AND u.project_id = ?"
             args.append(project_id)
@@ -4217,6 +4300,9 @@ def token_usage(start: Optional[str] = None, end: Optional[str] = None, project_
             "SELECT id, name FROM projects WHERE id IN (SELECT project_id FROM tasks WHERE input_tokens IS NOT NULL "
             "OR output_tokens IS NOT NULL OR cost_usd IS NOT NULL UNION SELECT project_id FROM usage_log) ORDER BY name COLLATE NOCASE"
         ).fetchall()]
+        import den_scope
+        if den_scope.current():
+            projects = [p for p in projects if den_scope.project_ok(get_project(p["id"]))]
         models = [r["m"] for r in conn.execute(
             "SELECT DISTINCT model_id AS m FROM tasks WHERE model_id IS NOT NULL AND (input_tokens IS NOT NULL "
             "OR output_tokens IS NOT NULL OR cost_usd IS NOT NULL) UNION SELECT DISTINCT model_id FROM usage_log "
@@ -4324,6 +4410,7 @@ def add_activity(tool: str, action: str, target: Optional[str] = None, approval:
             (_now(), tool, action, (target or "")[:200] or None, approval, result, (error or "")[:300] or None,
              task_id, approval_id, (ref or "")[:200] or None),
         )
+        _tag(conn, "assistant_activity", cur.lastrowid, task_id=task_id)
         conn.commit()
         return cur.lastrowid
 
@@ -4362,6 +4449,7 @@ def add_reminder(text: str, due_at_iso: str, task_id: Optional[int] = None) -> d
         conn = get_conn()
         cur = conn.execute("INSERT INTO reminders (text, due_at, status, created_at, task_id) VALUES (?, ?, 'pending', ?, ?)",
                            (text.strip()[:300], due_at_iso, _now(), task_id))
+        _tag(conn, "reminders", cur.lastrowid, task_id=task_id)
         conn.commit()
         return get_reminder(cur.lastrowid)  # type: ignore[return-value]
 
@@ -4456,8 +4544,8 @@ def recent_assistant_thread(within_minutes: int = 15) -> Optional[int]:
     since = (datetime.now(timezone.utc) - timedelta(minutes=within_minutes)).isoformat()
     with _lock:
         row = get_conn().execute(
-            "SELECT COALESCE(thread_id, id) AS root FROM tasks WHERE lane = 'assistant' AND created_at >= ? "
-            "ORDER BY id DESC LIMIT 1", (since,)).fetchone()
+            "SELECT COALESCE(thread_id, id) AS root FROM tasks WHERE lane = 'assistant' AND created_at >= ? AND " + _scope_sql("tasks")[0]
+            + " ORDER BY id DESC LIMIT 1", (since, *_scope_sql("tasks")[1])).fetchone()
         return row["root"] if row else None
 
 
@@ -4475,6 +4563,7 @@ def add_routing(request: str, plan: dict[str, Any], status: str = "proposed", so
             (now, now, source, request, status, plan.get("category"), (plan.get("agent") or {}).get("id"),
              (plan.get("model") or {}).get("id"), (plan.get("project") or {}).get("id"), plan.get("risk"),
              json.dumps(plan), task_id, decided_by))
+        _tag(conn, "routing", cur.lastrowid, task_id=task_id)
         conn.commit()
         return get_routing(cur.lastrowid)
 
@@ -4531,8 +4620,9 @@ def list_routing(limit: int = 100, status: Optional[str] = None, category: Optio
         q = ("SELECT r.*, t.status AS task_status, t.duration_ms, t.cost_usd, t.input_tokens, t.output_tokens, "
              "t.error_message AS task_error, t.title AS task_title, t.lane AS task_lane, "
              "SUBSTR(COALESCE(t.result_summary, ''), 1, 240) AS result_excerpt, p.name AS project_name "
-             "FROM routing r LEFT JOIN tasks t ON t.id = r.task_id LEFT JOIN projects p ON p.id = r.project_id WHERE 1=1")
-        params: list[Any] = []
+             "FROM routing r LEFT JOIN tasks t ON t.id = r.task_id LEFT JOIN projects p ON p.id = r.project_id WHERE ")
+        sc, params = _scope_sql("r")   # the workspace on screen (den_scope.py)
+        q += sc
         if status:
             q += " AND r.status = ?"
             params.append(status)
@@ -4550,8 +4640,8 @@ def pending_plan(within_minutes: int = 30) -> Optional[dict[str, Any]]:
     since = (datetime.now(timezone.utc) - timedelta(minutes=within_minutes)).isoformat()
     with _lock:
         row = get_conn().execute(
-            "SELECT * FROM routing WHERE status IN ('proposed', 'needs_input') AND created_at >= ? "
-            "ORDER BY id DESC LIMIT 1", (since,)).fetchone()
+            "SELECT * FROM routing r WHERE status IN ('proposed', 'needs_input') AND created_at >= ? AND " + _scope_sql("r")[0]
+            + " ORDER BY id DESC LIMIT 1", (since, *_scope_sql("r")[1])).fetchone()
         return _routing_row(row) if row else None
 
 
@@ -4609,8 +4699,8 @@ def recent_thread(within_minutes: int = 15, lanes: Optional[tuple] = None) -> Op
     with _lock:
         row = get_conn().execute(
             "SELECT COALESCE(thread_id, id) AS root, COALESCE(finished_at, started_at, created_at) AS at FROM tasks "
-            f"WHERE COALESCE(finished_at, started_at, created_at) >= ?{lane_sql} ORDER BY at DESC, id DESC LIMIT 1",
-            (since, *(lanes or ()))).fetchone()
+            f"WHERE COALESCE(finished_at, started_at, created_at) >= ?{lane_sql} AND " + _scope_sql("tasks")[0]
+            + " ORDER BY at DESC, id DESC LIMIT 1", (since, *(lanes or ()), *_scope_sql("tasks")[1])).fetchone()
         return row["root"] if row else None
 
 
@@ -4627,5 +4717,5 @@ def list_recent_events(limit: int = 60) -> list[dict[str, Any]]:
         rows = get_conn().execute(
             "SELECT e.*, t.title AS task_title, t.project_id, t.lane, t.model_id, p.name AS project_name "
             "FROM task_events e JOIN tasks t ON t.id = e.task_id JOIN projects p ON p.id = t.project_id "
-            "ORDER BY e.id DESC LIMIT ?", (limit,)).fetchall()
+            "WHERE e.kind != 'say' AND " + _scope_sql("t")[0] + " ORDER BY e.id DESC LIMIT ?", (*_scope_sql("t")[1], limit)).fetchall()
         return [_row_to_dict(r) for r in rows]

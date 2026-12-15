@@ -53,6 +53,7 @@ def _conn():
             for name, decl in (("task_id", "INTEGER"), ("todo_id", "INTEGER"), ("link_state", "TEXT")):
                 if name not in cols:
                     conn.execute(f"ALTER TABLE checklist_items ADD COLUMN {name} {decl}")
+            db.ensure_area_column(conn, "checklist_items")   # its workspace when it has no project (den_scope.py)
             conn.commit()
         _ready = True
     return conn
@@ -228,6 +229,7 @@ def add_items(text: str, project_id: Optional[int] = None, priority: int = 0, du
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (r["text"], 1 if done else 0, "done" if done else "todo", now if done else None, r.get("project_id"), pos + i, now,
                  _prio(r.get("priority")), _day(r.get("due_date"))))
+            db._tag(conn, "checklist_items", cur.lastrowid)
             ids.append(cur.lastrowid)
         conn.commit()
     return [get_item(i) for i in ids]
@@ -335,6 +337,7 @@ def apply(upsert: list[dict[str, Any]], delete: list[int]) -> None:
                 else:
                     f["id"] = iid
                     conn.execute(f"INSERT INTO checklist_items ({', '.join(f)}) VALUES ({', '.join('?' for _ in f)})", list(f.values()))
+                    db._tag(conn, "checklist_items", iid)
             for iid in delete:
                 conn.execute("DELETE FROM checklist_items WHERE id = ?", (int(iid),))
             conn.commit()

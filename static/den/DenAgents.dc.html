@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:16px; padding:{{ pad }}; box-sizing:border-box; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:48px 20px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.07);">
+      <div style="font-size:18px; font-weight:750;">Agents isn't switched on</div>
+      <div style="font-size:13.5px; line-height:1.6; color:#93A1B0; max-width:420px;">The agents_hub module is off on this Den. Switch it on under Settings, Modules.</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isOn }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+      <div style="flex:1 1 300px; min-width:0;">
+        <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.14em; color:#6B7A8A;">AGENTS</div>
+        <div style="font-size:{{ titleSize }}; font-weight:800; letter-spacing:-.02em; margin-top:4px;">Your AI helpers</div>
+        <div style="font-size:13px; color:#93A1B0; margin-top:4px; line-height:1.5;">{{ subtitle }}</div>
+      </div>
+    </div>
+
+    <sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px; border-radius:12px; background:{{ msgBg }}; font-size:13px; color:{{ msgFg }};">{{ msg }}</div></sc-if>
+
+    <!-- search + filters -->
+    <div style="display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:16px; background:rgba(20,28,38,0.5); border:1px solid rgba(255,255,255,0.07);">
+      <input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search by name or what you need, e.g. security, slow, email…" style="height:40px; padding:0 14px; border-radius:11px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.25); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none; box-sizing:border-box; width:100%;">
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="8">
+          <button onClick="{{ c.go }}" style="height:30px; padding:0 12px; border-radius:999px; border:1px solid {{ c.bd }}; background:{{ c.bg }}; color:{{ c.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650;">{{ c.label }}</button>
+        </sc-for>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:14px; font-size:12.5px; color:#C2CDD8;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" checked="{{ onlyDen }}" onChange="{{ togDen }}"> Only ones that fit The Den</label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" checked="{{ onlyFav }}" onChange="{{ togFav }}"> Only my starred ones</label>
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" checked="{{ showOffOnly }}" onChange="{{ togOff }}"> Show switched-off ones ({{ offCount }})</label>
+        <span style="margin-left:auto; color:#6B7A8A;">{{ shownCount }} shown</span>
+      </div>
+    </div>
+
+    <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding:30px; text-align:center; font-size:13.5px; color:#93A1B0;">No agents match. Clear the search or the filters.</div></sc-if>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax({{ cardMin }}, 1fr)); gap:12px;">
+      <sc-for list="{{ cards }}" as="a" hint-placeholder-count="6">
+        <div style="display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:16px; background:rgba(20,28,38,0.5); border:1px solid {{ a.bd }}; opacity:{{ a.op }}; min-width:0;">
+          <div style="display:flex; align-items:flex-start; gap:8px;">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:15px; font-weight:750; overflow-wrap:anywhere;">{{ a.name }}</div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:5px;">
+                <span style="padding:2px 8px; border-radius:7px; background:rgba(255,255,255,0.06); color:#93A1B0; font-size:10.5px; font-family:'JetBrains Mono', monospace;">{{ a.group }}</span>
+                <sc-if value="{{ a.den }}" hint-placeholder-val="{{ false }}"><span style="padding:2px 8px; border-radius:7px; background:rgba(69,224,200,0.12); color:#45E0C8; font-size:10.5px; font-weight:650;">Good for The Den</span></sc-if>
+                <span style="padding:2px 8px; border-radius:7px; background:{{ a.safeBg }}; color:{{ a.safeFg }}; font-size:10.5px; font-weight:650;">{{ a.safe }}</span>
+                <sc-if value="{{ a.hasTries }}" hint-placeholder-val="{{ false }}"><span style="padding:2px 8px; border-radius:7px; background:rgba(127,178,255,0.12); color:#7FB2FF; font-size:10.5px; font-weight:650;">Tried {{ a.tries }}×</span></sc-if>
+              </div>
+            </div>
+            <button onClick="{{ a.star }}" title="Star this agent" style="width:30px; height:30px; border:0; background:transparent; cursor:pointer; font-size:18px; color:{{ a.starFg }};">{{ a.starChar }}</button>
+          </div>
+          <div style="font-size:13px; line-height:1.55; color:#C2CDD8;">{{ a.use }}</div>
+
+          <sc-if value="{{ a.trying }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:12px; background:rgba(69,224,200,0.06); border:1px solid rgba(69,224,200,0.25);">
+              <div style="font-size:12px; color:#DCE4EB;">What should it do? Change the words if you like.</div>
+              <textarea value="{{ a.text }}" onInput="{{ a.onText }}" rows="4" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#E8EEF3; font-family:inherit; font-size:12.5px; line-height:1.5; outline:none; resize:vertical; box-sizing:border-box; width:100%;"></textarea>
+              <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:#C2CDD8;">Project
+                <select ref="{{ a.fixSel }}" data-v="{{ a.proj }}" value="{{ a.proj }}" onChange="{{ a.onProj }}" style="flex:1; min-width:0; height:32px; padding:0 8px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#E8EEF3; font-family:inherit; font-size:12.5px; color-scheme:dark;"><sc-for list="{{ a.projOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select>
+              </div>
+              <sc-if value="{{ a.canEdit }}" hint-placeholder-val="{{ false }}">
+                <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#C2CDD8; cursor:pointer;"><input type="checkbox" checked="{{ a.allowEdit }}" onChange="{{ a.togEdit }}"> Let it change files (off = it only looks and reports)</label>
+              </sc-if>
+              <div style="display:flex; gap:6px;">
+                <button onClick="{{ a.send }}" style="flex:1; height:34px; border-radius:10px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750;">{{ a.sendLabel }}</button>
+                <button onClick="{{ a.cancel }}" style="height:34px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Cancel</button>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ a.viewing }}" hint-placeholder-val="{{ false }}">
+            <pre style="margin:0; max-height:220px; overflow:auto; padding:10px 12px; border-radius:10px; background:rgba(6,9,13,0.6); border:1px solid rgba(255,255,255,0.06); font-family:'JetBrains Mono', monospace; font-size:11px; line-height:1.55; color:#C2CDD8; white-space:pre-wrap; overflow-wrap:anywhere;">{{ a.body }}</pre>
+          </sc-if>
+
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:auto;">
+            <sc-if value="{{ a.on }}" hint-placeholder-val="{{ true }}"><button onClick="{{ a.try }}" style="height:32px; padding:0 14px; border-radius:10px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:750;">Try this agent</button></sc-if>
+            <button onClick="{{ a.view }}" style="height:32px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ a.viewLabel }}</button>
+            <button onClick="{{ a.copy }}" title="Copy a ready-made sentence to use this agent in Claude Code" style="height:32px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ a.copyLabel }}</button>
+            <button onClick="{{ a.toggle }}" style="height:32px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#93A1B0; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ a.toggleLabel }}</button>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:900},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;openChat&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onReady&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;()=&gt;void&quot;}}">
+// Agents: the Claude agents installed on this computer, in plain words, with a "Try this agent" button.
+// Talks to the agents_hub module (agents-* commands). "Try" starts a normal Den chat that tells Claude Code to use the agent.
+const D = window.Den;
+function copyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t); return true; } } catch (e) {}
+  try { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed; left:-9999px; top:0;'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+}
+
+class Component extends DCLogic {
+  state = { data:null, off:false, q:'', group:'', onlyFav:false, onlyDen:false, showOff:false, tryName:'', texts:{}, proj:'', allowEdit:false, sending:false, view:{}, msg:'', ok:true, copied:'' };
+  componentDidMount() { D.use && D.use(this); this.props.onReady && this.props.onReady(); this.refresh(); }
+  componentWillUnmount() { this._dead = true; clearTimeout(this._mt); clearTimeout(this._ct); }
+  fixSel = el => { if (el) requestAnimationFrame(() => { const v = el.getAttribute('data-v'); if (v != null && el.value !== v) el.value = v; }); };
+
+  cmd(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => { const x = r && r.result !== undefined ? r.result : r; if (x && x.error) throw { detail:x.error }; return x; }); }
+  say(t, ok) { this.setState({ msg:t, ok:ok !== false }); clearTimeout(this._mt); this._mt = setTimeout(() => !this._dead && this.setState({ msg:'' }), 8000); }
+  fail(e) { if (e && e.status === 404) return this.setState({ off:true }); this.say((e && (e.detail || e.message)) || 'That did not work', false); }
+  load(d) { if (this._dead || !d || !d.agents) return; this.setState({ data:d, off:false }); }
+  refresh() { this.cmd('agents-list').then(d => this.load(d), e => !this._dead && this.fail(e)); }
+  act(name, payload, okText) { return this.cmd(name, payload).then(d => { this.load(d); if (okText) this.say(okText); return d; }, e => { this.fail(e); return null; }); }
+
+  startTry(a) {
+    const g = D.generalProject && D.generalProject();
+    this.setState(s => ({ tryName:a.name, proj: s.proj || (g ? String(g.id) : ''), allowEdit:false, texts:{ ...s.texts, [a.name]: s.texts[a.name] !== undefined ? s.texts[a.name] : a.sample } }));
+  }
+  send(a) {
+    const s = this.state, pid = parseInt(s.proj, 10), text = (s.texts[a.name] || '').trim();
+    if (!text) return this.say('Write what the agent should do first.', false);
+    if (!pid) return this.say('Pick a project first.', false);
+    const prompt = 'Use the "' + a.name + '" agent (run it as a sub-agent) for this request.\n\n' + text;
+    const body = { prompt, permission_mode: s.allowEdit && a.can_edit_files ? 'acceptEdits' : 'plan' };
+    this.setState({ sending:true });
+    D.api('/projects/' + pid + '/tasks', { method:'POST', body }).then(t => {
+      this.setState({ sending:false, tryName:'' });
+      this.cmd('agents-tried', { name:a.name }).then(() => this.refresh(), () => {});
+      D.invalidate && D.invalidate('tasks');
+      this.say('Started. Opening the chat…');
+      const task = t && (t.id ? t : t.task);
+      if (task && this.props.openChat) { try { this.props.openChat(task); } catch (e) {} }
+    }, e => { this.setState({ sending:false }); this.fail(e); });
+  }
+  toggleView(a) {
+    const open = this.state.view[a.name];
+    if (open !== undefined) return this.setState(s => { const v = { ...s.view }; delete v[a.name]; return { view:v }; });
+    this.setState(s => ({ view:{ ...s.view, [a.name]:'Loading…' } }));
+    this.cmd('agents-read', { name:a.name }).then(r => this.setState(s => ({ view:{ ...s.view, [a.name]: r.text || '(empty)' } })), e => { this.fail(e); this.setState(s => { const v = { ...s.view }; delete v[a.name]; return { view:v }; }); });
+  }
+
+  renderVals() {
+    const s = this.state, d = s.data, isPhone = !!this.props.isPhone;
+    const all = (d && d.agents) || [];
+    const q = s.q.trim().toLowerCase();
+    const list = all.filter(a => (s.showOff ? !a.on : a.on) && (!s.group || a.group === s.group) && (!s.onlyFav || a.fav) && (!s.onlyDen || a.recommended)
+      && (!q || (a.name + ' ' + a.use + ' ' + a.group).toLowerCase().includes(q)));
+    const onCount = all.filter(a => a.on).length, offCount = all.length - onCount;
+    const counts = {}; all.filter(a => (s.showOff ? !a.on : a.on)).forEach(a => { counts[a.group] = (counts[a.group] || 0) + 1; });
+    const chips = [{ label:'All', g:'' }].concat(((d && d.groups) || []).filter(g => counts[g]).map(g => ({ label:g + ' · ' + counts[g], g })))
+      .map(c => ({ label:c.label, bd: s.group === c.g ? '#FF7B5C' : 'rgba(255,255,255,0.1)', bg: s.group === c.g ? 'rgba(255,123,92,0.16)' : 'transparent', fg: s.group === c.g ? '#FFB3A0' : '#C2CDD8', go:() => this.setState({ group:c.g }) }));
+    const projs = ((D.visibleProjects && D.visibleProjects()) || []).slice().sort((a, b) => (b.is_general ? 1 : 0) - (a.is_general ? 1 : 0));
+    const projOpts = projs.map(p => ({ v:String(p.id), l:(p.is_general ? 'General (safe place to try)' : (D.projName ? D.projName(p) : p.name)) }));
+    const cards = list.map(a => {
+      const trying = s.tryName === a.name, body = s.view[a.name];
+      return { name:a.name, group:a.group, use:a.use, den:a.recommended, on:a.on, op: a.on ? 1 : 0.6, bd: a.fav ? 'rgba(255,181,71,0.4)' : 'rgba(255,255,255,0.07)',
+        safe: a.can_edit_files ? 'Can edit files' : 'Read-only', safeBg: a.can_edit_files ? 'rgba(255,181,71,0.12)' : 'rgba(111,207,151,0.12)', safeFg: a.can_edit_files ? '#FFB547' : '#6FCF97',
+        hasTries: a.tries > 0, tries: a.tries, starChar: a.fav ? '★' : '☆', starFg: a.fav ? '#FFB547' : '#6B7A8A',
+        star:() => this.act('agents-fav', { name:a.name }),
+        fixSel:this.fixSel, proj:s.proj, projOpts, onProj:e => this.setState({ proj:e.target.value }), allowEdit:s.allowEdit, togEdit:() => this.setState(st => ({ allowEdit:!st.allowEdit })),
+        trying, text: s.texts[a.name] !== undefined ? s.texts[a.name] : a.sample, onText:e => { const v = e.target.value; this.setState(st => ({ texts:{ ...st.texts, [a.name]:v } })); },
+        canEdit: a.can_edit_files, sendLabel: s.sending ? 'Starting…' : 'Send to ' + a.name,
+        send:() => !s.sending && this.send(a), cancel:() => this.setState({ tryName:'' }),
+        try:() => this.startTry(a),
+        viewing: body !== undefined, body: body || '', viewLabel: body !== undefined ? 'Hide instructions' : 'Instructions', view:() => this.toggleView(a),
+        copyLabel: s.copied === a.name ? 'Copied ✓' : 'Copy sentence',
+        copy:() => { copyText('Use the "' + a.name + '" agent: ' + a.sample); this.setState({ copied:a.name }); clearTimeout(this._ct); this._ct = setTimeout(() => !this._dead && this.setState({ copied:'' }), 2000); },
+        toggleLabel: a.on ? 'Switch off' : 'Switch on',
+        toggle:() => this.act('agents-set', { name:a.name, on:!a.on }, a.on ? a.name + ' is switched off. Claude will no longer use it.' : a.name + ' is switched on again.') };
+    });
+    return { pad: isPhone ? '4px 0 40px' : '4px 0 48px', titleSize: isPhone ? '22px' : '26px', isOff:s.off, isOn:!s.off,
+      subtitle: d ? onCount + ' agents are on. Each one is a specialist Claude can call on. Press “Try this agent” to see one work, safely, in a chat.' : 'Loading…',
+      msg:s.msg, msgBg: s.ok ? 'rgba(111,207,151,0.12)' : 'rgba(255,84,112,0.12)', msgFg: s.ok ? '#A8EBC4' : '#FFB3C0',
+      q:s.q, onQ:e => this.setState({ q:e.target.value }), chips,
+      onlyDen:s.onlyDen, togDen:() => this.setState(st => ({ onlyDen:!st.onlyDen })), onlyFav:s.onlyFav, togFav:() => this.setState(st => ({ onlyFav:!st.onlyFav })),
+      showOffOnly:s.showOff, togOff:() => this.setState(st => ({ showOff:!st.showOff })), offCount, shownCount:list.length, none: !!d && list.length === 0,
+      cards, cardMin: isPhone ? '100%' : '320px', fixSel:this.fixSel, proj:s.proj, projOpts, onProj:e => this.setState({ proj:e.target.value }),
+      allowEdit:s.allowEdit, togEdit:() => this.setState(st => ({ allowEdit:!st.allowEdit })) };
+  }
+}
+</script>
+</body>
+</html>

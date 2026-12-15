@@ -13,6 +13,7 @@
   </div>
 
   <sc-if value="{{ isProv }}" hint-placeholder-val="{{ true }}">
+    <dc-import name="DenPlanLogins" hint-size="100%,0px"></dc-import>
     <section style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
       <sc-for list="{{ provs }}" as="p" hint-placeholder-count="3">
         <div style="display:flex; flex-direction:column; gap:14px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.5); border:1px solid {{ p.bd }}; backdrop-filter:blur(22px);">
@@ -144,8 +145,8 @@
 const C = { coral:'#FF7B5C', amber:'#FFB547', teal:'#45E0C8', err:'#FF5470', blue:'#7FB2FF', violet:'#A58BFF', green:'#6FCF97' };
 const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const D = window.Den;
-const PCOL = { claude_code:C.coral, openai:C.green, gemini:C.amber, openai_compat:C.blue };
-const PNAME = { claude_code:'Anthropic', openai:'OpenAI', gemini:'Google', openai_compat:'OpenAI-compatible' };
+const PCOL = { claude_code:C.coral, openai:C.green, gemini:C.amber, openai_compat:C.blue, chatgpt_plan:C.green, gemini_plan:C.amber };
+const PNAME = { claude_code:'Anthropic', openai:'OpenAI', gemini:'Google', openai_compat:'OpenAI-compatible', chatgpt_plan:'ChatGPT plan', gemini_plan:'Google plan' };
 // Add a model: the design's providers, each mapped to what the Den can call.
 const PV = { Anthropic:[C.coral, 0, 'claude-sonnet-4-5', 'claude_code'], OpenAI:[C.green, 0, 'gpt-5', 'openai'], Google:[C.amber, 0, 'gemini-2.5-pro', 'gemini'], Mistral:['#FF8A3D', 0, 'mistral-large-latest', 'openai_compat', 'https://api.mistral.ai/v1'], 'Local (Ollama)':[C.violet, 1, 'llama3.1:8b', 'openai_compat', 'http://localhost:11434/v1'], 'OpenAI-compatible':[C.blue, 1, 'my-model', 'openai_compat', ''] };
 const CAPS = ['Code', 'Chat', 'Vision', 'Long context', 'Tools', 'Voice'];
@@ -229,7 +230,7 @@ class Component extends DCLogic {
       const slow = p.ready && ((h.p50_ms && p.id !== 'claude_code' && h.p50_ms > 4000) || (h.error_rate || 0) > 2); const down = !p.ready;
       const mx = Math.max(1, ...(h.hours || [0]));
       return { id:p.id, name:PNAME[p.id] || p.label, models: p.models.map(m => m.label).join(' · ') + (p.id === 'claude_code' ? ' · ' + D.accounts().length + ' account' + (D.accounts().length === 1 ? '' : 's') : ''), color:c, init:(PNAME[p.id] || p.label)[0], tint:tint(c, 0.16),
-        status: down ? 'NO KEY' : slow ? 'SLOW' : 'HEALTHY', stFg: down ? '#FF8FA2' : slow ? C.amber : C.green, stBg: tint(down ? C.err : slow ? C.amber : C.green, 0.12), bd: down ? 'rgba(255,84,112,0.3)' : slow ? 'rgba(255,181,71,0.3)' : 'rgba(255,255,255,0.07)',
+        status: down ? (/_plan$/.test(p.id) ? 'SIGN IN' : 'NO KEY') : slow ? 'SLOW' : 'HEALTHY', stFg: down ? '#FF8FA2' : slow ? C.amber : C.green, stBg: tint(down ? C.err : slow ? C.amber : C.green, 0.12), bd: down ? 'rgba(255,84,112,0.3)' : slow ? 'rgba(255,181,71,0.3)' : 'rgba(255,255,255,0.07)',
         metrics:[{ v: h.p50_ms ? D.dur(h.p50_ms) : '—', l: p.id === 'claude_code' ? 'median run' : 'p50 reply', c: slow ? C.amber : '#E8EEF3' }, { v:(h.error_rate || 0) + '%', l:'errors · 24h', c: (h.error_rate || 0) > 2 ? C.amber : '#E8EEF3' }, { v: p.id === 'claude_code' ? 'plan' : D.money(h.spent_today || 0), l:'spent today', c:'#E8EEF3' }],
         spark: (h.hours || Array(24).fill(0)).map((n, i) => ({ h: (n ? 20 + n / mx * 80 : 8) + '%', c: n ? tint(c, 0.55) : 'rgba(255,255,255,0.06)' })),
         keys: p.id === 'claude_code' ? D.accounts().map((a, i) => ({ n:String(i + 1), label:D.acctName(a) + ' · ' + (a.plan || 'claude'), dot: a.auth_error ? C.err : C.green, up:() => !a.active && D.act(() => D.api('/accounts/' + a.id + '/activate', { method:'POST', body:{} }), { ok:[D.acctName(a) + ' is now first', 'Default Claude account', c] }) }))
@@ -237,7 +238,7 @@ class Component extends DCLogic {
         testLabel: t ? t : down ? p.not_ready_reason || 'Not set up' : 'Run health check',
         test:() => { if (p.id === 'claude_code') return D.go('accounts'); this.setState(st => ({ testing:{ ...st.testing, [p.id]:'Checking…' } }));
           D.api('/den/providers/' + p.id + '/check', { method:'POST', body:{} }).then(r => this.setState(st => ({ testing:{ ...st.testing, [p.id]: r.ok ? '✓ ' + (r.ms / 1000).toFixed(1) + 's · ' + r.model : '⚠ ' + (r.error || 'failed').slice(0, 50) } }))).catch(e => this.setState(st => ({ testing:{ ...st.testing, [p.id]:'⚠ ' + e.message.slice(0, 50) } }))); },
-        addKey:() => p.id === 'claude_code' ? D.go('accounts') : this.setState({ keyFor:p.id, keyLabel:'', keyVal:'' }) }; });
+        addKey:() => p.id === 'claude_code' ? D.go('accounts') : /_plan$/.test(p.id) ? this.say('Plans sign in above', 'Use “Sign in another account” in “Sign in with your AI plans”', C.blue) : this.setState({ keyFor:p.id, keyLabel:'', keyVal:'' }) }; });
     // routing rules (yours, top to bottom) and the test box
     const rules = s.rules || set.routing_rules || [];
     const models = mvals.mList.filter(m => m.on);

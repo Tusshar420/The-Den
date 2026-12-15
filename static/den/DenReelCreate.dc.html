@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display:flex; flex-direction:column; gap:14px; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <!-- drafts -->
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <button onClick="{{ startNew }}" style="height:34px; padding:0 14px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">+ New reel</button>
+    <sc-for list="{{ draftChips }}" as="d" hint-placeholder-count="3"><button onClick="{{ d.pick }}" title="{{ d.full }}" style="max-width:240px; height:34px; padding:0 12px; border-radius:10px; border:1px solid {{ d.bd }}; background:{{ d.bg }}; color:{{ d.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ d.label }}</button></sc-for>
+  </div>
+
+  <sc-if value="{{ noDraft }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding:48px 20px; border-radius:20px; border:1px dashed rgba(255,255,255,0.12);">
+      <div style="font-size:17px; font-weight:750;">Make a reel, step by step</div>
+      <div style="font-size:13px; color:#93A1B0; max-width:460px; line-height:1.6;">Pick an idea, choose your characters, check the script, choose the look, then make the video. You can change anything along the way.</div>
+      <button onClick="{{ startNew }}" style="margin-top:6px; height:40px; padding:0 18px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">Start a new reel</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasDraft }}" hint-placeholder-val="{{ true }}">
+    <!-- stepper -->
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <sc-for list="{{ steps }}" as="st" hint-placeholder-count="5">
+        <button onClick="{{ st.pick }}" style="display:flex; align-items:center; gap:8px; height:38px; padding:0 14px 0 8px; border-radius:12px; border:1px solid {{ st.bd }}; background:{{ st.bg }}; color:{{ st.fg }}; cursor:pointer; font-family:inherit; font-size:13px; font-weight:650;"><span style="width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:11.5px; font-weight:800; background:{{ st.numBg }}; color:{{ st.numFg }};">{{ st.num }}</span>{{ st.label }}</button>
+      </sc-for>
+      <span style="flex:1;"></span>
+      <button onClick="{{ delDraft }}" title="Delete this draft" style="height:38px; padding:0 12px; border-radius:12px; border:1px solid rgba(255,84,112,0.25); background:transparent; color:#FF8AA0; cursor:pointer; font-family:inherit; font-size:12.5px;">Delete draft</button>
+    </div>
+
+    <sc-if value="{{ busyHere }}" hint-placeholder-val="{{ false }}"><div style="padding:11px 14px; border-radius:12px; background:rgba(127,178,255,0.1); border:1px solid rgba(127,178,255,0.25); font-size:13px; color:#CFE0FF;">{{ busyText }}</div></sc-if>
+
+    <!-- ===== 1 IDEA ===== -->
+    <sc-if value="{{ stIdea }}" hint-placeholder-val="{{ true }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:15px; font-weight:750;">What is this reel about?</div>
+        <textarea value="{{ f.idea }}" onChange="{{ setIdea }}" onBlur="{{ flush }}" rows="3" placeholder="For example: why you should never pay only the minimum on a credit card" style="padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none; resize:vertical;"></textarea>
+        <sc-if value="{{ hasIdeas }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12.5px; color:#93A1B0;">Or pick an idea from your research:</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ ideas }}" as="i" hint-placeholder-count="4"><button onClick="{{ i.pick }}" style="padding:6px 11px; border-radius:10px; border:1px solid rgba(111,207,151,0.3); background:rgba(111,207,151,0.07); color:#CDEBD9; cursor:pointer; font-family:inherit; font-size:12.5px; text-align:left; line-height:1.4;">{{ i.text }}</button></sc-for></div>
+        </sc-if>
+        <div style="font-size:12.5px; color:#93A1B0; margin-top:4px;">Feel</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ tones }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="font-size:12.5px; color:#93A1B0;">Language of the script</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ langs }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="font-size:12.5px; color:#93A1B0;">Length</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ lengths }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <button onClick="{{ toCast }}" style="align-self:flex-end; height:40px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">Next: characters →</button>
+      </section>
+    </sc-if>
+
+    <!-- ===== 2 CHARACTERS ===== -->
+    <sc-if value="{{ stCast }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><div style="flex:1 1 240px;"><div style="font-size:15px; font-weight:750;">Who is in it?</div><div style="font-size:12.5px; color:#93A1B0; margin-top:2px;">Pick one or two. The first one you pick speaks first.</div></div><button onClick="{{ manageCast }}" style="height:34px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Make or change characters</button></div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px;">
+          <sc-for list="{{ castPick }}" as="c" hint-placeholder-count="4">
+            <button onClick="{{ c.pick }}" style="position:relative; display:flex; flex-direction:column; padding:0; border-radius:16px; border:2px solid {{ c.bd }}; background:rgba(20,28,38,0.6); cursor:{{ c.cursor }}; overflow:hidden; font-family:inherit; color:#E8EEF3; opacity:{{ c.op }};">
+              <div style="width:100%; aspect-ratio:46/62; background:linear-gradient(180deg, #5B6CFF, #2E3A99); display:grid; place-items:center;"><img src="{{ c.img }}" alt="" style="width:86%; height:86%; object-fit:contain;"></div>
+              <div style="padding:8px 10px; font-size:13px; font-weight:700; text-align:left;">{{ c.name }}<div style="font-size:11px; font-weight:500; color:#93A1B0;">{{ c.sub }}</div></div>
+              <sc-if value="{{ c.on }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; top:8px; left:8px; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:#FF7B5C; color:#1A0A05; font-size:13px; font-weight:800;">{{ c.order }}</span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:space-between;">
+          <button onClick="{{ toIdea }}" style="height:40px; padding:0 16px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px;">← Back</button>
+          <button onClick="{{ toScript }}" style="height:40px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">{{ toScriptLabel }}</button>
+        </div>
+      </section>
+    </sc-if>
+
+    <!-- ===== 3 SCRIPT ===== -->
+    <sc-if value="{{ stScript }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><div style="flex:1 1 240px;"><div style="font-size:15px; font-weight:750;">The script</div><div style="font-size:12.5px; color:#93A1B0; margin-top:2px;">Change any line, who says it, or the mood. Press ▶ to hear a line in that character's voice.</div></div></div>
+        <div style="display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:16px; background:rgba(165,139,255,0.07); border:1px solid rgba(165,139,255,0.25);">
+          <div><div style="font-size:14px; font-weight:750;">✍️ What should the script say?</div>
+            <div style="font-size:12.5px; color:#93A1B0; margin-top:3px; line-height:1.5;">Type the content you want: the points, facts, story or the exact lines. Start a line with a name and a colon (like <b style="color:#C9BDFF;">{{ nameHint }}</b>) to choose who says it.</div></div>
+          <textarea value="{{ f.brief }}" onChange="{{ setBrief }}" onBlur="{{ flush }}" rows="5" placeholder="{{ briefPlaceholder }}" style="padding:11px 13px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#E8EEF3; font-family:inherit; font-size:13.5px; line-height:1.55; outline:none; resize:vertical;"></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button onClick="{{ writeFresh }}" title="The AI writes a new script from what you typed" style="height:38px; padding:0 16px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; border:0; background:#A58BFF; color:#120A2A;">✨ Write it for me</button>
+            <sc-if value="{{ hasScenes }}" hint-placeholder-val="{{ true }}"><button onClick="{{ changeIt }}" title="The AI changes the current lines the way you asked" style="height:38px; padding:0 16px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; border:1px solid rgba(165,139,255,0.45); background:rgba(165,139,255,0.12); color:#DDD2FF;">✏️ Change the current script</button></sc-if>
+            <button onClick="{{ useMine }}" title="Your text becomes the script, line by line, exactly as written" style="height:38px; padding:0 16px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:#E8EEF3;">📝 Use my words as the script</button>
+          </div>
+        </div>
+        <sc-if value="{{ noScenes }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:28px; border-radius:14px; border:1px dashed rgba(255,255,255,0.12);">
+            <div style="font-size:13.5px; color:#93A1B0;">{{ noScenesText }}</div>
+            <sc-if value="{{ canWrite }}" hint-placeholder-val="{{ true }}"><button onClick="{{ writeIt }}" style="height:38px; padding:0 18px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; background:#A58BFF; color:#120A2A;">✨ Write the script</button></sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ hasScenes }}" hint-placeholder-val="{{ true }}">
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Title (only for you)
+            <input value="{{ f.title }}" onChange="{{ setTitle }}" onBlur="{{ flush }}" style="height:36px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none;"></label>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:#93A1B0;">🎥 Camera for all lines:
+            <sc-for list="{{ allShots }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04); color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12px;">{{ o.label }}</button></sc-for>
+            <span style="color:#6B7A8A;">or pick per line with the 🎥 menu</span></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:#93A1B0;">🕺 Movement for all lines:
+            <sc-for list="{{ allMoves }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04); color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12px;">{{ o.label }}</button></sc-for>
+            <span style="color:#6B7A8A;">or pick per line with the 🕺 menu</span></div>
+          <sc-for list="{{ scenes }}" as="sc" hint-placeholder-count="3">
+            <div style="display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; background:rgba(0,0,0,0.18); border:1px solid rgba(255,255,255,0.05);">
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <span style="width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,0.08); font-size:11.5px; font-weight:800;">{{ sc.num }}</span>
+                <sc-for list="{{ sc.who }}" as="w" hint-placeholder-count="2"><button onClick="{{ w.pick }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid {{ w.bd }}; background:{{ w.bg }}; color:{{ w.fg }}; cursor:pointer; font-family:inherit; font-size:12px;">{{ w.label }}</button></sc-for>
+                <select ref="{{ fixSel }}" data-v="{{ sc.mood }}" value="{{ sc.mood }}" onChange="{{ sc.setMood }}" title="Mood" style="height:28px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:#141B24; color:#C2CDD8; font-family:inherit; font-size:12px;"><sc-for list="{{ moods }}" as="m" hint-placeholder-count="6"><option value="{{ m.id }}">{{ m.label }}</option></sc-for></select>
+                <select ref="{{ fixSel }}" data-v="{{ sc.shot }}" value="{{ sc.shot }}" onChange="{{ sc.setShot }}" title="Camera: who is on screen for this line" style="height:28px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:#141B24; color:#C2CDD8; font-family:inherit; font-size:12px;"><sc-for list="{{ shots }}" as="m" hint-placeholder-count="3"><option value="{{ m.id }}">{{ m.label }}</option></sc-for></select>
+                <select ref="{{ fixSel }}" data-v="{{ sc.move }}" value="{{ sc.move }}" onChange="{{ sc.setMove }}" title="Body movement for this line" style="height:28px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:#141B24; color:#C2CDD8; font-family:inherit; font-size:12px;"><sc-for list="{{ moves }}" as="m" hint-placeholder-count="8"><option value="{{ m.id }}">{{ m.label }}</option></sc-for></select>
+                <button onClick="{{ sc.toggleFrame }}" title="Change the size and position of the characters in this line" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid {{ sc.frameBd }}; background:{{ sc.frameBg }}; color:#E8EEF3; cursor:pointer; font-family:inherit; font-size:12px;">🖼 Size &amp; position</button>
+                <span style="flex:1;"></span>
+                <button onClick="{{ sc.hear }}" title="Hear this line" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid rgba(127,178,255,0.35); background:transparent; color:#CFE0FF; cursor:pointer; font-family:inherit; font-size:12px;">{{ sc.hearLabel }}</button>
+                <button onClick="{{ sc.up }}" title="Move up" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer;">↑</button>
+                <button onClick="{{ sc.down }}" title="Move down" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer;">↓</button>
+                <button onClick="{{ sc.del }}" title="Remove this line" style="width:28px; height:28px; border-radius:8px; border:1px solid rgba(255,84,112,0.3); background:transparent; color:#FF8AA0; cursor:pointer;">✕</button>
+              </div>
+              <textarea value="{{ sc.line }}" onChange="{{ sc.setLine }}" onBlur="{{ flush }}" rows="2" placeholder="What they say" style="padding:9px 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; line-height:1.5; outline:none; resize:vertical;"></textarea>
+              <input value="{{ sc.setting }}" onChange="{{ sc.setSetting }}" onBlur="{{ flush }}" placeholder="Where it happens (for AI backgrounds), e.g. a busy supermarket" style="height:32px; padding:0 10px; border-radius:9px; border:1px solid rgba(255,255,255,0.08); background:rgba(0,0,0,0.15); color:#C2CDD8; font-family:inherit; font-size:12.5px; outline:none;">
+              <sc-if value="{{ sc.frameOpen }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; gap:16px; flex-wrap:wrap; padding:12px; border-radius:12px; background:rgba(165,139,255,0.06); border:1px solid rgba(165,139,255,0.22);">
+                  <div style="position:relative; flex:none; width:216px; height:384px; border-radius:12px; overflow:hidden; background:#0A0E14; border:1px solid rgba(255,255,255,0.1);">
+                    <sc-if value="{{ sc.hasStill }}" hint-placeholder-val="{{ false }}"><img src="{{ sc.stillUrl }}" alt="Preview of this line" style="width:100%; height:100%; object-fit:cover; display:block;"></sc-if>
+                    <sc-if value="{{ sc.stillBusy }}" hint-placeholder-val="{{ false }}"><div style="position:absolute; inset:0; display:grid; place-items:center; background:rgba(10,14,20,0.45);"><span style="width:26px; height:26px; border-radius:50%; border:3px solid rgba(255,255,255,0.2); border-top-color:#A58BFF; animation:denSpin .8s linear infinite;"></span></div></sc-if>
+                  </div>
+                  <div style="flex:1 1 240px; display:flex; flex-direction:column; gap:14px; min-width:220px;">
+                    <div style="font-size:13px; font-weight:700;">Size and position <span style="font-weight:500; color:#93A1B0;">· {{ sc.shotName }}</span></div>
+                    <label style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:#93A1B0;"><span>Size: <b style="color:#E8EEF3;">{{ sc.sizeText }}</b></span><input type="range" min="40" max="250" step="5" value="{{ sc.sizePct }}" onInput="{{ sc.setSize }}" onChange="{{ sc.setSize }}" style="width:100%; accent-color:#A58BFF; cursor:pointer;"></label>
+                    <label style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:#93A1B0;"><span>{{ sc.xName }}: <b style="color:#E8EEF3;">{{ sc.xText }}</b></span><input type="range" min="-500" max="500" step="10" value="{{ sc.fx }}" onInput="{{ sc.setX }}" onChange="{{ sc.setX }}" style="width:100%; accent-color:#A58BFF; cursor:pointer;"></label>
+                    <label style="display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:#93A1B0;"><span>Up / down: <b style="color:#E8EEF3;">{{ sc.yText }}</b> <span style="color:#6B7A8A;">(move down to crop the bottom off)</span></span><input type="range" min="-900" max="900" step="10" value="{{ sc.fy }}" onInput="{{ sc.setY }}" onChange="{{ sc.setY }}" style="width:100%; accent-color:#A58BFF; cursor:pointer;"></label>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button onClick="{{ sc.resetFrame }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.15); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12px;">↺ Reset</button>
+                      <button onClick="{{ sc.frameToAll }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(165,139,255,0.4); background:rgba(165,139,255,0.12); color:#DDD2FF; cursor:pointer; font-family:inherit; font-size:12px;">Use for all "{{ sc.shotName }}" lines</button>
+                      <button onClick="{{ sc.toggleFrame }}" style="height:30px; padding:0 12px; border-radius:9px; border:0; background:#A58BFF; color:#120A2A; cursor:pointer; font-family:inherit; font-size:12px; font-weight:750;">Done</button>
+                    </div>
+                    <div style="font-size:11.5px; color:#6B7A8A; line-height:1.5;">The preview shows the middle of this line exactly as it will look in the video. Changes are saved by themselves.</div>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+          <button onClick="{{ addLine }}" style="align-self:flex-start; height:34px; padding:0 14px; border-radius:10px; border:1px dashed rgba(255,255,255,0.2); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">+ Add a line</button>
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Post caption
+            <textarea value="{{ f.caption }}" onChange="{{ setCaption }}" onBlur="{{ flush }}" rows="3" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none; resize:vertical;"></textarea></label>
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Hashtags
+            <input value="{{ f.hashtags }}" onChange="{{ setTags }}" onBlur="{{ flush }}" placeholder="moneytips savings" style="height:36px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;"></label>
+        </sc-if>
+        <div style="display:flex; gap:8px; justify-content:space-between;">
+          <button onClick="{{ toCast }}" style="height:40px; padding:0 16px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px;">← Back</button>
+          <sc-if value="{{ hasScenes }}" hint-placeholder-val="{{ true }}"><button onClick="{{ toLook }}" style="height:40px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">Next: look →</button></sc-if>
+        </div>
+      </section>
+    </sc-if>
+
+    <!-- ===== 4 LOOK ===== -->
+    <sc-if value="{{ stLook }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:15px; font-weight:750;">How should it look and sound?</div>
+        <div style="font-size:12.5px; color:#93A1B0;">Backgrounds</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+          <sc-for list="{{ bgKinds }}" as="k" hint-placeholder-count="2"><button onClick="{{ k.pick }}" style="text-align:left; display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:14px; border:1px solid {{ k.bd }}; background:{{ k.bg }}; cursor:pointer; font-family:inherit; color:#E8EEF3;"><span style="font-size:13.5px; font-weight:750;">{{ k.label }}</span><span style="font-size:12px; color:#93A1B0; line-height:1.45;">{{ k.sub }}</span></button></sc-for>
+        </div>
+        <sc-if value="{{ aiBg }}" hint-placeholder-val="{{ false }}">
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Painting style
+            <input value="{{ f.artStyle }}" onChange="{{ setArt }}" onBlur="{{ flush }}" placeholder="bright flat 2D cartoon, soft colours" style="height:36px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;"></label>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button onClick="{{ paintAll }}" style="display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 14px; border-radius:10px; border:0; cursor:{{ paintCursor }}; opacity:{{ paintOpacity }}; font-family:inherit; font-size:12.5px; font-weight:750; background:#A58BFF; color:#120A2A;"><sc-if value="{{ paintingNow }}" hint-placeholder-val="{{ false }}"><span style="width:13px; height:13px; border-radius:50%; border:2px solid rgba(18,10,42,0.3); border-top-color:#120A2A; animation:denSpin .8s linear infinite;"></span></sc-if>{{ paintAllLabel }}</button><span style="font-size:12px; color:#93A1B0;">{{ paintNote }}</span></div>
+          <div style="font-size:12px; color:#93A1B0; line-height:1.5;">Type what each background should show. To use one picture in several scenes, pick "Same as scene…" under it. Changing a text clears its picture, so paint it again after.</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px;">
+            <sc-for list="{{ bgThumbs }}" as="b" hint-placeholder-count="0">
+              <div style="display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:14px; background:rgba(255,255,255,0.03); border:1px solid {{ b.ring }};">
+                <div style="position:relative; aspect-ratio:9/16; border-radius:10px; overflow:hidden; background:{{ b.color }}; display:grid; place-items:center;">
+                  <sc-if value="{{ b.has }}" hint-placeholder-val="{{ false }}"><img src="{{ b.url }}" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;"></sc-if>
+                  <sc-if value="{{ b.none }}" hint-placeholder-val="{{ true }}"><span style="font-size:11.5px; color:rgba(255,255,255,0.85); padding:8px; text-align:center;">Not painted yet</span></sc-if>
+                  <span style="position:absolute; top:6px; left:6px; min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:rgba(10,14,20,0.75); color:#fff; font-size:11.5px; font-weight:750; display:grid; place-items:center;">{{ b.num }}</span>
+                  <sc-if value="{{ b.linked }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; top:6px; right:6px; height:22px; padding:0 8px; border-radius:11px; background:rgba(165,139,255,0.92); color:#120A2A; font-size:11px; font-weight:750; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; box-shadow:0 2px 6px rgba(0,0,0,0.25);"><span>🔗</span><span>{{ b.linkText }}</span></span></sc-if>
+                  <sc-if value="{{ b.busy }}" hint-placeholder-val="{{ false }}"><div style="position:absolute; inset:0; background:rgba(10,14,20,0.62); backdrop-filter:blur(2px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;"><span style="width:30px; height:30px; border-radius:50%; border:3px solid rgba(255,255,255,0.2); border-top-color:#A58BFF; animation:denSpin .8s linear infinite;"></span><span style="font-size:12px; color:#E8EEF3; font-weight:650;">Painting…</span></div></sc-if>
+                </div>
+                <select ref="{{ fixSel }}" data-v="{{ b.shareVal }}" value="{{ b.shareVal }}" onChange="{{ b.setShare }}" style="height:30px; padding:0 6px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:#141B24; color:#C2CDD8; font-family:inherit; font-size:12px;"><sc-for list="{{ b.shareOpts }}" as="o" hint-placeholder-count="2"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select>
+                <sc-if value="{{ b.locked }}" hint-placeholder-val="{{ false }}"><div style="padding:7px 9px; border-radius:8px; background:rgba(165,139,255,0.08); border:1px dashed rgba(165,139,255,0.35); color:#C9BDFF; font-size:12px; line-height:1.4;">Uses the same picture as scene {{ b.linkNum }}. Change it there.</div></sc-if>
+                <sc-if value="{{ b.unlocked }}" hint-placeholder-val="{{ true }}"><textarea value="{{ b.setting }}" onChange="{{ b.setSetting }}" onBlur="{{ flush }}" rows="3" placeholder="What should this background show? e.g. a cosy kitchen at night" style="padding:7px 9px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.25); color:{{ b.textFg }}; font-family:inherit; font-size:12px; line-height:1.4; outline:none; resize:vertical;"></textarea></sc-if>
+                <button onClick="{{ b.paint }}" style="height:28px; border-radius:8px; border:1px solid rgba(165,139,255,0.4); background:rgba(165,139,255,0.12); color:#DDD2FF; cursor:{{ paintCursor }}; opacity:{{ paintOpacity }}; font-family:inherit; font-size:12px; font-weight:650;">{{ b.paintLabel }}</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div style="font-size:12.5px; color:#93A1B0; margin-top:4px;">Captions on screen</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ capOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="font-size:12.5px; color:#93A1B0;">Voice speed</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ speedOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="display:flex; gap:8px; justify-content:space-between;">
+          <button onClick="{{ toScript }}" style="height:40px; padding:0 16px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px;">← Back</button>
+          <button onClick="{{ toMake }}" style="height:40px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">Next: make it →</button>
+        </div>
+      </section>
+    </sc-if>
+
+    <!-- ===== 5 MAKE ===== -->
+    <sc-if value="{{ stMake }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:14px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:15px; font-weight:750;">Ready to make it</div>
+        <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+          <sc-if value="{{ hasVideo }}" hint-placeholder-val="{{ false }}">
+            <video src="{{ videoUrl }}" poster="{{ posterUrl }}" ref="{{ vidRef }}" controls="controls" playsinline style="width:{{ videoW }}; aspect-ratio:9/16; border-radius:16px; background:#0B1016;"></video>
+          </sc-if>
+          <div style="flex:1 1 260px; display:flex; flex-direction:column; gap:8px;">
+            <sc-for list="{{ summary }}" as="x" hint-placeholder-count="5"><div style="display:flex; gap:10px; font-size:13px;"><span style="flex:none; width:110px; color:#93A1B0;">{{ x.k }}</span><span style="flex:1; min-width:0; color:#DCE4EB;">{{ x.v }}</span></div></sc-for>
+            <div style="font-size:12px; color:#6B7A8A; line-height:1.5; margin-top:4px;">{{ costNote }}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+              <button onClick="{{ makeIt }}" style="height:42px; padding:0 22px; border-radius:12px; border:0; cursor:pointer; font-family:inherit; font-size:14px; font-weight:800; background:#FF7B5C; color:#1A0A05;">{{ makeLabel }}</button>
+              <sc-if value="{{ hasVideo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ openReels }}" style="height:42px; padding:0 16px; border-radius:12px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px;">Approve it in Reels →</button></sc-if>
+            </div>
+            <sc-if value="{{ madeError }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#FFB3C0;">{{ madeError }}</div></sc-if>
+          </div>
+        </div>
+        <button onClick="{{ toLook }}" style="align-self:flex-start; height:40px; padding:0 16px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px;">← Back</button>
+      </section>
+    </sc-if>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1000,&quot;height&quot;:900},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;data&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;cmd&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;goTab&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;}}">
+// Reel Studio › Create: one reel step by step (idea, characters, script, look, make). Data and commands come
+// from DenReels (props.data, props.cmd). Edits are kept here and saved shortly after you stop typing.
+const STEPS = [['idea', 'Idea'], ['cast', 'Characters'], ['script', 'Script'], ['look', 'Look'], ['make', 'Make']];
+const TONE_LABEL = { funny:'😄 Funny', helpful:'💡 Helpful', story:'📖 Mini story', motivating:'🔥 Motivating' };
+const LEN_LABEL = { short:'Short · ~20s', medium:'Medium · ~35s', long:'Long · ~50s' };
+const MOVE_LABEL = { auto:'🕺 Auto (by mood)', still:'🧍 Stand still', sway:'〰️ Sway', nod:'🙂 Nod', lean:'↗️ Lean in', hop:'🐰 Hop', shake:'🤚 Shake', walk_in:'🚶 Walk in' };
+const SHOT_LABEL = { both:'🎥 Both', solo:'🎥 Speaker only', close:'🎥 Close-up' };
+const MOOD_LABEL = { happy:'🙂 Happy', surprised:'😮 Surprised', thinking:'🤔 Thinking', sad:'😢 Sad', angry:'😠 Annoyed', excited:'🤩 Excited' };
+const CAP_LABEL = { big:'Big words (highlighted)', simple:'Simple box', none:'No captions' };
+const BUSY = ['writing', 'painting', 'making'];
+let player = null;
+function play(url) { try { if (player) player.pause(); player = new Audio(url); player.play(); } catch (e) {} }
+const pill = (on, label, pick) => ({ label, pick, bg: on ? 'rgba(255,123,92,0.16)' : 'rgba(255,255,255,0.03)', bd: on ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)', fg: on ? '#FF9478' : '#C2CDD8' });
+
+class Component extends DCLogic {
+  // the page templates drop bare attributes like `controls`, so switch the play controls on here
+  vidRef = el => { if (el) { el.controls = true; el.setAttribute('controls', ''); } };
+  state = { sel:'', local:null, dirty:false, note:'', hearing:-1, wantVideo:false };
+  componentWillUnmount() { this._dead = true; clearTimeout(this._st); }
+  cmd(n, p) { return this.props.cmd(n, p); }
+  say(t, tone) { this.props.say && this.props.say(t, tone); }
+  fixSel = el => { if (el) requestAnimationFrame(() => { const v = el.getAttribute('data-v'); if (v != null && el.value !== v) el.value = v; }); };
+
+  drafts() { return (this.props.data && this.props.data.drafts) || []; }
+  draft() { return this.drafts().find(d => d.id === this.state.sel) || null; }
+  // the copy being edited: the server's draft, unless there are unsaved edits here
+  cur() { const d = this.draft(); if (!d) return null; const l = this.state.local;
+    if (l && l.id === d.id && (this.state.dirty || l._v === this.version(d))) return this.withPics(l, d);
+    return { ...d, hashtags:(d.hashtags || []).join(' '), _v:this.version(d) }; }
+  withPics(l, d) {   // painted pictures always come from the server, so a working copy never hides or loses them
+    const key = x => (x.setting || '').trim().toLowerCase(), pics = {};
+    (d.scenes || []).forEach(x => { if (key(x) && x.bg_image) pics[key(x)] = x; });
+    let changed = false;
+    const scenes = (l.scenes || []).map(x => { const p = pics[key(x)];
+      if (!p || (p.bg_image === x.bg_image && p.bg_url === x.bg_url)) return x;
+      changed = true; return { ...x, bg_image:p.bg_image, bg_url:p.bg_url }; });
+    return changed ? { ...l, scenes } : l; }
+  version(d) { return [d.status, d.reel_id, (d.scenes || []).length, d.title, (d.scenes || []).map(s => s.line + s.bg_image).join('|').length].join(':'); }
+  edit(ch) { const c = this.cur(); if (!c) return; this.setState({ local:{ ...c, ...ch }, dirty:true }); clearTimeout(this._st); this._st = setTimeout(() => this.flush(), 900); }
+  flush = () => { clearTimeout(this._st); const l = this.state.local; if (!l || !this.state.dirty) return Promise.resolve();
+    const body = { id:l.id, step:l.step, idea:l.idea, brief:l.brief || '', tone:l.tone, length:l.length, language:l.language || 'settings', cast:l.cast, title:l.title, caption:l.caption, hashtags:l.hashtags, look:l.look,
+      scenes:(l.scenes || []).map(s => ({ speaker:s.speaker, line:s.line, mood:s.mood, shot:s.shot || 'both', move:s.move || 'auto', frame:s.frame || undefined, setting:s.setting, bg:s.bg, bg_image:s.bg_image })) };
+    this.setState({ dirty:false });
+    return this.cmd('reels-draft-save', body).then(d => { if (d && !this.state.dirty) { const fresh = (d.drafts || []).find(x => x.id === l.id); if (fresh) this.setState({ local:{ ...fresh, hashtags:(fresh.hashtags || []).join(' '), _v:this.version(fresh) } }); } }); };
+  go(step) { const c = this.cur(); if (!c) return; this.setState({ local:{ ...c, step }, dirty:true }, () => this.flush()); }
+
+  startNew = () => { this.flush().then(() => this.cmd('reels-draft-new', {}).then(d => { if (d && d.draft_id) this.setState({ sel:d.draft_id, local:null, dirty:false, note:'' }); })); };
+  setScene(i, ch) { const c = this.cur(); const sc = (c.scenes || []).map((s, j) => j === i ? { ...s, ...ch } : s); this.edit({ scenes:sc }); }
+  moveScene(i, by) { const c = this.cur(); const sc = [...(c.scenes || [])]; const j = i + by; if (j < 0 || j >= sc.length) return; [sc[i], sc[j]] = [sc[j], sc[i]]; this.edit({ scenes:sc }); }
+  hearLine(i) { const c = this.cur(); const s = c.scenes[i]; if (!s || !s.line.trim()) return;
+    const cast = this.castOf(c); const ch = s.speaker === 'narrator' ? cast[0] : cast[s.speaker]; if (!ch) return;
+    this.setState({ hearing:i });
+    this.cmd('reels-voice-preview', { voice:ch.voice, text:s.line, speed:(c.look || {}).speed || 1 }).then(r => { this.setState({ hearing:-1 }); if (r && r.url) play(r.url); }); }
+  castOf(c) { const all = (this.props.data && this.props.data.cast) || []; return (c.cast || []).map(id => all.find(x => x.id === id)).filter(Boolean); }
+  run(name, extra, okText) { return this.flush().then(() => this.cmd(name, { id:this.state.sel, ...(extra || {}) })).then(d => { if (d && okText) this.say(okText); return d; }); }
+
+  frameVals(sc, i, scenes, cast) {
+    const fr = { size:1, x:0, y:0, ...(sc.frame || {}) }, open = this.state.frameOpen === i;
+    const shot = (sc.speaker === 'narrator' || (sc.shot === 'solo' && cast.length < 2)) ? 'both' : (sc.shot || 'both');
+    const setFr = ch => { this.setScene(i, { frame:{ ...fr, ...ch } }); this.loadStill(i); };
+    const st = (this.state.stills || {})[this.state.sel + ':' + i] || {};
+    const px = v => (v > 0 ? '+' : '') + v;
+    return { frameOpen: open, frameBg: open ? 'rgba(165,139,255,0.18)' : 'transparent', frameBd: open ? 'rgba(165,139,255,0.5)' : 'rgba(255,255,255,0.1)',
+      toggleFrame:() => { this.setState({ frameOpen: open ? -1 : i }); if (!open) this.loadStill(i, true); },
+      hasStill: !!st.url, stillUrl: st.url || '', stillBusy: !!st.busy,
+      shotName: { both:'Both together', solo:'Speaker only', close:'Close-up' }[shot],
+      sizePct: String(Math.round(fr.size * 100)), sizeText: Math.round(fr.size * 100) + '%',
+      fx: String(fr.x), fy: String(fr.y), xName: shot === 'both' && cast.length > 1 ? 'Space between them' : 'Left / right',
+      xText: px(fr.x), yText: px(fr.y),
+      setSize: e => setFr({ size: Math.round(+e.target.value) / 100 }), setX: e => setFr({ x: +e.target.value }), setY: e => setFr({ y: +e.target.value }),
+      resetFrame:() => setFr({ size:1, x:0, y:0 }),
+      frameToAll:() => { const same = x => ((x.speaker === 'narrator' || (x.shot === 'solo' && cast.length < 2)) ? 'both' : (x.shot || 'both')) === shot;
+        const n = scenes.filter(same).length;
+        this.edit({ scenes: scenes.map(x => same(x) ? { ...x, frame:{ ...fr } } : x) }); this.say('Used for ' + n + ' line' + (n === 1 ? '' : 's') + '.'); } };
+  }
+  loadStill(i, now) {   // a fresh preview picture, a moment after the last slider move
+    clearTimeout(this._stillT);
+    this._stillT = setTimeout(() => { const c = this.cur(); const sc = c && (c.scenes || [])[i]; if (!sc) return;
+      const seq = (this._stillSeq = (this._stillSeq || 0) + 1);
+      const k = c.id + ':' + i, all = () => this.state.stills || {};
+      this.setState({ stills:{ ...all(), [k]:{ ...(all()[k] || {}), busy:true } } });
+      this.cmd('reels-draft-still', { id:c.id, scene:i, scene_data:{ speaker:sc.speaker, line:sc.line, mood:sc.mood, shot:sc.shot || 'both', move:sc.move || 'auto', frame:sc.frame || {} } })
+        .then(r => { if (seq !== this._stillSeq) { return; } this.setState({ stills:{ ...all(), [k]:{ url: r && r.url ? r.url : (all()[k] || {}).url, busy:false } } }); }); }, now ? 0 : 350); }
+
+  briefVals(c, cast, scenes, busy, job) {
+    const brief = (c.brief || '').trim(), blocked = busy || !!job.running;
+    const names = cast.map(x => x.name);
+    const wait = () => { this.say('Please wait, something else is still running.', 'bad'); return true; };
+    return {
+      nameHint: names.length ? names[0] + ': …' : 'Name: …',
+      briefPlaceholder: names.length > 1
+        ? 'For example:\n' + names[0] + ': Why did you leave the palace without any sadness?\n' + names[1] + ': Because duty matters more than comfort.\n\nOr just write the points: explain the 24 hour rule, give one example, end with a question.'
+        : 'For example: explain the 24 hour rule in simple words, give one real example, end with a question to the viewer.',
+      setBrief: e => this.edit({ brief:e.target.value }),
+      writeFresh:() => { if (blocked) return wait();
+        if (scenes.length && !confirm('Write a new script? The current lines will be replaced.')) return;
+        this.run('reels-draft-write', brief ? { brief } : {}, 'Writing the script… (about a minute)'); },
+      changeIt:() => { if (blocked) return wait();
+        if (!brief) return this.say('Type what to change in the box first, for example: make it shorter and add a joke at the end.', 'bad');
+        this.run('reels-draft-write', { note:brief }, 'Changing the script… (about a minute)'); },
+      useMine:() => { if (blocked) return wait();
+        const lines = brief.split(/\n+/).map(x => x.trim()).filter(Boolean);
+        if (!lines.length) return this.say('Type the lines in the box first, one line per sentence or speaker.', 'bad');
+        if (scenes.length && !confirm('Replace the current lines with your text?')) return;
+        const find = n => { n = n.trim().toLowerCase(); if (/^(narrator|कथावाचक|सूत्रधार)$/.test(n)) return 'narrator';
+          const i = names.findIndex(x => x.toLowerCase() === n); if (i >= 0) return i;
+          const j = names.findIndex(x => x.toLowerCase().startsWith(n) || n.startsWith(x.toLowerCase().split(' ')[0])); return j >= 0 ? j : null; };
+        const named = lines.some(t => { const m = t.match(/^([^:：]{1,30})\s*[:：]/); return m && find(m[1]) !== null; });
+        let auto = 0, last = 0;
+        const made = lines.slice(0, 16).map((t, i) => { const m = t.match(/^([^:：]{1,30})\s*[:：]\s*(.+)$/); let who = null, line = t;
+          if (m) { who = find(m[1]); if (who !== null) line = m[2].trim(); }
+          if (who === null) who = named ? last : auto++ % Math.max(1, cast.length);   // no name: same speaker as before (or take turns)
+          last = who;
+          const old = scenes[i] || scenes[scenes.length - 1] || {};
+          return { speaker:who, line:line.slice(0, 300), mood:(scenes[i] || {}).mood || 'happy', shot:(scenes[i] || {}).shot || 'both', move:(scenes[i] || {}).move || 'auto', setting:old.setting || c.idea || '', bg:old.bg || '#5B6CFF', bg_image:'' }; });
+        this.edit({ scenes:made });
+        this.say('Done: ' + made.length + ' lines from your text.' + (lines.length > 16 ? ' Only the first 16 lines were used.' : '') + ' Check who says each line below.'); },
+    };
+  }
+
+  bgVals(c, scenes, busy, job) {
+    const key = x => (x.setting || '').trim().toLowerCase();
+    const first = scenes.map((x, i) => { const k = key(x); return k ? scenes.findIndex(y => key(y) === k) : i; });
+    const painting = c.status === 'painting', only = this.state.paintOnly;
+    const blocked = busy || !!job.running;
+    const paint = i => { if (blocked) return this.say('Please wait, something else is still running.', 'bad');
+      if (!(scenes[i].setting || '').trim()) return this.say('Type what this background should show first.', 'bad');
+      this.setState({ paintOnly:i }); this.run('reels-draft-paint', { scene:i }, 'Painting background ' + (i + 1) + '…'); };
+    const setScenes = sc => this.edit({ scenes:sc });
+    return {
+      paintingNow: painting, paintCursor: blocked ? 'default' : 'pointer', paintOpacity: blocked && !painting ? '0.55' : '1',
+      paintAllLabel: painting ? 'Painting… ' + (job.message ? '(' + job.message.replace(/^Painting /, '') + ')' : '') : '🎨 Paint the backgrounds now',
+      paintNote: painting ? 'About 20 to 40 seconds per picture. You can keep working.' : "Optional: they're painted anyway when you make the video. Scenes with the same text share one picture.",
+      paintAll:() => { if (blocked) return; this.setState({ paintOnly:null }); this.run('reels-draft-paint', {}, 'Painting the backgrounds…'); },
+      bgThumbs: scenes.map((sc, i) => { const linkTo = first[i] !== i ? first[i] : -1;
+        const sharedBy = scenes.filter((y, j) => j !== i && key(y) && key(y) === key(sc)).length;
+        const isBusy = painting && (only != null ? (key(sc) && key(sc) === key(scenes[only] || {})) || i === only : !sc.bg_image);
+        return { num:String(i + 1), setting: linkTo >= 0 ? '' : (sc.setting || ''), url:sc.bg_url || '', has: !!sc.bg_url, none: !sc.bg_url, color: sc.bg || '#5B6CFF', busy: !!isBusy,
+          linked: linkTo >= 0 || sharedBy > 0, linkText: linkTo >= 0 ? 'Same as ' + (linkTo + 1) : 'Used ' + (sharedBy + 1) + '×',
+          ring: isBusy ? 'rgba(165,139,255,0.6)' : 'rgba(255,255,255,0.06)', locked: linkTo >= 0, unlocked: linkTo < 0, linkNum: String(linkTo + 1), textFg: '#E8EEF3',
+          shareVal: linkTo >= 0 ? String(linkTo) : 'own',
+          shareOpts: [{ id:'own', label:'Its own picture' }].concat(scenes.map((y, j) => ({ id:String(j), label:'Same as scene ' + (j + 1) })).filter((o, j) => j < i && first[j] === j)),
+          setShare: ev => { const v = ev.target.value; const list = scenes.map(x => ({ ...x }));
+            if (v === 'own') { list[i] = { ...list[i], setting: (list[i].setting || '') + ' (scene ' + (i + 1) + ')', bg_image:'', bg_url:'' }; }
+            else { const j = +v; list[i] = { ...list[i], setting: list[j].setting || '', bg_image: list[j].bg_image || '', bg_url: list[j].bg_url || '' }; }
+            setScenes(list); },
+          setSetting: ev => { const list = scenes.map(x => ({ ...x })); const old = key(list[i]);
+            list.forEach((x, j) => { if (j === i || (old && key(x) === old && first[j] === i)) { x.setting = ev.target.value; x.bg_image = ''; x.bg_url = ''; } });
+            setScenes(list); },
+          paintLabel: isBusy ? 'Painting…' : linkTo >= 0 ? 'Repaint (scene ' + (linkTo + 1) + ')' : sc.bg_url ? '↻ Repaint' : '🎨 Paint this',
+          paint:() => paint(linkTo >= 0 ? linkTo : i) }; }) };
+  }
+
+  componentDidUpdate() {   // open the newest draft the first time there is one
+    if (!this.state.sel && this.drafts().length && !this._picked) { this._picked = true; this.setState({ sel:this.drafts()[0].id }); }
+  }
+
+  renderVals() {
+    const data = this.props.data || { drafts:[], cast:[], insights:{}, reels:[], ready:{}, job:{} };
+    const s = this.state, c = this.cur(), job = data.job || {};
+    const chips = this.drafts().slice(0, 8).map(d => { const on = d.id === s.sel; const label = d.title || d.idea || 'New reel';
+      return { label: (BUSY.includes(d.status) ? '⏳ ' : d.reel_id ? '✓ ' : '') + label.slice(0, 40), full:label, pick:() => this.flush().then(() => this.setState({ sel:d.id, local:null, dirty:false, note:'', frameOpen:-1 })),
+        bg: on ? 'rgba(255,123,92,0.16)' : 'rgba(255,255,255,0.03)', bd: on ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)', fg: on ? '#FF9478' : '#C2CDD8' }; });
+    const base = { draftChips:chips, startNew:this.startNew, noDraft:!c, hasDraft:!!c, fixSel:this.fixSel, flush:this.flush };
+    if (!c) return { ...base, vidRef:this.vidRef, steps:[], f:{}, scenes:[], ideas:[], tones:[], langs:[], lengths:[], castPick:[], moods:[], bgKinds:[], bgThumbs:[], capOpts:[], speedOpts:[], summary:[] };
+    const step = c.step || 'idea', idx = STEPS.findIndex(x => x[0] === step);
+    const cast = this.castOf(c), look = c.look || {}, scenes = c.scenes || [];
+    const busy = BUSY.includes(c.status);
+    const reel = c.reel_id ? (data.reels || []).find(r => r.id === c.reel_id) : null;
+    const allCast = data.cast || [];
+    const speed = Number(look.speed || 1);
+    const settings = [...new Set(scenes.map(x => (x.setting || '').trim().toLowerCase()).filter(Boolean))];
+    return { ...base, vidRef:this.vidRef,
+      steps: STEPS.map(([id, label], i) => ({ label, num: i < idx ? '✓' : String(i + 1), pick:() => this.go(id),
+        bg: i === idx ? 'rgba(255,123,92,0.14)' : 'rgba(255,255,255,0.03)', bd: i === idx ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.08)', fg: i === idx ? '#FFFFFF' : '#93A1B0',
+        numBg: i < idx ? 'rgba(111,207,151,0.2)' : i === idx ? '#FF7B5C' : 'rgba(255,255,255,0.08)', numFg: i < idx ? '#A8E6C1' : i === idx ? '#1A0A05' : '#93A1B0' })),
+      stIdea: step === 'idea', stCast: step === 'cast', stScript: step === 'script', stLook: step === 'look', stMake: step === 'make',
+      delDraft:() => { if (confirm('Delete this draft? A video already made stays in Reels.')) this.cmd('reels-draft-delete', { id:c.id }).then(() => this.setState({ sel:'', local:null, dirty:false })); },
+      busyHere: busy, busyText: c.status === 'writing' ? '✨ The AI is writing the script… (about a minute)' : c.status === 'painting' ? '🎨 Painting the backgrounds… ' + (job.message || '') : '🎬 Making the video… ' + Math.round((job.progress || 0) * 100) + '%',
+      f: { idea:c.idea || '', title:c.title || '', caption:c.caption || '', hashtags: typeof c.hashtags === 'string' ? c.hashtags : (c.hashtags || []).join(' '), artStyle: look.art_style || '', brief:c.brief || '' },
+      setIdea: e => this.edit({ idea:e.target.value }), setTitle: e => this.edit({ title:e.target.value }), setCaption: e => this.edit({ caption:e.target.value }),
+      setTags: e => this.edit({ hashtags:e.target.value }), setArt: e => this.edit({ look:{ ...look, art_style:e.target.value } }),
+      ideas: ((data.insights || {}).topics || []).slice(0, 8).map(t => ({ text:t, pick:() => this.edit({ idea:t }) })), hasIdeas: ((data.insights || {}).topics || []).length > 0,
+      tones: Object.keys(TONE_LABEL).map(k => pill(c.tone === k, TONE_LABEL[k], () => this.edit({ tone:k }))),
+      langs: (((data.voices || {}).script_langs) || []).map(o => pill((c.language || 'settings') === o.id,
+        o.id === 'settings' ? 'Default (' + (((data.settings || {}).language) || 'English') + ')' : o.label, () => this.edit({ language:o.id }))),
+      lengths: Object.keys(LEN_LABEL).map(k => pill(c.length === k, LEN_LABEL[k], () => this.edit({ length:k }))),
+      toIdea:() => this.go('idea'), toCast:() => { if (!(c.idea || '').trim()) return this.say('Say what the reel is about first.', 'bad'); this.go('cast'); },
+      castPick: allCast.map(ch => { const pos = (c.cast || []).indexOf(ch.id); const usable = ch.status !== 'drawing' && (ch.kind !== 'ai' || ch.image);
+        return { name:ch.name, img:ch.preview_url, sub: ch.kind === 'ai' ? 'AI picture' : 'Drawn', on: pos >= 0, order: String(pos + 1), bd: pos >= 0 ? '#FF7B5C' : 'rgba(255,255,255,0.08)',
+          op: usable ? '1' : '0.45', cursor: usable ? 'pointer' : 'not-allowed',
+          pick:() => { if (!usable) return this.say(ch.name + ' has no picture yet.', 'warn'); const list = [...(c.cast || [])];
+            if (pos >= 0) list.splice(pos, 1); else { if (list.length >= 2) list.shift(); list.push(ch.id); } this.edit({ cast:list }); } }; }),
+      manageCast:() => this.flush().then(() => this.props.goTab && this.props.goTab('cast')),
+      toScriptLabel: scenes.length ? 'Next: script →' : 'Next: write the script →',
+      toScript:() => { if (!(c.cast || []).length) return this.say('Pick at least one character.', 'bad');
+        this.go('script'); },
+      noScenes: !scenes.length, hasScenes: scenes.length > 0, canWrite: !busy && !job.running, noScenesText: busy ? 'Writing…' : 'No script yet. Type what you want above and press a button, or let the AI write it from your idea:',
+      writeIt:() => this.run('reels-draft-write', {}, 'Writing the script…'),
+      moods: Object.keys(MOOD_LABEL).map(k => ({ id:k, label:MOOD_LABEL[k] })),
+      shots: Object.keys(SHOT_LABEL).map(k => ({ id:k, label:SHOT_LABEL[k] })),
+      moves: Object.keys(MOVE_LABEL).map(k => ({ id:k, label:MOVE_LABEL[k] })),
+      allMoves: [['auto', '🕺 Auto (by mood)'], ['calm', '🍃 Calm'], ['lively', '⚡ Lively'], ['still', '🧍 Still']].map(([k, label]) => ({ label,
+        pick:() => { if (!scenes.length) return; const seen = new Set();
+          this.edit({ scenes:scenes.map((x, i) => { const first = !seen.has(x.speaker); seen.add(x.speaker);
+            const move = k === 'auto' || k === 'still' ? k : k === 'calm' ? (i % 2 ? 'nod' : 'sway') : first ? 'walk_in' : ['lean', 'auto', 'nod', 'hop'][i % 4];
+            return { ...x, move }; }) });
+          this.say('Movement set for all lines. Change any line with its 🕺 menu.'); } })),
+      allShots: [['both', '👥 Both together'], ['solo', '👤 Only the speaker'], ['close', '🔍 Close-ups'], ['mix', '🎬 Mix (like a real video)']].map(([k, label]) => ({ label,
+        pick:() => { if (!scenes.length) return; this.edit({ scenes:scenes.map((x, i) => ({ ...x, shot: k !== 'mix' ? k : i === 0 ? 'both' : ['solo', 'both', 'close'][i % 3] })) });
+          this.say(k === 'mix' ? 'Mixed the camera shots. Change any line with its 🎥 menu.' : 'Camera set for all lines.'); } })),
+      scenes: scenes.map((sc, i) => ({ num:String(i + 1), line:sc.line, setting:sc.setting || '', mood:sc.mood || 'happy', move:sc.move || 'auto', setMove: e => { this.setScene(i, { move:e.target.value }); if (this.state.frameOpen === i) this.loadStill(i); },
+        shot:sc.shot || 'both', setShot: e => { this.setScene(i, { shot:e.target.value }); if (this.state.frameOpen === i) this.loadStill(i); },
+        ...this.frameVals(sc, i, scenes, cast),
+        who: cast.map((ch, ci) => pill(sc.speaker === ci, ch.name, () => this.setScene(i, { speaker:ci }))).concat([pill(sc.speaker === 'narrator', 'Narrator', () => this.setScene(i, { speaker:'narrator' }))]),
+        setLine: e => this.setScene(i, { line:e.target.value }), setSetting: e => this.setScene(i, { setting:e.target.value, bg_image:'' }), setMood: e => this.setScene(i, { mood:e.target.value }),
+        hear:() => this.hearLine(i), hearLabel: s.hearing === i ? '…' : '▶',
+        up:() => this.moveScene(i, -1), down:() => this.moveScene(i, 1), del:() => this.edit({ scenes:scenes.filter((_, j) => j !== i) }) })),
+      addLine:() => this.edit({ scenes:[...scenes, { speaker: scenes.length % Math.max(1, cast.length), line:'', mood:'happy', setting:(scenes[scenes.length - 1] || {}).setting || '', bg:'#5B6CFF', bg_image:'' }] }),
+      ...this.briefVals(c, cast, scenes, busy, job),
+      toLook:() => this.go('look'), toMake:() => this.go('make'),
+      bgKinds: [['colors', 'Simple colours · free', 'A bright colour per scene. Quick and clean.'], ['ai', 'AI-painted scenes · a few cents each', 'A painted place for each scene (a kitchen, a street…), so every reel looks different.']]
+        .map(([k, label, sub]) => ({ label, sub, pick:() => this.edit({ look:{ ...look, background:k } }), bg: (look.background || 'colors') === k ? 'rgba(255,123,92,0.12)' : 'rgba(255,255,255,0.03)', bd: (look.background || 'colors') === k ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)' })),
+      aiBg: look.background === 'ai',
+      ...this.bgVals(c, scenes, busy, job),
+      capOpts: Object.keys(CAP_LABEL).map(k => pill((look.captions || 'big') === k, CAP_LABEL[k], () => this.edit({ look:{ ...look, captions:k } }))),
+      speedOpts: [[0.9, 'Slower (easiest to follow)'], [1.0, 'Normal'], [1.1, 'Faster']].map(([v, l]) => pill(Math.abs(speed - v) < 0.01, l, () => this.edit({ look:{ ...look, speed:v } }))),
+      summary: [['Idea', c.idea || '-'], ['Characters', cast.map(x => x.name).join(' and ') || '-'], ['Script', scenes.filter(x => x.line).length + ' lines'],
+        ['Backgrounds', look.background === 'ai' ? 'AI-painted (' + settings.length + ' place' + (settings.length === 1 ? '' : 's') + ')' : 'Simple colours'], ['Captions', CAP_LABEL[look.captions || 'big']]].map(([k, v]) => ({ k, v })),
+      costNote: 'Cost: ' + (cast.some(x => (x.voice || {}).engine === 'openai') ? 'AI voices about 1 cent per reel' : 'voices free') + (look.background === 'ai' ? ', plus a few cents for each new background picture (pictures already painted are reused).' : '.') + ' Takes about 1 to 3 minutes.',
+      makeIt:() => { if (busy || job.running) return this.say('Wait for the current job to finish.', 'warn'); this.run('reels-draft-make', {}, 'Making the video. You can leave this page.'); },
+      makeLabel: reel ? '🎬 Make it again' : '🎬 Make the video',
+      hasVideo: !!(reel && reel.video_url), videoUrl: reel ? reel.video_url : '', posterUrl: reel ? reel.poster_url : '', videoW: this.props.isPhone ? '100%' : '240px',
+      madeError: reel && reel.status === 'failed' ? 'The video failed: ' + (reel.error || 'unknown problem') : '',
+      openReels:() => this.props.goTab && this.props.goTab('reels'),
+    };
+  }
+}
+</script>
+</body>
+</html>

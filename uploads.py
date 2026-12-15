@@ -37,6 +37,7 @@ MIME.update({"pdf": "application/pdf", "zip": "application/zip", "doc": "applica
              "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
              "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"})
 MIME.update({e: "text/plain" for e in TEXT_EXTS})
+MIME["bin"] = "application/octet-stream"   # any other file (video, audio, installers...): kept, never opened in the browser
 _ID_RE = re.compile(r"[0-9a-f]{32}\.(?:" + "|".join(sorted(MIME)) + ")")
 
 
@@ -57,14 +58,14 @@ def sniff(data: bytes, filename: str = "") -> Optional[str]:
     if data[:4] in (b"PK\x03\x04", b"PK\x05\x06"):
         return hint if hint in ZIP_EXTS else "zip"
     if data.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
-        return hint if hint in OLE_EXTS else None
+        return hint if hint in OLE_EXTS else "bin"
     if b"\x00" not in data[:8192]:
         try:
             data[:8192].decode("utf-8")
         except UnicodeDecodeError:
-            return None
+            return "bin"
         return hint if hint in TEXT_EXTS else "txt"
-    return None
+    return "bin"
 
 
 def save(data: bytes, filename: str = "") -> dict:
@@ -75,7 +76,7 @@ def save(data: bytes, filename: str = "") -> dict:
         raise ValueError(f"That file is over {MAX_BYTES // (1024 * 1024)} MB")
     ext = sniff(data, filename)
     if not ext:
-        raise ValueError("That file type can't be attached - pictures, PDFs, Office files, zips and text files work")
+        raise ValueError("That file can't be attached")
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     name = f"{uuid.uuid4().hex}.{ext}"
     (UPLOAD_DIR / name).write_bytes(data)

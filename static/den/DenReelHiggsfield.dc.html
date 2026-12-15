@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display:flex; flex-direction:column; gap:14px; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+    <div style="padding:32px 20px; text-align:center; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); font-size:13.5px; color:#93A1B0; line-height:1.6;">The Higgsfield module isn't switched on. Switch on “higgsfield_studio” under Settings, Modules.</div>
+  </sc-if>
+
+  <sc-if value="{{ isOn }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+      <div style="flex:1 1 280px; min-width:0;">
+        <div style="font-size:15px; font-weight:750;">Higgsfield videos</div>
+        <div style="font-size:12.5px; color:#93A1B0; margin-top:2px; line-height:1.5;">Describe a scene and Higgsfield makes a real AI video of it (people, places, movement, even sound). Takes a few minutes. Each video uses credits from your Higgsfield account.</div>
+      </div>
+      <button onClick="{{ toggleKey }}" style="height:34px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.14); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ keyBtn }}</button>
+    </div>
+
+    <sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px; border-radius:12px; background:rgba(255,84,112,0.12); font-size:13px; color:#FFB3C0;">{{ msg }}</div></sc-if>
+
+    <!-- key -->
+    <sc-if value="{{ showKey }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.6); border:1px solid rgba(255,123,92,0.3);">
+        <div style="font-size:14px; font-weight:750;">Connect your Higgsfield account</div>
+        <div style="font-size:12.5px; color:#93A1B0; line-height:1.6;">1. Open <b style="color:#E8EEF3;">cloud.higgsfield.ai</b> and sign in. 2. Create an API key. 3. Copy the key and paste it in the first box. The Den keeps them on this computer only.<br>(The Higgsfield link you added to Claude is separate. The Den needs this key to use Higgsfield on its own.)</div>
+        <sc-if value="{{ hasKey }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#6FCF97;">A key is saved ({{ keyHint }}). Paste new ones to replace it.</div></sc-if>
+        <input value="{{ f.kid }}" onChange="{{ set.kid }}" placeholder="Higgsfield API key" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none;">
+        <input type="password" value="{{ f.ksec }}" onChange="{{ set.ksec }}" placeholder="Key secret (only if Higgsfield gave you a separate secret)" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none;">
+        <div style="display:flex; gap:8px;">
+          <button onClick="{{ saveKey }}" style="height:36px; padding:0 18px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; background:#6FCF97; color:#06170D;">Save key</button>
+          <sc-if value="{{ hasKey }}" hint-placeholder-val="{{ false }}"><button onClick="{{ clearKey }}" style="height:36px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,84,112,0.3); background:transparent; color:#FF8AA0; cursor:pointer; font-family:inherit; font-size:12.5px;">Remove key</button></sc-if>
+        </div>
+      </section>
+    </sc-if>
+
+    <!-- make a video -->
+    <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+      <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">What should happen in the video?
+        <textarea value="{{ f.prompt }}" onChange="{{ set.prompt }}" rows="4" placeholder="A friendly accountant in a bright office explains a tax tip to the camera, warm light, slow camera move" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; line-height:1.5; outline:none; resize:vertical;"></textarea></label>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:70px;">Quality</span>
+        <sc-for list="{{ modelOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:70px;">Shape</span>
+        <sc-for list="{{ shapeOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:70px;">Length</span>
+        <sc-for list="{{ secOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:70px;">Sound</span>
+        <sc-for list="{{ soundOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+      <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Start from a picture (optional)
+        <input value="{{ f.image }}" onChange="{{ set.image }}" placeholder="https://… a public link to a picture. Leave empty to make the video from words only." style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;"></label>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <button onClick="{{ make }}" style="height:40px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:{{ makeBg }}; color:#1A0A05;">{{ makeLabel }}</button>
+        <span style="font-size:12px; color:#6B7A8A;">Longer, higher-quality and with-sound videos use more credits.</span>
+      </div>
+    </section>
+
+    <!-- videos -->
+    <sc-if value="{{ noVideos }}" hint-placeholder-val="{{ true }}">
+      <div style="padding:36px 20px; text-align:center; border-radius:20px; border:1px dashed rgba(255,255,255,0.12); font-size:13px; color:#93A1B0; line-height:1.6;">No Higgsfield videos yet. Describe one above and press “Make the video”.</div>
+    </sc-if>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax({{ cardMin }}, 1fr)); gap:14px;">
+      <sc-for list="{{ videos }}" as="v" hint-placeholder-count="2">
+        <div style="display:flex; flex-direction:column; border-radius:18px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); overflow:hidden;">
+          <div style="aspect-ratio:{{ v.ratio }}; background:#0B1016; display:grid; place-items:center;">
+            <sc-if value="{{ v.hasVideo }}" hint-placeholder-val="{{ false }}"><video src="{{ v.url }}" ref="{{ vidRef }}" controls="controls" playsinline preload="metadata" style="width:100%; height:100%; object-fit:cover; display:block;"></video></sc-if>
+            <sc-if value="{{ v.noVideo }}" hint-placeholder-val="{{ true }}"><div style="padding:20px; text-align:center; font-size:13px; line-height:1.5; color:{{ v.fg }};">{{ v.placeText }}</div></sc-if>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; padding:12px 14px 14px;">
+            <div style="font-size:13px; line-height:1.45; color:#E8EEF3; max-height:84px; overflow:auto;">{{ v.prompt }}</div>
+            <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">{{ v.meta }}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <sc-if value="{{ v.hasVideo }}" hint-placeholder-val="{{ false }}"><a href="{{ v.url }}" download="{{ v.file }}" style="height:30px; display:inline-flex; align-items:center; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); font-size:12px; color:#C2CDD8; text-decoration:none;">Download</a></sc-if>
+              <button onClick="{{ v.again }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Use this description again</button>
+              <sc-if value="{{ v.canDelete }}" hint-placeholder-val="{{ true }}"><button onClick="{{ v.del }}" style="height:30px; padding:0 10px; border-radius:9px; border:1px solid rgba(255,84,112,0.3); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#FF8AA0;">Delete</button></sc-if>
+            </div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1000,&quot;height&quot;:800},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;data&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;cmd&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;}}">
+// Reel Studio › Higgsfield: AI videos from a description. Talks to the higgsfield_studio module (higgs-* commands).
+const D = window.Den;
+const pill = (on, label, pick) => ({ label, pick, bg: on ? 'rgba(255,123,92,0.16)' : 'rgba(255,255,255,0.03)', bd: on ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)', fg: on ? '#FF9478' : '#C2CDD8' });
+
+class Component extends DCLogic {
+  state = { d:null, off:false, f:{ prompt:'', image:'', model:'kling-std', shape:'9:16', seconds:5, sound:true, kid:'', ksec:'' }, showKey:null, msg:'', busy:false };
+  vidRef = el => { if (el) { el.controls = true; el.setAttribute('controls', ''); } };
+  componentDidMount() { this.refresh(); this.tick(); }
+  componentWillUnmount() { this._dead = true; clearTimeout(this._t); clearTimeout(this._mt); }
+  tick() { clearTimeout(this._t); const busy = this.state.d && (this.state.d.videos || []).some(v => v.status === 'sending' || v.status === 'making');
+    this._t = setTimeout(() => { if (this._dead) return; if (!document.hidden) this.refresh(); this.tick(); }, busy ? 4000 : 30000); }
+
+  raw(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => { const x = r && r.result !== undefined ? r.result : r; if (x && x.error) throw { detail: x.error }; return x; }); }
+  say(t) { this.setState({ msg:t }); clearTimeout(this._mt); this._mt = setTimeout(() => !this._dead && this.setState({ msg:'' }), 8000); }
+  fail(e) { if (e && e.status === 404) return this.setState({ off:true }); this.say((e && (e.detail || e.message)) || 'That did not work'); }
+  load(d) { if (!this._dead && d) this.setState({ d, off:false }); }
+  refresh() { this.raw('higgs-status').then(d => this.load(d), e => !this._dead && this.fail(e)); }
+  act(name, payload) { return this.raw(name, payload).then(d => { this.load(d); return d; }, e => { this.fail(e); return null; }); }
+  setF(k, v) { this.setState({ f:{ ...this.state.f, [k]: v } }); }
+
+  make = () => {
+    const f = this.state.f, d = this.state.d;
+    if (this.state.busy) return;
+    if (!d || !d.ready) { this.setState({ showKey:true }); return this.say('First connect your Higgsfield account: paste your key below.'); }
+    this.setState({ busy:true });
+    this.act('higgs-make', { prompt:f.prompt, image_url:f.image, model:f.model, shape:f.shape, seconds:f.seconds, sound:f.sound }).then(r => { this.setState({ busy:false }); if (r) this.say(''); });
+  };
+  saveKey = () => { const f = this.state.f;
+    this.act('higgs-settings', { key_id:f.kid, key_secret:f.ksec }).then(r => { if (r) { this.setState({ f:{ ...this.state.f, kid:'', ksec:'' }, showKey:false }); this.say('Key saved. You can make videos now.'); } }); };
+  clearKey = () => { if (confirm('Remove the saved Higgsfield key from The Den?')) this.act('higgs-settings', { clear:true }); };
+
+  renderVals() {
+    const s = this.state, d = s.d, f = s.f, isPhone = !!this.props.isPhone, ready = !!(d && d.ready);
+    const showKey = s.showKey === null ? (!!d && !ready) : s.showKey;
+    const set = {}; ['prompt', 'image', 'kid', 'ksec'].forEach(k => { set[k] = e => this.setF(k, e.target.value); });
+    const list = (d && d.videos) || [], sorted = [...list].reverse();
+    const busyCount = list.filter(v => v.status === 'sending' || v.status === 'making').length;
+    const ratio = r => ({ '9:16':'9/16', '16:9':'16/9', '1:1':'1/1' }[r] || '9/16');
+    const label = id => (((d && d.models) || []).find(m => m.id === id) || {}).label || id;
+    return {
+      isOff:s.off, isOn:!s.off, msg:s.msg, f, set, hasKey:ready, keyHint:(d && d.key_hint) || '', showKey,
+      keyBtn: showKey ? 'Close' : ready ? 'Higgsfield key' : 'Connect Higgsfield', toggleKey:() => this.setState({ showKey: !showKey }),
+      saveKey:this.saveKey, clearKey:this.clearKey, make:this.make, vidRef:this.vidRef,
+      makeLabel: s.busy ? 'Sending…' : busyCount ? 'Make another video (' + busyCount + ' in progress)' : 'Make the video',
+      makeBg: s.busy ? 'rgba(255,123,92,0.55)' : '#FF7B5C',
+      modelOpts: ((d && d.models) || []).map(m => pill(f.model === m.id, m.label, () => this.setF('model', m.id))),
+      shapeOpts: ((d && d.shapes) || []).map(m => pill(f.shape === m.id, m.label, () => this.setF('shape', m.id))),
+      secOpts: [5, 8, 10, 15].map(n => pill(Number(f.seconds) === n, n + ' seconds', () => this.setF('seconds', n))),
+      soundOpts: [[true, 'With sound'], [false, 'No sound']].map(([k, l]) => pill(f.sound === k, l, () => this.setF('sound', k))),
+      noVideos: !!d && list.length === 0, cardMin: isPhone ? '100%' : '260px',
+      videos: sorted.map(v => { const busy = v.status === 'sending' || v.status === 'making', failed = v.status === 'failed';
+        return { prompt: v.prompt || '(made from a picture)', ratio: ratio(v.shape), hasVideo: !!v.video_url, noVideo: !v.video_url, url:v.video_url, file:'higgsfield-' + v.id + '.mp4',
+          placeText: failed ? 'This one failed: ' + (v.error || 'unknown problem') : (v.note || 'Working…') + ' This takes a few minutes. You can leave this page.', fg: failed ? '#FFB3C0' : '#93A1B0',
+          meta: label(v.model) + ' · ' + v.seconds + 's · ' + (v.image_url ? 'from a picture · ' : v.shape + ' · ') + (v.sound === 'off' ? 'no sound · ' : '') + D.ago(v.created, false),
+          canDelete: !busy,
+          again:() => { this.setState({ f:{ ...this.state.f, prompt:v.prompt || '', image:v.image_url || '', model:v.model, shape:v.shape, seconds:v.seconds, sound:v.sound !== 'off' } }); window.scrollTo && window.scrollTo({ top:0, behavior:'smooth' }); },
+          del:() => { if (confirm('Delete this video?')) this.act('higgs-delete', { id:v.id }); } }; }),
+    };
+  }
+}
+</script>
+</body>
+</html>

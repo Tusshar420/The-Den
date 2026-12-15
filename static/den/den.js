@@ -25,6 +25,22 @@
     api('/modules/commands/den-ui-error', { method: 'POST', body: { arg: JSON.stringify({ page, message, stack, hash: location.hash, agent: navigator.userAgent }) } }).catch(() => {});
   };
 
+  // Pages also call fetch() themselves (downloads, exports, reports). Every request to this Den carries the
+  // workspace on screen too, so no answer can mix in another workspace (see den_scope.py on the server).
+  const rawFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const sameDen = !/^[a-z]+:\/\//i.test(url) || url.startsWith(location.origin) || (Den.base() && url.startsWith(Den.base()));
+      if (sameDen && typeof input === 'string') {
+        const h = new Headers((init && init.headers) || {});
+        if (!h.has('X-Den-Area')) h.set('X-Den-Area', curArea());
+        init = { ...(init || {}), headers: h };
+      }
+    } catch (e) {}
+    return rawFetch(input, init);
+  };
+
   const subs = new Set();
   let emitQueued = false;
   const emit = () => {
@@ -46,7 +62,8 @@
     // Signed out (or the server refused us): don't keep asking - 10 refusals a minute lock this device out (429).
     if (store.needKey) { const err = new Error('Sign-in needed'); err.status = 401; throw err; }
     // The session cookie goes with every request by itself; a browser that still keeps the old key sends that too.
-    const h = { ...(Den.key() ? { 'X-API-Key': Den.key() } : {}), ...(headers || {}) };
+    // Every request names the workspace on screen: the server answers with that workspace's data only.
+    const h = { ...(Den.key() ? { 'X-API-Key': Den.key() } : {}), 'X-Den-Area': curArea(), ...(headers || {}) };
     const opts = { method, headers: h };
     if (body !== undefined) {
       if (raw) opts.body = body;
@@ -71,11 +88,13 @@
   }
 
   async function refresh() {
+    const g = areaGen;
     const [projects, tasks, approvals, status, settings, models, summary] = await Promise.all([
       api('/projects'), api('/tasks?limit=300'), api('/approvals'), api('/queue/status'),
       api('/settings').catch(() => store.settings), api('/octopus/models').catch(() => store.models),
       api('/usage/summary').catch(() => store.summary),
     ]);
+    if (g !== areaGen) return;   // asked for before a workspace switch: that workspace's data must not show here
     Object.assign(store, { projects, tasks, approvals, status, settings, models, summary, loaded: true, needKey: false });
     migrateWorkspaces();
     cur();                                     // window.denCur for the pages that read it directly
@@ -166,7 +185,7 @@
   const SCOPED = new Set(['timeline', 'schedules', 'followups', 'wkfu', 'activity', 'rpMessages', 'pad', 'checklist', 'wkruns']);
   function scoped(name, data) {
     /* only the lists above: area() reads 'areas' through need(), so filtering every name looped forever once a workspace was picked */
-    if (!data || !SCOPED.has(name) || area() === 'all') return data;
+    if (!data || !SCOPED.has(name)) return data;
     const c = cache[name];
     if (c.scopedFrom === data && c.scopedArea === area() && c.scopedN === store.projects.length) return c.scopedOut;
     let out = data;
@@ -185,9 +204,10 @@
   function load(name) {
     const c = cache[name];
     if (!c || c.busy || !c.path || store.needKey) return Promise.resolve(c && c.data);   // retried after sign-in
-    c.busy = true;
-    return api(c.path).then(d => { c.data = d; c.err = null; }).catch(e => { c.err = e.message; if (c.data === undefined) c.data = null; })
-      .finally(() => { c.busy = false; c.at = Date.now(); emit(); });
+    c.busy = true; const g = areaGen;
+    return api(c.path).then(d => { if (g === areaGen) { c.data = d; c.err = null; } })
+      .catch(e => { if (g === areaGen) { c.err = e.message; if (c.data === undefined) c.data = null; } })
+      .finally(() => { c.busy = false; c.at = g === areaGen ? Date.now() : 0; emit(); });
   }
   function invalidate(...names) {
     names.flat().forEach(n => {
@@ -251,6 +271,40 @@
     if (!t || /^(Thinking|Working|Getting started)\b/i.test(t)) { verb = 'Thinking'; what = ''; }
     else { const m = LIVE_VERBS.find(([re]) => re.test(t)); if (m) { verb = m[1]; what = t.replace(m[0], ''); } }
     return { you:false, bot:false, step:false, live:true, verb, what:firstLine(what, 140), text:t, dot:dot || C.teal }; };
+  // What happened during a task, in order, for the chat: the small step lines (only the last `n`) plus
+  // everything Claude said while working ("say" events), which show up the moment they are saved. A say that
+  // is just the final answer again is left out, since the answer is shown on its own at the end.
+  const threadFlow = (events, t, n) => {
+    const all = (events || []).filter(e => e.kind !== 'result'); const sum = String((t && t.result_summary) || '');
+    const steps = all.filter(e => e.kind !== 'say'); const keep = new Set(steps.slice(-n));
+    return all.filter(e => e.kind === 'say' ? !(sum && sum.includes(String(e.text).slice(0, 200))) : keep.has(e))
+      .map(e => ({ say: e.kind === 'say', e }));
+  };
+  // Restart the Den and make it feel like one: cover the page, wait until the Den really starts again
+  // (/health gives a new boot id each start), then reload the page so everything is fresh.
+  let restarting = false;
+  const restartDen = (hard) => {
+    if (restarting) return Promise.resolve(); restarting = true;
+    const veil = document.createElement('div');
+    veil.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,14,20,0.94);color:#E8EEF4;font-family:Inter,system-ui,sans-serif;text-align:center;backdrop-filter:blur(12px)';
+    veil.innerHTML = '<style>@keyframes denrs{to{transform:rotate(360deg)}}</style><div style="width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,0.14);border-top-color:#FF7B5C;animation:denrs .9s linear infinite"></div>'
+      + '<div style="font-size:18px;font-weight:650">' + (hard ? 'Force restarting The Den…' : 'Restarting The Den…') + '</div>'
+      + '<div id="denrs-sub" style="font-size:13px;color:#A3B0BE;max-width:340px">' + (hard ? 'Stopping now. Your running task goes back to the queue.' : 'Waiting for running tasks to finish first.') + '</div>';
+    document.body.appendChild(veil);
+    const health = () => fetch('/health', { cache:'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const t0 = Date.now();
+    return health().then(h0 => {
+      const before = h0 && h0.boot; let gone = false, failedAt = 0;
+      const poll = () => health().then(h => {
+        if (!h) gone = true;
+        if (h && (gone || (before && h.boot !== before))) { const sub = veil.querySelector('#denrs-sub'); if (sub) sub.textContent = 'Back. Refreshing…'; return setTimeout(() => location.reload(), 400); }
+        if (failedAt && Date.now() - failedAt > 15000) { veil.remove(); restarting = false; return Den.say('Couldn’t restart', 'The Den did not respond.', C.err); }
+        if (Date.now() - t0 > 600000) { veil.remove(); restarting = false; return; }
+        setTimeout(poll, 1000); });
+      return api('/service/restart', { method:'POST', body:{ hard:!!hard } }).then(() => setTimeout(poll, 800))
+        .catch(() => { failedAt = Date.now(); poll(); });   // a hard restart can cut the reply short, so keep watching
+    });
+  };
   // A running task the worker's stuck watch flagged (worker.flag_stuck): no output for a while, not paused, not waiting on you.
   const isStuck = t => !!(t && t.status === 'running' && t.stuck_reason && !t.paused);
   const stuckFor = t => dur(Date.now() - (parseT(t.stuck_since) || new Date()).getTime());
@@ -268,16 +322,39 @@
   const projectFromSlug = key => { const k = decodeURIComponent(String(key || '')).toLowerCase(); if (!k) return null;
     return store.projects.find(p => projSlug(p) === k) || (/^\d+$/.test(k) ? projectById(+k) : null) || null; };
   // ---------------------------------------------------------------- workspaces (working areas in this Den)
-  // The switcher shows one area at a time (or all). A project's category is its area; General is in every one.
-  // The choice is per device. Approvals are never hidden by it - they always need you.
+  // Pick one workspace and you see only its data, on every screen; "All workspaces" ('all') is the deliberate
+  // overview that shows everything. A project's category is its workspace; a chat or note in General keeps the
+  // workspace it was made in. Every request names the workspace on screen (X-Den-Area) and the server sends back
+  // only its data (den_scope.py; 'all' = not cut); the checks here are a second guard.
+  // The choice is per device.
   const AREA_KEY = 'den.area';
   const DEFAULT_AREAS = [{ id: 'work', name: 'Work', color: '#7FB2FF' }, { id: 'personal', name: 'Personal', color: '#FF7B5C' }];
-  const areas = () => { const a = need('areas', '/den/areas', 60000); return Array.isArray(a) && a.length ? a : DEFAULT_AREAS; };
-  const area = () => { let a = 'all'; try { a = localStorage.getItem(AREA_KEY) || 'all'; } catch (e) {} return a === 'all' || areas().some(x => x.id === a) ? a : 'all'; };
-  const setArea = id => { try { localStorage.setItem(AREA_KEY, id || 'all'); } catch (e) {} emit(); };
+  let areaGen = 0;          // goes up on every switch: answers to older requests are thrown away
+  let knownAreas = null;    // the last list from the server (curArea must not call need(), api() uses it)
+  const areas = () => { const a = need('areas', '/den/areas', 60000); if (Array.isArray(a) && a.length) knownAreas = a; return knownAreas || DEFAULT_AREAS; };
+  const pickArea = (list, want) => (want === 'all' || !want ? 'all' : list.some(x => x.id === want) ? want : 'all');
+  const storedArea = () => { try { return localStorage.getItem(AREA_KEY) || ''; } catch (e) { return ''; } };
+  const curArea = () => pickArea(knownAreas || DEFAULT_AREAS, storedArea());
+  const area = () => pickArea(areas(), storedArea());
+  // Switching: forget everything the other workspace sent before anything is drawn, then load this one's.
+  const setArea = id => {
+    id = id || 'all';
+    const before = curArea();
+    try { localStorage.setItem(AREA_KEY, id); } catch (e) {}
+    if (curArea() === before) { emit(); return; }
+    areaGen++;
+    Object.assign(store, { projects: [], tasks: [], approvals: [], summary: null, status: null });
+    Object.keys(cache).forEach(k => { if (k === 'areas') return; const c = cache[k]; c.data = undefined; c.err = null; c.at = 0; c.busy = false; c.scopedFrom = null; c.scopedOut = null; });
+    emit();
+    refresh().catch(() => {});
+    Object.keys(cache).forEach(k => { if (k !== 'areas' && cache[k].live) load(k); });
+  };
   const areaById = id => areas().find(x => x.id === id) || null;
-  const inArea = p => { const a = area(); return a === 'all' || !p || !!p.is_general || (p.category || 'personal') === a; };
-  const taskInArea = t => area() === 'all' || inArea(projectById(t.project_id));
+  const generalArea = () => { const g = store.projects.find(p => p.is_general); return (g && g.category) || 'personal'; };
+  const inArea = p => area() === 'all' || !p || !!p.is_general || (p.category || 'personal') === area();
+  // A task in General belongs to the workspace it was started in (its own area).
+  const taskInArea = t => { if (!t) return false; if (area() === 'all') return true; const p = projectById(t.project_id); if (!p) return false;
+    return p.is_general ? (t.area || generalArea()) === area() : inArea(p); };
   const allVisibleProjects = () => store.projects.filter(p => p.active !== 0 && p.active !== false && !p.hidden);
   const visibleProjects = () => allVisibleProjects().filter(inArea);
   const generalProject = () => store.projects.find(p => p.is_general) || null;
@@ -648,9 +725,27 @@
     return { track, flush };
   })();
 
+
+  // The Skill menu in every chat box (skill_picker module lists the skills installed on this computer). One pick per
+  // chat box key (e.g. 'cc:12'); skillPrompt() adds "Use the X skill" in front of what is sent. Names are flat (p + 'SkShow'...).
+  const skills = { list: undefined, busy: false, sel: {}, open: null };
+  function skillMenu(p, key, rerender) {
+    if (skills.list === undefined && !skills.busy) {
+      skills.busy = true;
+      api('/modules/commands/skills-list', { method: 'POST', body: { arg: '' } }).then(r => { let v = r && r.result !== undefined ? r.result : r; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } } skills.list = (v && v.skills) || []; rerender && rerender(); })
+        .catch(() => { skills.list = []; rerender && rerender(); });
+    }
+    const list = skills.list || []; const sel = skills.sel[key] || null; const set = n => { if (n) skills.sel[key] = n; else delete skills.sel[key]; skills.open = null; rerender && rerender(); };
+    return { [p + 'SkShow']: list.length > 0, [p + 'SkOpen']: skills.open === key, [p + 'SkToggle']: () => { skills.open = skills.open === key ? null : key; rerender && rerender(); }, [p + 'SkClose']: () => { skills.open = null; rerender && rerender(); },
+      [p + 'SkLabel']: sel ? '\u2726 ' + sel : '\u2726 Skill', [p + 'SkBd']: sel ? 'rgba(255,123,92,0.6)' : 'rgba(255,255,255,0.1)',
+      [p + 'SkOpts']: (() => { const out = [{ hd: 'none', bn: 'block', name: 'No skill', desc: 'Let Claude decide', head: '', bg: !sel ? 'rgba(255,123,92,0.08)' : 'transparent', pick: () => set(null) }]; let g = null;
+        list.forEach(k => { const grp = k.group || 'Other'; out.push({ hd: grp !== g ? 'block' : 'none', head: grp, bn: 'block', name: k.name, desc: k.description || '', bg: sel === k.name ? 'rgba(255,123,92,0.08)' : 'transparent', pick: () => set(k.name) }); g = grp; });
+        return out; })() };
+  }
+  const skillPrompt = (key, text, clear) => { const n = skills.sel[key]; if (clear) delete skills.sel[key]; return (n ? 'Use the "' + n + '" skill for this request.\n\n' : '') + text; };
   const Den = {
     C, PALETTE, tint, store, api, refresh, start, need, load, invalidate, act, emit, track: usage.track,
-    commandOf, imgUrl, lightbox, firstUnread, markSeen, chatScroll, chatToEnd, chatSent, msgEditVals, quoteSplit, lastError: () => errors[errors.length - 1] || null, prefs, setPref, keyFor, shortcut, SHORTCUT_DEFAULTS, workspaces, workspace, addWorkspace, updateWorkspace, useWorkspace, removeWorkspace, base,
+    commandOf, skillMenu, skillPrompt, imgUrl, lightbox, firstUnread, markSeen, chatScroll, chatToEnd, chatSent, msgEditVals, quoteSplit, lastError: () => errors[errors.length - 1] || null, prefs, setPref, keyFor, shortcut, SHORTCUT_DEFAULTS, workspaces, workspace, addWorkspace, updateWorkspace, useWorkspace, removeWorkspace, base,
     auth, key: () => { try { return localStorage.getItem(KEY_STORAGE) || ''; } catch (e) { return ''; } },
     setKey: k => { try { localStorage.setItem(KEY_STORAGE, k.trim()); } catch (e) {} store.needKey = false; start(); },
     on: fn => { subs.add(fn); return () => subs.delete(fn); },
@@ -660,10 +755,48 @@
     go: () => {},                                           // replaced by the shell's router
     openChat: () => {},                                     // replaced by the shell's chat panel
     focusNote: null, openNote, openMeetingNote, meetingNotes, MEETING_KINDS,
-    ago, clock, dayClock, dur, money, cur, currency, CURRENCIES, today, ymd, pad2, parseT, firstLine, plain, liveStep, isStuck, stuckFor, taskLive,
+    ago, clock, dayClock, dur, money, cur, currency, CURRENCIES, today, ymd, pad2, parseT, firstLine, plain, threadFlow, restartDen, liveStep, isStuck, stuckFor, taskLive,
     projectById, projColor, projName, projSlug, projectFromSlug, visibleProjects, allVisibleProjects, areas, area, setArea, areaById, inArea, taskInArea, generalProject, taskTitle, taskById, modelById, modelLabel, laneLabel,
     prioLabel, PRIO_N, pendingApprovals, roots, running, queued, finished, waitingOnYou, chatBusy, stopChat, accounts, acctName, acctWin, pct, usageColor, resetLabel, row,
   };
+  // New chat messages ease in (fade, slide up a little, settle) like in ChatGPT. Chat areas carry data-thread;
+  // we watch for messages added to one. Opening or switching a chat, or a screen redraw, shows its messages
+  // plainly: only a message that is new to a chat already on screen animates.
+  (() => {
+    if (!window.MutationObserver) return;
+    const reduce = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const seen = new WeakMap(), born = new WeakMap();
+    const sig = el => (el.textContent || '').slice(0, 160) + '|' + el.childElementCount;
+    const watch = () => new MutationObserver(recs => {
+      const now = Date.now();
+      for (const r of recs) {
+        const c = r.target; if (!c.hasAttribute || !c.hasAttribute('data-thread')) continue;
+        if (!born.has(c)) born.set(c, now);
+        let set = seen.get(c); if (!set) seen.set(c, set = new Set());
+        const added = [...r.addedNodes].filter(n => n.nodeType === 1);
+        const removed = [...r.removedNodes].filter(n => n.nodeType === 1).length;
+        const calm = !reduce && now - born.get(c) > 900 && removed < 2 && added.length <= 4;
+        added.forEach(n => {
+          const k = sig(n); const fresh = !set.has(k); set.add(k);
+          if (!calm || !fresh || !n.animate) return;
+          // iMessage feel: the bubble grows out of its own bottom corner with a gentle spring overshoot.
+          // Sent ones (right) rise from the composer; received ones (left) and steps from the left.
+          const sent = getComputedStyle(n).alignSelf === 'flex-end';
+          n.style.transformOrigin = sent ? 'bottom right' : 'bottom left';
+          n.animate(sent
+            ? [{ opacity:0, transform:'translateY(22px) scale(0.82)' }, { opacity:1, transform:'translateY(0) scale(1)' }]
+            : [{ opacity:0, transform:'translateY(12px) scale(0.9)' }, { opacity:1, transform:'translateY(0) scale(1)' }],
+            { duration: sent ? 460 : 520, easing:'cubic-bezier(0.34, 1.32, 0.64, 1)', fill:'backwards', delay: sent ? 0 : 60 });
+          // Glide down to it if the reader was already at the bottom, instead of jumping.
+          const near = c.scrollHeight - c.scrollTop - c.clientHeight < 260 + n.offsetHeight;
+          if (near && c.scrollTo) requestAnimationFrame(() => c.scrollTo({ top:c.scrollHeight, behavior:'smooth' }));
+        });
+        if (removed >= 2) { set.clear(); born.set(c, now); }   // another chat opened: start calm again
+      }
+    }).observe(document.documentElement, { childList:true, subtree:true });
+    watch();
+  })();
+
   window.Den = Den;
 
   // Dropdowns open on whichever side of their button has room. Each component's menus are

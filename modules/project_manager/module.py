@@ -173,8 +173,13 @@ def task_view(todo: dict[str, Any]) -> dict[str, Any]:
                 text = text[:-len(tail)]
             break
     return {"id": todo["id"], "task_id": todo.get("task_id"), "role": role, "text": text.strip(),
-            "state": phases.todo_state(todo), "result": (todo.get("task_result_summary") or "")[:4000],
+            "state": phases.todo_state(todo), "mode": todo.get("permission_mode") or "",
+            "model_id": todo.get("model_id") or "", "can_set": todo.get("status") == "pending",
+            "result": (todo.get("task_result_summary") or "")[:4000],
             "error": (todo.get("task_error_message") or "")[:1000]}
+
+
+RUN_MODES = (("acceptEdits", "Edit"), ("plan", "Plan (read only)"), ("auto", "Auto"), ("manual", "Ask me first"))
 
 
 class Module:
@@ -192,6 +197,7 @@ class Module:
             ("pm-approve", self.approve, "Approve the plan: make the phases and start the first"),
             ("pm-next", self.next_phase, "Start the next phase after a review"),
             ("pm-changes", self.changes, "Add a fix-up task to the phase just reviewed and run it"),
+            ("pm-run-settings", self.run_settings, "Set how tasks run: the mode and the AI tool, for one task, a phase or all"),
             ("pm-reset", self.reset, "Start over with the project manager (phases already made stay)"),
         ):
             ctx.register_command(name, self._command(fn), desc)
@@ -280,6 +286,9 @@ class Module:
         review = (state.get("reviews") or {}).get(str(state.get("current"))) if state.get("current") else None
         return {**state, "project": {"id": pid, "name": project["name"], "has_folder": db.has_folder(project)},
                 "roles": [{"id": r["id"], "label": r["label"]} for r in roles()],
+                "models": [{"id": m["id"], "label": m.get("name") or m["id"]} for m in router.models_status()
+                           if m["lane"] in ("agent", "api") and m["available"] and "image" not in m["id"]],
+                "modes": [{"id": k, "label": v} for k, v in RUN_MODES],
                 "phases": views, "current_phase": current, "review": review,
                 "max_questions": int(self.ctx.config.get("max_questions", 8)), **extra}
 
@@ -419,6 +428,34 @@ class Module:
         phases.start(phase_id)
         state["stage"] = "building"
         self.save(pid, state)
+        return self.view(pid, state)
+
+    def run_settings(self, pid: int, data: dict) -> dict[str, Any]:
+        """Change the mode and/or AI tool of tasks that have not started: scope is task, phase or all."""
+        state = self.load(pid)
+        scope, target = data.get("scope"), data.get("id")
+        changes: dict[str, Any] = {}
+        if "mode" in data:
+            if data["mode"] and data["mode"] not in db.PERMISSION_MODES:
+                raise PMError("Unknown mode")
+            changes["permission_mode"] = data["mode"] or None
+        if "model_id" in data:
+            if data["model_id"] and not router.get_model(data["model_id"]):
+                raise PMError("Unknown AI tool")
+            changes["model_id"] = data["model_id"] or None
+        if scope not in ("task", "phase", "all") or not changes:
+            raise PMError("Nothing to change")
+        todos = {t["id"]: t for t in db.list_todos(pid)}
+        ids: list[int] = []
+        for i in state.get("phase_ids") or []:
+            p = db.get_phase(i)
+            if p and (scope == "all" or (scope == "phase" and i == target)):
+                ids += list(phases.view(p)["todo_ids"])
+            elif p and scope == "task":
+                ids += [t for t in phases.view(p)["todo_ids"] if t == target]
+        for t in ids:
+            if t in todos and todos[t]["status"] == "pending":
+                db.update_todo(t, settings=changes)
         return self.view(pid, state)
 
     def reset(self, pid: int, data: dict) -> dict[str, Any]:

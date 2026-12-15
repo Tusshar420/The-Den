@@ -58,6 +58,7 @@ def _conn():
                 conn.execute("ALTER TABLE pad_notes ADD COLUMN content TEXT")
             if "meta" not in cols:
                 conn.execute("ALTER TABLE pad_notes ADD COLUMN meta TEXT NOT NULL DEFAULT '{}'")
+            db.ensure_area_column(conn, "pad_notes")   # its workspace when it has no project (den_scope.py)
             conn.commit()
         _ready = True
     return conn
@@ -111,6 +112,7 @@ def create_note(title: str = "", body: str = "", project_id: Optional[int] = Non
                                                                      json.dumps(list(images or [])),
                                                                      json.dumps(content) if content is not None else None,
                                                                      json.dumps(meta or {}), now, now))
+        db._tag(conn, "pad_notes", cur.lastrowid, task_id=chat_id)
         conn.commit()
         nid = cur.lastrowid
     return get_note(nid)

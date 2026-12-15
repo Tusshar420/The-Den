@@ -1,0 +1,128 @@
+{
+  "name": "expressive-reel-studio",
+  "version": "1.0.0",
+  "reference_style_verified": false,
+  "unit_tests_passed": 45,
+  "files": [
+    {
+      "path": "MODE-SELECTOR.html",
+      "bytes": 8427,
+      "sha256": "5e58713a22d72b1c7c6a729c694016802abda3594275da628097a964aee0bb25"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6418,
+      "sha256": "a697b35d799c2a45b2e707130b39ae42a8b415501b37cbbea18371cabde4ba15"
+    },
+    {
+      "path": "REFERENCE-STATUS.md",
+      "bytes": 1746,
+      "sha256": "e32538bdaf1b528c984040039b70152f7d50d6d3acedfb97dab64b6b03840efd"
+    },
+    {
+      "path": "SKILL.md",
+      "bytes": 7818,
+      "sha256": "afb61985edf244944008c837c673066c9d1605e84f05a51950ae2abe049e101d"
+    },
+    {
+      "path": "SOURCES.md",
+      "bytes": 1751,
+      "sha256": "f4d91b05cd09a880f9b6c7ef795bf02357cddd694df42aad55a7ab60d08c77e8"
+    },
+    {
+      "path": "TEST-REPORT.md",
+      "bytes": 2311,
+      "sha256": "e2fd3888708b21a916878507ed1910e00c45fb1eff1c9b6a3ca293c91a2ecc3e"
+    },
+    {
+      "path": "config/modes.json",
+      "bytes": 3838,
+      "sha256": "a70b95d5e5f03d06a73d67fe53ef4bce99d70986e91dd2e213f2d4a5b6d2ad8a"
+    },
+    {
+      "path": "examples/fictional-normal.json",
+      "bytes": 8187,
+      "sha256": "a6ad63428d26beefe014cdf57a1a58cf1421c924ffaf363bd7456fc229e79c2a"
+    },
+    {
+      "path": "modes/best.md",
+      "bytes": 2078,
+      "sha256": "a9dc2ae56bad6e3575516930d404d79f9fa21ce172cd9815478dcf6573bf3b53"
+    },
+    {
+      "path": "modes/low.md",
+      "bytes": 3435,
+      "sha256": "b7ba5c5cbf196dbe22869c24c80bc607a3ab0ffbe8e4396d5800f2261f435c97"
+    },
+    {
+      "path": "modes/normal.md",
+      "bytes": 1678,
+      "sha256": "3c3f3c67158daae0a6c2d06d9291e6f925daa31b302c045c0ec3136c11f0b7c6"
+    },
+    {
+      "path": "references/audio-motion.md",
+      "bytes": 3857,
+      "sha256": "b8a2076a9e5ec8a56102857a42fd8e1d52f72afd326d417bba75834268a1b3b9"
+    },
+    {
+      "path": "references/performance-voice.md",
+      "bytes": 4302,
+      "sha256": "5c4aaffd29914c0186e82480ca445a60aaf3f5eeb0ed0bd7eb08b8b7b2c3fd46"
+    },
+    {
+      "path": "references/render-qa.md",
+      "bytes": 4414,
+      "sha256": "79661fde983bac380b2cae55a0e73a1182ced07bcef48ecc0d209fca33b69101"
+    },
+    {
+      "path": "references/source-inspection.md",
+      "bytes": 2180,
+      "sha256": "3786336f7bccce2e181791fab7b34910b38980f106c4bb397226583a63474dcf"
+    },
+    {
+      "path": "references/visual-direction.md",
+      "bytes": 3765,
+      "sha256": "8e8f9e17549824fbdaf1784d5135e4e34077c0aa01f0d4c898f1b682acf691b4"
+    },
+    {
+      "path": "scripts/check_export.py",
+      "bytes": 5521,
+      "sha256": "ffd84c0209e702ac1de995f491ba0e3da32befc1e577e43c00cbf6981627b8eb"
+    },
+    {
+      "path": "scripts/contrast.py",
+      "bytes": 1298,
+      "sha256": "70db02d31a5a0ec5029f59c31d5f4278830f1145190140423710da88a91709af"
+    },
+    {
+      "path": "scripts/project.py",
+      "bytes": 9291,
+      "sha256": "c2ac4a943da8f5ba8961109c1da1be9a8dd3a0ce27c553a00cdb4c00f48de8c9"
+    },
+    {
+      "path": "scripts/validate_project.py",
+      "bytes": 10020,
+      "sha256": "6acaa8283c6b0c2b511ee548832a4fe2a2c265a29b98abd9a78ba078cef7f681"
+    },
+    {
+      "path": "templates/brief.md",
+      "bytes": 1028,
+      "sha256": "e56863f16b215f148de1e8dc3bbd4336a0b57ba0b284c931950cfd967e30c8d7"
+    },
+    {
+      "path": "templates/delivery.md",
+      "bytes": 909,
+      "sha256": "1c423dcb8267c7f30ddf97a496fb65288a3ca05121af6b609728e6379da2a123"
+    },
+    {
+      "path": "templates/shot-prompt.md",
+      "bytes": 2359,
+      "sha256": "411e0a3e65bffef34de20a3251d3a04286be7b72af189a7d6e2282528480bf67"
+    },
+    {
+      "path": "tests/test_tools.py",
+      "bytes": 7394,
+      "sha256": "2f4ef7a169019e9a72aa4203abb789350ff7ff097142044eceb3012e18c440f7"
+    }
+  ]
+}

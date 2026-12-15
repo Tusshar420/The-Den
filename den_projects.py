@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 import db
+import den_scope
 import den_platform
 import providers
 import router
@@ -146,19 +147,20 @@ def _head_branch(path: Optional[str]) -> Optional[str]:
 
 def project_states() -> list[dict[str, Any]]:
     """Every project with what the cards on the Projects page show."""
-    projects = db.list_projects()
+    projects = den_scope.projects(db.list_projects())     # the workspace on screen (den_scope.py)
+    sc, sa = den_scope.task_sql("tasks")                  # General's counts: this workspace's chats only
     with db._lock:
         conn = db.get_conn()
         rows = conn.execute(
             "SELECT project_id, status, COUNT(*) AS n, MAX(COALESCE(finished_at, started_at, created_at)) AS last "
-            "FROM tasks WHERE status NOT IN ('deleted') GROUP BY project_id, status").fetchall()
+            "FROM tasks WHERE status NOT IN ('deleted') AND " + sc + " GROUP BY project_id, status", sa).fetchall()
         running = {r["project_id"]: dict(r) for r in conn.execute(
-            "SELECT id, project_id, env_id, title, prompt, started_at, current_step, lane, model_id, claude_account FROM tasks WHERE status = 'running'").fetchall()}
+            "SELECT id, project_id, env_id, title, prompt, started_at, current_step, lane, model_id, claude_account FROM tasks WHERE status = 'running' AND " + sc, sa).fetchall()}
         env_rows = conn.execute("SELECT * FROM project_envs ORDER BY id").fetchall()
         env_counts = {(r["project_id"], r["env_id"]): r["n"] for r in conn.execute(
-            "SELECT project_id, env_id, COUNT(*) AS n FROM tasks WHERE status IN ('queued', 'rate_limited') GROUP BY project_id, env_id").fetchall()}
+            "SELECT project_id, env_id, COUNT(*) AS n FROM tasks WHERE status IN ('queued', 'rate_limited') AND " + sc + " GROUP BY project_id, env_id", sa).fetchall()}
         approvals = {r["project_id"] for r in conn.execute(
-            "SELECT t.project_id FROM approvals a JOIN tasks t ON t.id = a.task_id WHERE a.status = 'pending'").fetchall()}
+            "SELECT tasks.project_id FROM approvals a JOIN tasks ON tasks.id = a.task_id WHERE a.status = 'pending' AND " + sc, sa).fetchall()}
         ideas = {r["project_id"]: r["n"] for r in conn.execute(
             "SELECT project_id, COUNT(*) AS n FROM project_ideas WHERE status = 'parked' GROUP BY project_id").fetchall()}
     counts: dict[int, dict[str, int]] = {}
@@ -459,6 +461,26 @@ def list_dirs(path: str = "~") -> dict[str, Any]:
             "git": (base / ".git").exists(), "dirs": dirs[:400]}
 
 
+def make_dir(path: str, name: str) -> dict[str, Any]:
+    """Create a new folder called `name` inside `path` (under your home folder)."""
+    name = (name or "").strip()
+    if not name or name in (".", "..") or "/" in name or "\\" in name:
+        raise HTTPException(status_code=400, detail="Give the folder a simple name (no slashes)")
+    base = Path(os.path.expanduser(path or "~")).resolve()
+    if base != HOME and HOME not in base.parents:
+        raise HTTPException(status_code=400, detail="Pick a folder inside your home folder")
+    if not base.is_dir():
+        raise HTTPException(status_code=404, detail="No such folder")
+    new = base / name
+    if new.exists():
+        raise HTTPException(status_code=409, detail="A folder with that name already exists")
+    try:
+        new.mkdir()
+    except OSError as e:
+        raise HTTPException(status_code=500, detail=f"Couldn't create the folder: {e}")
+    return {"path": short_path(str(new)), "name": name}
+
+
 # ------------------------------------------------------------------ small actions
 
 def run_todo(todo_id: int) -> dict[str, Any]:
@@ -530,5 +552,13 @@ def build_router(require_api_key: Callable) -> APIRouter:
     @r.get("/den/fs/dirs")
     def dirs(path: str = "~"):
         return list_dirs(path)
+
+    class MkdirIn(BaseModel):
+        path: str
+        name: str
+
+    @r.post("/den/fs/mkdir")
+    def mkdir(body: MkdirIn):
+        return make_dir(body.path, body.name)
 
     return r

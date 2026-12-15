@@ -30,7 +30,7 @@ $Interactive = [Environment]::UserInteractive -and -not $env:DEN_INSTALL_YES
 # Keep this list the same as KEEP_NAMES / KEEP_DIRS in launcher.py.
 $KeepFiles = @('queue.db*', 'accounts.json', 'login.json', 'api_keys.json', 'restart_held.json',
                'restart_requested.json', 'den.env', 'den-keys.json', 'mcp-config.local.json', '.den-stop', '.den-service.lock')
-$KeepDirs = @('.venv', '.approval-venv', '.den-update', '.git', 'workspace', 'vault', 'backups', 'releases')
+$KeepDirs = @('.venv', '.approval-venv', '.den-update', '.git', 'workspace', 'plan_logins', 'vault', 'backups', 'releases')
 
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 Add-Content -Path $LogFile -Value ("`n=== Install started " + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + " ===")

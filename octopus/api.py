@@ -32,6 +32,7 @@ from pydantic import BaseModel
 import accounts
 import api_keys
 import db
+import den_scope
 import providers
 import router
 import uploads
@@ -265,7 +266,7 @@ def build_router(require_api_key: Callable) -> APIRouter:
     def overview():
         q = db.queue_status()
         running = [_running_view(t) for t in q.get("running_all") or []]
-        waiting = db.list_tasks(statuses=["queued"])
+        waiting = den_scope.rows(db.list_tasks(statuses=["queued"]))   # the workspace on screen (den_scope.py)
         approvals = db.list_pending_approvals()
         plans = [row for row in db.list_routing(20) if row["status"] in ("proposed", "needs_input")]
         pv = providers_view()

@@ -1,0 +1,30 @@
+{
+  "name": "reel_skills",
+  "version": "1.0.0",
+  "description": "Reel Studio's Skills tab: lists the video-making Claude skills on this computer with their example reels, makes a reel from any of them, and makes reels automatically on a schedule. The editorial-avatar-reels skill has a free built-in maker; other skills are handed to Claude Code.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "model": {
+      "type": "string",
+      "default": "claude-code-sonnet"
+    },
+    "soundbox_url": {
+      "type": "string",
+      "default": "http://127.0.0.1:17494"
+    },
+    "agent_project": {
+      "type": "string",
+      "default": "General"
+    },
+    "max_kept": {
+      "type": "integer",
+      "default": 80
+    }
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

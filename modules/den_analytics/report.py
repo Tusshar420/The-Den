@@ -116,13 +116,23 @@ def _modules() -> list[dict[str, Any]]:
     return out
 
 
+def _scope() -> tuple[tuple[str, list], tuple[str, list], tuple[str, list]]:
+    """WHERE fragments for tasks, usage_log and assistant_activity: the workspace on screen only (den_scope.py)."""
+    try:
+        import den_scope
+    except ImportError:          # a Den from before strict workspaces
+        return ("1=1", []), ("1=1", []), ("1=1", [])
+    return den_scope.task_sql("tasks"), den_scope.row_sql("usage_log"), den_scope.own_area_sql("assistant_activity")
+
+
 def build(days: int = 30) -> dict[str, Any]:
     days = max(1, min(int(30 if days is None else days), 365))
     since = _since(days)
+    (ts, ta), (us, ua), (aas, aaa) = _scope()
     conn = _ro_conn()
     try:
         done = _rows(conn, "SELECT COALESCE(status,'?') s, COUNT(*) n, SUM(cost_usd) cost, "
-                           "SUM(input_tokens) it, SUM(output_tokens) ot FROM tasks WHERE created_at>=? GROUP BY s", (since,))
+                           "SUM(input_tokens) it, SUM(output_tokens) ot FROM tasks WHERE created_at>=? AND " + ts + " GROUP BY s", (since, *ta))
         by_status = {r["s"]: r for r in done}
         total_tasks = sum(_int(r["n"]) for r in done)
         finished = _int(by_status.get("done", {}).get("n"))
@@ -131,12 +141,12 @@ def build(days: int = 30) -> dict[str, Any]:
         tokens = sum(_int(r["it"]) + _int(r["ot"]) for r in done)
 
         emails = _rows(conn, "SELECT COALESCE(action,'?') a, COUNT(*) n, SUM(error IS NOT NULL AND error<>'') fail "
-                             "FROM assistant_activity WHERE tool='email' AND created_at>=? GROUP BY a", (since,))
+                             "FROM assistant_activity WHERE tool='email' AND created_at>=? AND " + aas + " GROUP BY a", (since, *aaa))
         emails_sent = sum(_int(r["n"]) for r in emails if r["a"] in ("send", "reply", "send_email"))
 
         labels = _account_labels()
         by_account = _rows(conn, "SELECT COALESCE(claude_account,'(default)') k, COUNT(*) n, SUM(cost_usd) cost, "
-                                 "SUM(status='done') done FROM tasks WHERE created_at>=? GROUP BY k ORDER BY n DESC", (since,))
+                                 "SUM(status='done') done FROM tasks WHERE created_at>=? AND " + ts + " GROUP BY k ORDER BY n DESC", (since, *ta))
         for r in by_account:
             meta = labels.get(r["k"], {})
             r["label"] = meta.get("label") or meta.get("alias") or meta.get("email") or r["k"]
@@ -144,7 +154,7 @@ def build(days: int = 30) -> dict[str, Any]:
 
         providers_conn = _rows(conn, "SELECT provider, account, status FROM connections ORDER BY provider")
         model_use = _rows(conn, "SELECT COALESCE(model_id,'unknown') k, COUNT(*) n, SUM(cost_usd) cost "
-                                "FROM usage_log WHERE created_at>=? GROUP BY k ORDER BY n DESC", (since,))
+                                "FROM usage_log WHERE created_at>=? AND " + us + " GROUP BY k ORDER BY n DESC", (since, *ua))
 
         summary = db.usage_summary(days)
         by_model = [{"model": r["key"], "tasks": _int(r["tasks"]), "done": _int(r["done"]),
@@ -154,19 +164,19 @@ def build(days: int = 30) -> dict[str, Any]:
                     for r in summary["by_model"]]
 
         tools = _rows(conn, "SELECT COALESCE(tool,'?') tool, COALESCE(action,'?') action, COUNT(*) n "
-                            "FROM assistant_activity WHERE created_at>=? GROUP BY tool, action ORDER BY n DESC LIMIT 25", (since,))
+                            "FROM assistant_activity WHERE created_at>=? AND " + aas + " GROUP BY tool, action ORDER BY n DESC LIMIT 25", (since, *aaa))
         tool_totals: "OrderedDict[str, int]" = OrderedDict()
         for r in tools:
             tool_totals[r["tool"]] = tool_totals.get(r["tool"], 0) + _int(r["n"])
 
         features = _rows(conn, "SELECT COALESCE(agent_id,'(router)') k, COUNT(*) n FROM tasks "
-                               "WHERE created_at>=? GROUP BY k ORDER BY n DESC", (since,))
-        lanes = _rows(conn, "SELECT COALESCE(lane,'?') k, COUNT(*) n FROM tasks WHERE created_at>=? GROUP BY k ORDER BY n DESC", (since,))
+                               "WHERE created_at>=? AND " + ts + " GROUP BY k ORDER BY n DESC", (since, *ta))
+        lanes = _rows(conn, "SELECT COALESCE(lane,'?') k, COUNT(*) n FROM tasks WHERE created_at>=? AND " + ts + " GROUP BY k ORDER BY n DESC", (since, *ta))
 
         trend = _day_series(conn, "SELECT substr(created_at,1,10) day, COUNT(*) count, SUM(cost_usd) cost "
-                                  "FROM tasks WHERE created_at>=? GROUP BY day", (since,), days)
+                                  "FROM tasks WHERE created_at>=? AND " + ts + " GROUP BY day", (since, *ta), days)
         email_trend = _day_series(conn, "SELECT substr(created_at,1,10) day, COUNT(*) count, 0 cost "
-                                        "FROM assistant_activity WHERE tool='email' AND created_at>=? GROUP BY day", (since,), days)
+                                        "FROM assistant_activity WHERE tool='email' AND created_at>=? AND " + aas + " GROUP BY day", (since, *aaa), days)
 
         return {
             "days": days, "generated_at": datetime.now(timezone.utc).isoformat(),

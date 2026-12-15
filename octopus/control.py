@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 import db
+import den_scope
 
 # "Octopus, ..." / "hey octopus" / "please" / "can you" are just politeness.
 _LEAD = re.compile(r"^(?:(?:hey|hi|ok|okay|yo)[ ,]+)?(?:octopus[ ,:]+)?(?:(?:please|can you|could you|will you)[ ,]+)?")
@@ -201,7 +202,7 @@ def _task_line(t: dict[str, Any]) -> str:
 def status() -> dict[str, Any]:
     q = db.queue_status()
     running = q.get("running_all") or []
-    queued = [t for t in db.list_tasks(statuses=["queued"])]
+    queued = den_scope.rows(db.list_tasks(statuses=["queued"]))   # the workspace on screen (den_scope.py)
     approvals = db.list_pending_approvals()
     parts: list[str] = []
     if running:
@@ -237,7 +238,7 @@ def stop() -> dict[str, Any]:
     if stopped:
         text = "Stopped " + " and ".join(_task_line(t) for t in stopped) + "."
         return _reply(text, acted="task", task_ids=[t["id"] for t in stopped])
-    queued = db.list_tasks(statuses=["queued"])
+    queued = den_scope.rows(db.list_tasks(statuses=["queued"]))
     if stuck and not queued:
         return _reply(f"{_task_line(stuck[0])} is running in a lane that can't be interrupted; it will finish in a moment.", ok=False)
     if queued:
@@ -250,7 +251,7 @@ def stop() -> dict[str, Any]:
 def continue_previous() -> dict[str, Any]:
     """Pick the last stopped / failed / paused agent task back up as a reply in its own
     chat, so it resumes the same Claude session."""
-    recent = [t for t in db.list_tasks(statuses=["cancelled", "error", "needs_review", "queued", "rate_limited"])
+    recent = [t for t in den_scope.rows(db.list_tasks(statuses=["cancelled", "error", "needs_review", "queued", "rate_limited"]))
               if t.get("lane") == "agent"]
     if not recent:
         return _reply("I don't see a stopped or paused task to continue.", ok=False)
@@ -269,7 +270,8 @@ def continue_previous() -> dict[str, Any]:
 
 
 def projects() -> dict[str, Any]:
-    real = [p for p in db.list_projects(active_only=True) if not db.is_general_project(p)]
+    from octopus import plan
+    real = plan.real_projects()   # the workspace on screen's (den_scope.py)
     if not real:
         return _reply("No projects are registered yet.")
     lines = []

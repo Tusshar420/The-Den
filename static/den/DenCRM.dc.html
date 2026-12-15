@@ -173,7 +173,7 @@ class Component extends DCLogic {
       isPipe: tab === 'crm', isClients: tab === 'clients', q:s.q, onQ:e => this.setState({ q:e.target.value }), qHint: tab === 'crm' ? 'Search deals or clients…' : 'Search clients…',
       addLabel: tab === 'crm' ? 'New deal' : 'New client',
       addNew:() => { if (tab !== 'crm') return this.newClient();
-        D.act(() => D.api('/projects', { method:'POST', body:{ name:'New deal', category:'work', stage:'lead' } }), { ok:['New deal', 'Name it and add its value', C.coral], reload:['projStates'] }).then(p => p && this.setState({ deal:p.id })); },
+        D.act(() => D.api('/projects', { method:'POST', body:{ name:'New deal', category:D.area() === 'all' ? 'work' : D.area(), stage:'lead' } }), { ok:['New deal', 'Name it and add its value', C.coral], reload:['projStates'] }).then(p => p && this.setState({ deal:p.id })); },
       kpis:[{ label:'OPEN PIPELINE', value:money(open.reduce((a, d) => a + d.valueN, 0)), color:'#E8EEF3' }, { label:'WEIGHTED', value:money(Math.round(open.reduce((a, d) => a + d.valueN * (WEIGHT[d.st] || 0), 0))), color:C.teal },
         { label:'WON · ' + new Date().toLocaleDateString('en', { month:'short' }).toUpperCase(), value:money(wonMonth.reduce((a, d) => a + d.valueN, 0)), color:C.green }, { label:'AT RISK', value:String(open.filter(d => d.risk).length), color:C.err }],
       stages, clients, noClients: !!clientsRaw && !clients.length,

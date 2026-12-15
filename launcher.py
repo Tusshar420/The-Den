@@ -41,7 +41,7 @@ HEALTH_SECONDS = 120
 KEEP_NAMES = {"queue.db", "accounts.json", "login.json", "api_keys.json", "restart_held.json",
               "restart_requested.json", "den.env", "den-keys.json", "mcp-config.local.json"}
 KEEP_DIRS = {".venv", ".approval-venv", ".den-update", ".git", "workspace", "vault", "backups", "releases",
-             "static/project-images"}
+             "static/project-images", "plan_logins"}
 
 
 def log(msg: str) -> None:

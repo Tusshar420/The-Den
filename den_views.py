@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 
 import accounts
 import db
+import den_scope
 import router
 from assistant import timeutil
 
@@ -72,13 +73,16 @@ def activity(days: int = 14, now: Optional[datetime] = None, project_id: Optiona
     days = max(1, min(days, 90))
     since = (now - timedelta(days=days)).astimezone(timezone.utc).isoformat()
     aliases = {a["id"]: (a.get("alias") or a.get("label") or "") for a in accounts.public_list()}
+    # The workspace on screen only (den_scope.py): its runs, approvals, routing and the totals below.
+    tq, tqa = den_scope.task_sql("t")
+    sr, sra = den_scope.row_sql("r")
     with db._lock:
         conn = db.get_conn()
         tasks = [db._row_to_dict(r) for r in conn.execute(
             "SELECT t.*, p.name AS project_name, COALESCE(r.title, t.title) AS chat_title FROM tasks t "
             "JOIN projects p ON p.id = t.project_id LEFT JOIN tasks r ON r.id = t.thread_id "
-            "WHERE t.status IN ('running', 'done', 'error', 'needs_review') AND COALESCE(t.finished_at, t.started_at, t.created_at) >= ? "
-            "ORDER BY COALESCE(t.finished_at, t.started_at, t.created_at) DESC LIMIT ?", (since, MAX_EVENTS)).fetchall()]
+            "WHERE t.status IN ('running', 'done', 'error', 'needs_review') AND COALESCE(t.finished_at, t.started_at, t.created_at) >= ? AND " + tq + " "
+            "ORDER BY COALESCE(t.finished_at, t.started_at, t.created_at) DESC LIMIT ?", (since, *tqa, MAX_EVENTS)).fetchall()]
         ids = [t["id"] for t in tasks]
         events: dict[int, list[dict[str, Any]]] = {}
         for i in range(0, len(ids), 500):
@@ -88,12 +92,12 @@ def activity(days: int = 14, now: Optional[datetime] = None, project_id: Optiona
                 events.setdefault(r["task_id"], []).append(dict(r))
         approvals = [db._row_to_dict(r) for r in conn.execute(
             "SELECT a.*, t.project_id, t.title AS task_title, t.prompt AS task_prompt, p.name AS project_name FROM approvals a "
-            "JOIN tasks t ON t.id = a.task_id JOIN projects p ON p.id = t.project_id WHERE a.created_at >= ? ORDER BY a.created_at DESC LIMIT 200",
-            (since,)).fetchall()]
+            "JOIN tasks t ON t.id = a.task_id JOIN projects p ON p.id = t.project_id WHERE a.created_at >= ? AND " + tq
+            + " ORDER BY a.created_at DESC LIMIT 200", (since, *tqa)).fetchall()]
         routing = [db._row_to_dict(r) for r in conn.execute(
             "SELECT r.id, r.created_at, r.source, r.request, r.status, r.category, r.model_id, r.project_id, r.task_id, r.decided_by, "
             "p.name AS project_name FROM routing r LEFT JOIN projects p ON p.id = r.project_id "
-            "WHERE r.created_at >= ? ORDER BY r.created_at DESC LIMIT 200", (since,)).fetchall()]
+            "WHERE r.created_at >= ? AND " + sr + " ORDER BY r.created_at DESC LIMIT 200", (since, *sra)).fetchall()]
 
     out: list[dict[str, Any]] = []
     for t in tasks:
@@ -156,9 +160,9 @@ def activity(days: int = 14, now: Optional[datetime] = None, project_id: Optiona
     chart_since = (now - timedelta(days=14)).astimezone(timezone.utc).isoformat()
     with db._lock:
         rows = [dict(r) for r in db.get_conn().execute(
-            "SELECT status, error_message, finished_at, started_at, created_at, duration_ms, cost_usd, lane FROM tasks "
-            "WHERE COALESCE(finished_at, created_at) >= ? AND status IN ('done', 'error', 'needs_review', 'running', 'queued', 'cancelled')",
-            (chart_since,)).fetchall()]
+            "SELECT status, error_message, finished_at, started_at, created_at, duration_ms, cost_usd, lane FROM tasks t "
+            "WHERE COALESCE(finished_at, created_at) >= ? AND status IN ('done', 'error', 'needs_review', 'running', 'queued', 'cancelled') AND " + tq,
+            (chart_since, *tqa)).fetchall()]
     bars = []
     for i in range(13, -1, -1):
         day = today - timedelta(days=i)
@@ -353,7 +357,7 @@ def system_health() -> dict[str, Any]:
     free = du.free / du.total
     items.append({"id": "disk", "label": "Disk", "ok": free > 0.05, "detail": f"{du.free / 1e9:.0f} GB free of {du.total / 1e9:.0f} GB"})
     runner_down = not all(i["ok"] for i in items if i["id"].startswith("lane:"))
-    held = [t["id"] for t in db.list_tasks(statuses=["queued", "rate_limited"])]
+    held = [t["id"] for t in den_scope.rows(db.list_tasks(statuses=["queued", "rate_limited"]))]
     return {"state": "down" if runner_down else "degraded" if not all(i["ok"] for i in items) else "ok",
             "since": None, "waiting": len(held), "items": items, "log": _tail(LOG_FILE)}
 

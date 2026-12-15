@@ -20,6 +20,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
 import db
+import den_scope
 from assistant import capabilities, connections, intent, oauth, planner, providers, scope, timeutil, tools
 from assistant.tools import ai as ai_tool
 
@@ -176,21 +177,21 @@ def build_router(auth: Callable) -> APIRouter:
 
     @router.get("/activity", dependencies=dep)
     def activity(limit: int = 100, tool: Optional[str] = None):
-        return db.list_activity(limit, tool)
+        return den_scope.rows(db.list_activity(limit, tool))
 
     # ------------------------------------------------------- dashboard views
 
     @router.get("/email/overview", dependencies=dep)
     def email_overview():
         drafts = [{"id": r["id"], "created_at": r["created_at"], "target": r["target"], "ref": r["ref"]}
-                  for r in db.list_activity(50, "email", "create_draft") if r["result"] == "ok"][:10]
+                  for r in den_scope.rows(db.list_activity(50, "email", "create_draft")) if r["result"] == "ok"][:10]
         return {"connection": _provider_view("email"), "pending": _approvals("assistant:email."), "drafts": drafts,
-                "activity": db.list_activity(15, "email")}
+                "activity": den_scope.rows(db.list_activity(15, "email"))}
 
     @router.get("/calendar/overview", dependencies=dep)
     def calendar_overview():
         out: dict[str, Any] = {"connection": _provider_view("calendar"), "pending": _approvals("assistant:calendar."),
-                               "today": [], "upcoming": [], "error": None, "activity": db.list_activity(15, "calendar")}
+                               "today": [], "upcoming": [], "error": None, "activity": den_scope.rows(db.list_activity(15, "calendar"))}
         if not out["connection"]:
             return out
         if _calendar_cache["data"] and time.time() - _calendar_cache["at"] < CALENDAR_CACHE_SECONDS:
@@ -217,7 +218,7 @@ def build_router(auth: Callable) -> APIRouter:
 
     @router.get("/reminders", dependencies=dep)
     def reminders():
-        return db.list_reminders(["pending", "fired"], 60)
+        return den_scope.rows(db.list_reminders(["pending", "fired"], 60))
 
     class ReminderIn(BaseModel):
         text: str

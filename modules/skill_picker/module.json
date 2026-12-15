@@ -1,0 +1,13 @@
+{
+  "name": "skill_picker",
+  "version": "1.0.0",
+  "description": "Lists the Claude skills installed on this computer so the chat box can offer a Skill menu. Reads only each skill's name and short description.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {},
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

@@ -36,10 +36,15 @@ class Storing(UploadCase):
         self.assertEqual(uploads.path_of(got["id"]).read_bytes(), PNG)
         self.assertTrue(uploads.save(JPEG)["id"].endswith(".jpg"))
 
-    def test_rejects_files_it_cannot_tell(self):
-        for bad in (b"", b"\x00\x01\x02 not a known kind of file", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1 old office file with no name"):
-            with self.assertRaises(ValueError):
-                uploads.save(bad)
+    def test_rejects_empty_files(self):
+        with self.assertRaises(ValueError):
+            uploads.save(b"")
+
+    def test_any_other_file_is_kept_as_a_download_only_blob(self):
+        for other in (b"\x00\x01\x02 video or audio or anything", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1 old office file with no name"):
+            got = uploads.save(other)
+            self.assertTrue(got["id"].endswith(".bin"))
+            self.assertEqual(got["mime"], "application/octet-stream")
 
     def test_text_is_kept_as_text_and_never_shown_as_a_page(self):
         # Markup or a script is stored as plain text and only ever downloaded (see api.get_upload).
@@ -80,7 +85,7 @@ class Storing(UploadCase):
         got = asyncio.run(api.upload_image(self.request(PNG)))
         self.assertEqual(uploads.path_of(got["id"]).read_bytes(), PNG)
         with self.assertRaises(HTTPException) as cm:
-            asyncio.run(api.upload_image(self.request(b"\x00\x01 not a known kind of file")))
+            asyncio.run(api.upload_image(self.request(b"")))
         self.assertEqual(cm.exception.status_code, 400)
         with self.assertRaises(HTTPException) as cm:                 # refused before the body is read
             asyncio.run(api.upload_image(self.request(PNG, declared_length=uploads.MAX_BYTES + 1)))

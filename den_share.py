@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 import db
+import den_scope
 
 ROLES = ("view",)            # "chat" comes later, with guest logins
 _ready = False
@@ -74,7 +75,9 @@ def all_shared() -> dict[str, int]:
     _init()
     with db._lock:
         rows = db.get_conn().execute("SELECT root_id, members, token FROM chat_shares").fetchall()
-    return {str(r["root_id"]): len(json.loads(r["members"])) + (1 if r["token"] else 0) for r in rows if r["token"] or r["members"] != "[]"}
+    ids = den_scope.task_ids()   # the workspace on screen's chats only
+    return {str(r["root_id"]): len(json.loads(r["members"])) + (1 if r["token"] else 0) for r in rows
+            if (r["token"] or r["members"] != "[]") and (ids is None or r["root_id"] in ids)}
 
 
 class MemberIn(BaseModel):

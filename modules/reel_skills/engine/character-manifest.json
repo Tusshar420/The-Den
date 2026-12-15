@@ -1,0 +1,32 @@
+{
+  "id": "ira-host-v1",
+  "name": "Ira",
+  "status": "locked for this series",
+  "origin": "Original illustrated presenter drawn as layered SVG for this demo. Not based on any real person or creator.",
+  "silhouette": "Adult woman, chest-up bust, rounded chin-length bob with a side part, square shoulders.",
+  "face": {
+    "complexion": "#B97A57",
+    "shadow_tone": "#9E6446",
+    "eyes": "Oval white eyes with dark brown pupils (#2B1D16) and one white catch-light; eyelids close for blinks.",
+    "brows": "Short, thick, slightly arched, hair colour.",
+    "nose": "Single soft curve, shadow tone.",
+    "mouth": "Closed smile at rest; opens with the voice loudness (approximate, not phoneme lip sync)."
+  },
+  "hair": { "colour": "#2B1D16", "style": "Chin-length bob, side part on her right, no loose strands." },
+  "outfit": {
+    "blazer": "#34343A charcoal, notch lapels",
+    "top": "#F2ECDF cream round-neck tee",
+    "accessory": "One small lime (#C6F432) round pin on the left lapel. No other jewellery."
+  },
+  "line": { "outline": "#1A1A18", "weight_px": 5, "shading": "flat fill + one shadow tone, no gradients" },
+  "proportions": { "head_to_bust_ratio": "1 : 2.4", "svg_viewbox": "0 0 400 600" },
+  "hands": "Four fingers plus one thumb on every hand, always. Two hand shapes only: 'open' and 'point' (index out, other fingers folded). Cream cuffs at the wrist.",
+  "poses": ["rest", "point", "count", "open"],
+  "expressions": ["smile", "curious", "warm"],
+  "gaze": ["camera", "panel"],
+  "rules": [
+    "Same layered rig in every scene; never redrawn per scene.",
+    "Gestures change only on a spoken line, and point at the real target card.",
+    "No continuous bobbing, no random waving, no extra fingers, sleeves never change colour."
+  ]
+}

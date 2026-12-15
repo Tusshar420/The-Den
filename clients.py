@@ -17,6 +17,7 @@ from typing import Any, Optional
 
 import crm
 import db
+import den_scope
 
 STATUSES = ("prospect", "active", "past")
 HEALTH = ("healthy", "watch", "at_risk")      # Den 2.1 client form: the owner's read of the relationship
@@ -189,7 +190,7 @@ def summary(client: dict[str, Any], projects: list[dict[str, Any]], contact_coun
 def list_all() -> list[dict[str, Any]]:
     """Every client with its counts and value (one pass over projects and contacts)."""
     by_client: dict[int, list[dict[str, Any]]] = {}
-    for p in db.list_projects():
+    for p in den_scope.projects(db.list_projects()):   # counts and value: the workspace on screen only
         if p.get("client_id"):
             by_client.setdefault(p["client_id"], []).append(p)
     contacts: dict[int, int] = {}
@@ -204,6 +205,6 @@ def page(client_id: int) -> Optional[dict[str, Any]]:
     client = db.get_client(client_id)
     if not client:
         return None
-    projects = db.client_projects(client_id)
-    contacts = db.list_contacts(client_id)
+    projects = den_scope.projects(db.client_projects(client_id))
+    contacts = den_scope.contacts(db.list_contacts(client_id))
     return {**summary(client, projects, len(contacts)), "projects": [_project_row(p) for p in projects], "contacts": contacts}

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display:flex; flex-direction:column; gap:14px; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+    <div style="flex:1 1 260px; min-width:0;">
+      <div style="font-size:15px; font-weight:750;">Your characters</div>
+      <div style="font-size:12.5px; color:#93A1B0; margin-top:2px; line-height:1.5;">Pick who stars in your reels. The two marked ★ are used for automatic reels. Drawn characters are free and their mouth moves with the voice. AI characters can look like anything you describe.</div>
+    </div>
+    <sc-if value="{{ notEditing }}" hint-placeholder-val="{{ true }}"><button onClick="{{ newChar }}" style="height:38px; padding:0 16px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; background:#FF7B5C; color:#1A0A05;">+ New character</button></sc-if>
+  </div>
+
+  <!-- ===== editor ===== -->
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
+    <section style="display:flex; flex-direction:column; gap:14px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.6); border:1px solid rgba(255,123,92,0.3);">
+      <div style="display:flex; align-items:center; gap:10px;"><div style="flex:1; font-size:15px; font-weight:750;">{{ editTitle }}</div><button onClick="{{ cancelEdit }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Cancel</button></div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+        <sc-for list="{{ kinds }}" as="k" hint-placeholder-count="2">
+          <button onClick="{{ k.pick }}" style="text-align:left; display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:14px; border:1px solid {{ k.bd }}; background:{{ k.bg }}; cursor:pointer; font-family:inherit; color:#E8EEF3;"><span style="font-size:13.5px; font-weight:750;">{{ k.label }}</span><span style="font-size:12px; color:#93A1B0; line-height:1.45;">{{ k.sub }}</span></button>
+        </sc-for>
+      </div>
+
+      <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Name
+        <input value="{{ e.name }}" onChange="{{ set.name }}" placeholder="For example: Pip" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+      <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Describe it: what it looks like and how it behaves
+        <textarea value="{{ e.description }}" onChange="{{ set.description }}" rows="3" placeholder="{{ descPlaceholder }}" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none; resize:vertical;"></textarea></label>
+
+      <sc-if value="{{ isDrawn }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ design }}" style="align-self:flex-start; height:34px; padding:0 14px; border-radius:10px; border:1px solid rgba(165,139,255,0.4); background:rgba(165,139,255,0.12); color:#D9CCFF; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650;">{{ designLabel }}</button>
+        <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+          <div style="flex:none; width:150px; height:202px; border-radius:16px; background:linear-gradient(180deg, #5B6CFF, #2E3A99); display:grid; place-items:center; overflow:hidden;"><sc-if value="{{ hasEditPreview }}" hint-placeholder-val="{{ false }}"><img src="{{ editPreview }}" alt="" style="width:100%; height:100%; object-fit:contain;"></sc-if><sc-if value="{{ noEditPreview }}" hint-placeholder-val="{{ true }}"><span style="padding:12px; text-align:center; font-size:12px; color:#C9D2FF;">Preview shows after you save</span></sc-if></div>
+          <div style="flex:1 1 280px; display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:12.5px; color:#93A1B0;">Body</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ speciesOpts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+            <div style="font-size:12.5px; color:#93A1B0;">Extra</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ accOpts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span style="font-size:12.5px; color:#93A1B0;">Colour</span><sc-for list="{{ swatches }}" as="w" hint-placeholder-count="8"><button onClick="{{ w.pick }}" title="{{ w.c }}" style="width:24px; height:24px; border-radius:50%; border:0; cursor:pointer; background:{{ w.c }}; box-shadow:{{ w.ring }};"></button></sc-for><input type="color" value="{{ e.color }}" onChange="{{ set.color }}" title="Any colour" style="width:30px; height:26px; padding:0; border:0; background:transparent; cursor:pointer;"></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isAi }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+          <div style="flex:none; width:150px; height:202px; border-radius:16px; background:linear-gradient(180deg, #5B6CFF, #2E3A99); display:grid; place-items:center; overflow:hidden;"><sc-if value="{{ hasEditPreview }}" hint-placeholder-val="{{ false }}"><img src="{{ editPreview }}" alt="" style="width:100%; height:100%; object-fit:contain;"></sc-if><sc-if value="{{ noEditPreview }}" hint-placeholder-val="{{ true }}"><span style="padding:12px; text-align:center; font-size:12px; color:#C9D2FF;">{{ aiPreviewText }}</span></sc-if></div>
+          <div style="flex:1 1 280px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:12.5px; color:#93A1B0; line-height:1.55;">The AI draws your description as a cartoon picture. Add photos too (up to 6: face, side, full body…) and it draws the cartoon to look like them. It costs a few cents and takes about 20 to 60 seconds. Not happy? Change the description and draw it again.</div>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <input type="file" accept="image/*" ref="{{ fileRef }}" onChange="{{ pickPhoto }}" style="display:none;">
+              <sc-for list="{{ refThumbs }}" as="r" hint-placeholder-count="0">
+                <div style="position:relative; width:60px; height:60px;">
+                  <img src="{{ r.url }}" alt="{{ r.alt }}" style="width:60px; height:60px; border-radius:10px; object-fit:cover; border:1px solid rgba(255,255,255,0.15);">
+                  <button onClick="{{ r.drop }}" title="Remove this photo" style="position:absolute; top:-7px; right:-7px; width:22px; height:22px; border-radius:50%; border:1px solid rgba(255,255,255,0.3); background:#2A1418; color:#FF9B9B; cursor:pointer; font-size:12px; line-height:1; padding:0;">✕</button>
+                </div>
+              </sc-for>
+              <button onClick="{{ openPhoto }}" style="height:34px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); color:#E8EEF3; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650;">{{ photoLabel }}</button>
+              <sc-if value="{{ hasRef }}" hint-placeholder-val="{{ false }}"><button onClick="{{ dropPhoto }}" style="height:34px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,107,107,0.35); background:transparent; color:#FF9B9B; cursor:pointer; font-family:inherit; font-size:12.5px;">Remove all</button></sc-if>
+              <span style="font-size:12px; color:#6B7A8A;">{{ photoHint }}</span>
+            </div>
+            <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Drawing style
+              <input value="{{ e.style }}" onChange="{{ set.style }}" placeholder="bright flat 2D cartoon, soft colours" style="height:36px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;"></label>
+            <button onClick="{{ saveAndDraw }}" style="align-self:flex-start; height:36px; padding:0 16px; border-radius:10px; border:0; background:#A58BFF; color:#120A2A; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750;">{{ drawLabel }}</button>
+          </div>
+        </div>
+        <sc-if value="{{ showExpr }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:12px 14px; border-radius:14px; background:rgba(127,178,255,0.05); border:1px solid rgba(127,178,255,0.2);">
+            <div style="flex:1 1 260px;"><div style="font-size:13.5px; font-weight:750;">👄 Natural talking mouth <span style="font-size:12px; font-weight:600; color:{{ talkColor }};">{{ talkState }}</span></div>
+              <div style="font-size:12px; color:#93A1B0; margin-top:2px; line-height:1.5;">The AI paints this character with its mouth open, and the video switches between the two while it speaks. Looks much more real than a drawn-on mouth, especially for 3D characters. A few cents, about half a minute.</div></div>
+            <button onClick="{{ makeTalk }}" style="height:36px; padding:0 16px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:750; background:#7FB2FF; color:#06101F;">{{ talkLabel }}</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:14px; background:rgba(255,214,64,0.05); border:1px solid rgba(255,214,64,0.2);">
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <div style="flex:1 1 260px;"><div style="font-size:13.5px; font-weight:750;">😊 Faces for each mood</div>
+                <div style="font-size:12px; color:#93A1B0; margin-top:2px; line-height:1.5;">The AI redraws this character with other faces. In videos, each line shows the face that matches its mood. A few cents per face, about half a minute.</div></div>
+              <button onClick="{{ makeAllExpr }}" style="height:36px; padding:0 16px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:750; background:#FFD640; color:#1A1405;">{{ makeAllLabel }}</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px;">
+              <sc-for list="{{ exprTiles }}" as="x" hint-placeholder-count="6">
+                <div style="display:flex; flex-direction:column; gap:5px; align-items:stretch;">
+                  <div style="position:relative; aspect-ratio:3/4; border-radius:12px; overflow:hidden; background:linear-gradient(180deg, #5B6CFF, #2E3A99); display:grid; place-items:center; border:1px solid {{ x.ring }};">
+                    <sc-if value="{{ x.has }}" hint-placeholder-val="{{ false }}"><img src="{{ x.url }}" alt="{{ x.label }}" style="width:100%; height:100%; object-fit:contain;"></sc-if>
+                    <sc-if value="{{ x.none }}" hint-placeholder-val="{{ true }}"><span style="font-size:11px; color:#C9D2FF; padding:6px; text-align:center;">Not made yet</span></sc-if>
+                    <sc-if value="{{ x.busy }}" hint-placeholder-val="{{ false }}"><div style="position:absolute; inset:0; background:rgba(10,14,20,0.6); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;"><span style="width:24px; height:24px; border-radius:50%; border:3px solid rgba(255,255,255,0.2); border-top-color:#FFD640; animation:denSpin .8s linear infinite;"></span><span style="font-size:11px; color:#E8EEF3;">Drawing…</span></div></sc-if>
+                  </div>
+                  <div style="font-size:12px; text-align:center; color:#E8EEF3;">{{ x.label }}</div>
+                  <sc-if value="{{ x.canRedo }}" hint-placeholder-val="{{ true }}"><button onClick="{{ x.redo }}" style="height:26px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:11.5px;">{{ x.redoLabel }}</button></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </sc-if>
+
+      <div style="height:1px; background:rgba(255,255,255,0.06);"></div>
+      <div style="font-size:13.5px; font-weight:700;">Voice</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ engines }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+      <sc-if value="{{ isAiVoice }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0;">Gender<div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ genderOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:30px; padding:0 11px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div></div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0;"><span>Age <span style="color:#6B7A8A;">· how old the voice sounds</span></span><div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ ageOpts }}" as="o" hint-placeholder-count="7"><button onClick="{{ o.pick }}" style="height:30px; padding:0 11px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div></div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0;">Language and accent<div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ langOpts }}" as="o" hint-placeholder-count="6"><button onClick="{{ o.pick }}" style="height:30px; padding:0 11px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div></div>
+        <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0;"><span>Tone <span style="color:#6B7A8A;">· for tips and facts, "Genuine and trustworthy" works best</span></span><div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ toneOpts }}" as="o" hint-placeholder-count="10"><button onClick="{{ o.pick }}" style="height:30px; padding:0 11px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div></div>
+      </sc-if>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+        <sc-if value="{{ isAiVoice }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0; flex:1 1 100%;"><span>Which voice · <span style="color:#E8EEF3;">real people</span> <span style="color:#6B7A8A;">· sound like an ordinary person talking, most natural</span></span><div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ realPills }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="height:30px; padding:0 11px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+            <span style="margin-top:4px;">Studio voices <span style="color:#6B7A8A;">· clean narrator style</span></span><div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ voicePills }}" as="o" hint-placeholder-count="6"><button onClick="{{ o.pick }}" style="height:30px; padding:0 11px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div></div>
+        </sc-if>
+        <sc-if value="{{ isPcVoice }}" hint-placeholder-val="{{ false }}">
+        <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0; flex:0 1 260px;">Which voice
+          <select ref="{{ fixSel }}" data-v="{{ e.voiceName }}" value="{{ e.voiceName }}" onChange="{{ set.voiceName }}" style="height:38px; padding:0 10px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:#141B24; color:#E8EEF3; font-family:inherit; font-size:13px;"><sc-for list="{{ voiceOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
+        </sc-if>
+        <sc-if value="{{ isAiVoice }}" hint-placeholder-val="{{ true }}">
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0; flex:1 1 260px;">Anything else about the voice (optional)
+            <input value="{{ e.voiceStyle }}" onChange="{{ set.voiceStyle }}" placeholder="a little slower, smiles while talking" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;"></label>
+        </sc-if>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0;"><span>Try the voice <span style="color:#6B7A8A;">· type anything to hear it, or leave it empty for a sample line</span></span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input value="{{ testText }}" onChange="{{ setTestText }}" onKeyDown="{{ testKey }}" placeholder="{{ testPlaceholder }}" style="flex:1 1 300px; height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none;">
+          <button onClick="{{ toHindi }}" title="Turn the English you typed into Hindi" style="height:38px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(255,255,255,0.04); color:#E8EEF3; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:600;">{{ toHindiLabel }}</button>
+          <button onClick="{{ hear }}" style="height:38px; padding:0 16px; border-radius:10px; border:1px solid rgba(127,178,255,0.4); background:rgba(127,178,255,0.12); color:#CFE0FF; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650;">{{ hearLabel }}</button>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0;">Personality (helps the AI write its lines)
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input value="{{ e.who }}" onChange="{{ set.who }}" onKeyDown="{{ whoKey }}" placeholder="Based on someone famous? Type who, e.g. Lord Ram" style="flex:1 1 260px; height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none;">
+          <button onClick="{{ persona }}" style="height:38px; padding:0 14px; border-radius:10px; border:1px solid rgba(167,139,250,0.45); background:rgba(167,139,250,0.14); color:#DDD2FF; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650;">{{ personaLabel }}</button>
+        </div>
+        <textarea value="{{ e.personality }}" onChange="{{ set.personality }}" rows="3" placeholder="curious and a bit clumsy, always asks the questions" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; line-height:1.5; outline:none; resize:vertical;"></textarea>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button onClick="{{ save }}" style="height:38px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">Save character</button>
+      </div>
+    </section>
+  </sc-if>
+
+  <!-- ===== the cast ===== -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax({{ cardMin }}, 1fr)); gap:12px;">
+    <sc-for list="{{ cards }}" as="c" hint-placeholder-count="4">
+      <div style="display:flex; flex-direction:column; border-radius:18px; background:rgba(20,28,38,0.45); border:1px solid {{ c.bd }}; overflow:hidden;">
+        <div style="position:relative; aspect-ratio:46/62; background:linear-gradient(180deg, {{ c.bgTop }}, {{ c.bgBot }}); display:grid; place-items:center;">
+          <sc-if value="{{ c.hasImg }}" hint-placeholder-val="{{ true }}"><img src="{{ c.img }}" alt="{{ c.name }}" style="width:88%; height:88%; object-fit:contain;"></sc-if>
+          <sc-if value="{{ c.noImg }}" hint-placeholder-val="{{ false }}"><span style="padding:14px; text-align:center; font-size:12.5px; color:{{ c.noImgFg }}; line-height:1.5;">{{ c.noImgText }}</span></sc-if>
+          <button onClick="{{ c.star }}" title="{{ c.starTip }}" style="position:absolute; top:8px; right:8px; width:32px; height:32px; border-radius:50%; border:0; cursor:pointer; background:rgba(10,14,20,0.55); color:{{ c.starFg }}; font-size:16px;">★</button>
+          <span style="position:absolute; top:10px; left:10px; padding:2px 8px; border-radius:99px; font-size:10.5px; font-weight:750; background:rgba(10,14,20,0.55); color:#E8EEF3;">{{ c.kind }}</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px; padding:10px 12px 12px;">
+          <div style="font-size:14.5px; font-weight:750;">{{ c.name }}</div>
+          <div style="font-size:12px; color:#93A1B0; line-height:1.4; min-height:17px;">{{ c.voice }}</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button onClick="{{ c.edit }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12px;">Edit</button>
+            <button onClick="{{ c.hear }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid rgba(127,178,255,0.35); background:transparent; color:#CFE0FF; cursor:pointer; font-family:inherit; font-size:12px;">{{ c.hearLabel }}</button>
+            <button onClick="{{ c.del }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid rgba(255,84,112,0.3); background:transparent; color:#FF8AA0; cursor:pointer; font-family:inherit; font-size:12px;">Delete</button>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1000,&quot;height&quot;:800},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;data&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;cmd&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;}}">
+// Reel Studio › Characters: the cast library. Data and commands come from DenReels (props.data, props.cmd).
+const SPECIES_LABEL = { blob:'Blob', cat:'Cat', bear:'Bear', bunny:'Bunny', robot:'Robot' };
+const ACC_LABEL = { none:'Nothing', glasses:'Glasses', hat:'Top hat', bow:'Bow', crown:'Crown' };
+const SWATCHES = ['#FF9F43', '#FF8FB1', '#6FD3FF', '#7ED957', '#C68B59', '#A58BFF', '#FFD166', '#E8E8F0'];
+let player = null;
+function play(url) { try { if (player) player.pause(); player = new Audio(url); player.play(); } catch (e) {} }
+const pill = (on, label, pick) => ({ label, pick, bg: on ? 'rgba(255,123,92,0.16)' : 'rgba(255,255,255,0.03)', bd: on ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)', fg: on ? '#FF9478' : '#C2CDD8' });
+
+class Component extends DCLogic {
+  state = { edit:null, busy:'', hearing:'', pv:'' };
+  componentDidMount() { this._onPaste = ev => this.pastePhoto(ev); window.addEventListener('paste', this._onPaste); }
+  componentWillUnmount() { this._dead = true; window.removeEventListener('paste', this._onPaste); }
+  pastePhoto(ev) { const e = this.state.edit; if (!e || this._dead) return;
+    const files = [...((ev.clipboardData || {}).items || [])].filter(x => x.kind === 'file' && /^image\//.test(x.type)).map(x => x.getAsFile());
+    if (!files.length) return;   // plain text pastes into the boxes as usual
+    ev.preventDefault();
+    if (e.kind !== 'ai') this.setState({ edit:{ ...e, kind:'ai' } });
+    this.usePhotos(files); }
+  say(t, tone) { this.props.say && this.props.say(t, tone); }
+  cmd(n, p) { return this.props.cmd(n, p); }
+  fixSel = el => { if (el) requestAnimationFrame(() => { const v = el.getAttribute('data-v'); if (v != null && el.value !== v) el.value = v; }); };
+
+  blank() { const ai = !!(this.props.data && this.props.data.ready.openai);
+    return { id:'', name:'', description:'', kind:'drawn', species:'blob', accessory:'none', color:'#FF9F43', personality:'', style:'', voiceEngine: ai ? 'openai' : 'mac', voiceName: ai ? 'real-priya' : 'Samantha', voiceStyle:'', voiceGender:'female', voiceTone:'natural', voiceLang:'auto', voiceAge:'auto', who:'', refs:[] }; }
+  fromChar(c) { const v = c.voice || {};
+    return { id:c.id, name:c.name || '', description:c.description || '', kind:c.kind || 'drawn', species:c.species || 'blob', accessory:c.accessory || 'none', color:c.color || '#FF9F43', personality:c.personality || '', style:'', voiceEngine: v.engine || 'openai', voiceName: v.voice || 'marin', voiceStyle: v.style || '', voiceGender: v.gender || this.genderOf(v.voice || 'marin'), voiceTone: v.tone || 'natural', voiceLang: v.lang || 'auto', voiceAge: v.age || 'auto', who:'', refs:(c.refs || (c.ref ? [c.ref] : [])).map(r => ({ ref:r, url:'/static/reels/' + r })) }; }
+  genderOf(id) { const d = this.props.data || {}; return (((d.voices || {}).openai || []).find(x => x.id === id) || {}).gender || ''; }
+  voiceObj(e) { return { engine:e.voiceEngine, voice:e.voiceName, style:e.voiceStyle, gender:e.voiceGender, tone:e.voiceTone, lang:e.voiceLang, age:e.voiceAge }; }
+  payload(e) { return { id:e.id || undefined, name:e.name, description:e.description, kind:e.kind, species:e.species, accessory:e.accessory, color:e.color, personality:e.personality, voice:this.voiceObj(e), refs:(e.refs || []).map(r => r.ref) }; }
+  upd(k, v) { this.setState({ edit:{ ...this.state.edit, [k]: v } }, () => { if (['species', 'accessory', 'color', 'kind'].includes(k)) this.livePreview(); }); }
+  livePreview() { const e = this.state.edit; if (!e || e.kind !== 'drawn') return; clearTimeout(this._pv);
+    this._pv = setTimeout(() => this.cmd('reels-cast-preview', { species:e.species, accessory:e.accessory, color:e.color }).then(r => { if (r && r.url && !this._dead) this.setState({ pv:r.url }); }), 250); }
+
+  save = () => { const e = this.state.edit; if (!e) return Promise.resolve(null);
+    if (!e.name.trim()) { this.say('Give the character a name.', 'bad'); return Promise.resolve(null); }
+    return this.cmd('reels-cast-save', this.payload(e)).then(d => { if (!d) return null; this.setState({ edit:null }); this.say(e.name + ' is saved.'); return d; }); };
+  saveAndDraw = () => { const e = this.state.edit; if (!e) return;
+    if (!e.name.trim()) return this.say('Give the character a name first.', 'bad');
+    if (!e.description.trim() && !(e.refs || []).length) return this.say('Describe what it looks like, or add a photo, first.', 'bad');
+    this.cmd('reels-cast-save', this.payload(e)).then(d => { if (!d) return; const id = d.saved_id;
+      this.setState({ edit:{ ...e, id } });
+      return this.cmd('reels-cast-draw', { id, description:e.description, style:e.style || undefined }).then(r => r && this.say('Drawing ' + e.name + '. It shows up in a minute.')); }); };
+  design = () => { const e = this.state.edit; if (!e.description.trim()) return this.say('Describe the character first, then let the AI design it.', 'bad');
+    this.setState({ busy:'design' });
+    this.cmd('reels-cast-design', { description:e.description }, true).then(r => { this.setState({ busy:'' }); if (!r || !r.design) return; const d = r.design;
+      this.setState({ edit:{ ...this.state.edit, name:this.state.edit.name || d.name, species:d.species, accessory:d.accessory, color:d.color, personality:d.personality || this.state.edit.personality,
+        voiceEngine:d.voice.engine, voiceName:d.voice.voice, voiceStyle:d.voice.style,
+        voiceGender:d.voice.gender || this.genderOf(d.voice.voice), voiceTone:d.voice.tone || 'natural', voiceLang:d.voice.lang || this.state.edit.voiceLang, voiceAge:this.state.edit.voiceAge || 'auto' } }, () => this.livePreview());
+      this.say('Designed. Change anything you like, then Save.'); }); };
+  toHindi = () => { const t = (this.state.testText || '').trim();
+    if (!t) return this.say('Type some English in the box first, then press English → Hindi.', 'bad');
+    if (this.state.busy === 'translate') return;
+    this.setState({ busy:'translate' });
+    this.cmd('reels-translate', { text:t }, true).then(r => { this.setState({ busy:'' }); if (r && r.text) this.setState({ testText:r.text }); }); };
+  persona = () => { const e = this.state.edit; const who = (e.who || '').trim() || (e.name || '').trim();
+    if (!who) return this.say('Type who the character is based on, for example: Lord Ram', 'bad');
+    if (this.state.busy === 'persona') return;
+    this.setState({ busy:'persona' });
+    this.cmd('reels-cast-persona', { who, notes:e.description || '' }, true).then(r => { this.setState({ busy:'' }); if (!r || !r.personality) return;
+      const ed = { ...this.state.edit, personality:r.personality };
+      if (r.age && (!ed.voiceAge || ed.voiceAge === 'auto')) ed.voiceAge = r.age;
+      if (r.tone && (!ed.voiceTone || ed.voiceTone === 'natural')) ed.voiceTone = r.tone;
+      if (r.gender && ed.voiceEngine === 'openai' && r.gender !== ed.voiceGender) {
+        const first = (((this.props.data || {}).voices || {}).openai || []).find(v => v.gender === r.gender) || {};
+        ed.voiceGender = r.gender; ed.voiceName = first.id || ed.voiceName; }
+      this.setState({ edit:ed }); this.say('Personality filled in. Change anything you like, then Save.'); }); };
+  openPhoto = () => { if (this._file) { this._file.value = ''; this._file.click(); } };
+  pickPhoto = ev => this.usePhotos([...(ev.target.files || [])]);
+  usePhotos(files) {   // add one or more photos, up to 6 in all
+    const room = 6 - ((this.state.edit || {}).refs || []).length;
+    if (room <= 0) return this.say('That\'s 6 photos already. Remove one to add another.', 'bad');
+    const list = files.filter(f => f && /^image\//.test(f.type));
+    if (!list.length) return this.say('Please pick a picture (JPG or PNG).', 'bad');
+    if (list.length > room) this.say('Only ' + room + ' more photo' + (room === 1 ? '' : 's') + ' fit (6 at most).', 'warn');
+    list.slice(0, room).reduce((p, f) => p.then(() => this.usePhoto(f)), Promise.resolve()); }
+  usePhoto(file) { return new Promise(done => {
+    this.setState({ busy:'photo' });
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1024 / Math.max(img.width, img.height)); const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); const g = cv.getContext('2d');
+      g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      this.cmd('reels-cast-photo', { image: cv.toDataURL('image/jpeg', 0.88) }, true).then(r => { this.setState({ busy:'' });
+        if (r && r.ref) { const ed = this.state.edit || {}, refs = (ed.refs || []).filter(x => x.ref !== r.ref).concat([{ ref:r.ref, url:r.url }]).slice(0, 6);
+          this.setState({ edit:{ ...ed, refs } }); this.say(refs.length + ' photo' + (refs.length === 1 ? '' : 's') + ' added. Add more, or press "Save and draw it".'); }
+        done(); }); };
+    img.onerror = () => { URL.revokeObjectURL(url); this.setState({ busy:'' }); this.say("That picture couldn't be opened. Try a JPG or PNG.", 'bad'); done(); };
+    img.src = url; }); }
+  exprVals(cur, d) {
+    const ok = !!(cur && cur.kind === 'ai' && cur.image && cur.status !== 'drawing');
+    if (!ok) return { showExpr:false, exprTiles:[], makeAllLabel:'', makeAllExpr:() => {}, talkLabel:'', makeTalk:() => {}, talkState:'', talkColor:'' };
+    const urls = cur.expr_urls || {}, making = (cur.expr_making || []).filter(m => m !== 'talk');
+    const LABEL = { happy:'🙂 Happy', surprised:'😮 Surprised', thinking:'🤔 Thinking', sad:'😢 Sad', angry:'😠 Annoyed', excited:'🤩 Excited' };
+    const make = moods => this.cmd('reels-cast-expressions', { id:cur.id, moods }, true).then(r => r && this.say('Drawing ' + moods.length + ' face' + (moods.length === 1 ? '' : 's') + ' for ' + cur.name + '. About half a minute.'));
+    const missing = Object.keys(LABEL).filter(m => m !== 'happy' && !urls[m] && !making.includes(m));
+    const tBusy = (cur.expr_making || []).includes('talk');
+    return { showExpr:true,
+      talkState: tBusy ? '· painting…' : cur.talk ? '· ✓ on' : '· not made yet', talkColor: cur.talk ? '#6FCF97' : '#93A1B0',
+      talkLabel: tBusy ? 'Painting…' : cur.talk ? '↻ Paint again' : '✨ Make it',
+      makeTalk:() => { if (tBusy) return; this.cmd('reels-cast-talk', { id:cur.id }, true).then(r => r && this.say('Painting ' + cur.name + '’s open mouth. About half a minute. Then use “Make video again” on a reel to see it.')); },
+      makeAllLabel: making.length ? 'Drawing ' + making.length + ' face' + (making.length === 1 ? '' : 's') + '…' : missing.length ? '✨ Make ' + (missing.length === 5 ? 'all 5 faces' : 'the ' + missing.length + ' missing faces') : '✓ All faces made',
+      makeAllExpr:() => { if (making.length) return; if (!missing.length) return this.say('All faces are made. Press "Redo" under one to draw it again.'); make(missing); },
+      exprTiles: Object.keys(LABEL).map(m => { const url = m === 'happy' ? cur.preview_url : (urls[m] || {}).url, busy = making.includes(m);
+        return { label: LABEL[m] + (m === 'happy' ? ' (main)' : ''), url: url || '', has: !!url, none: !url, busy, ring: busy ? 'rgba(255,214,64,0.6)' : 'rgba(255,255,255,0.08)',
+          canRedo: m !== 'happy', redoLabel: busy ? '…' : url ? '↻ Redo' : 'Make', redo:() => { if (!busy) make([m]); } }; }) };
+  }
+  hearVoice(key, voice, text) { if (this.state.hearing) return; this.setState({ hearing:key });
+    this.cmd('reels-voice-preview', { voice, text:(text || '').trim() }, true).then(r => { this.setState({ hearing:'' }); if (r && r.url) play(r.url); }); }
+
+  renderVals() {
+    const d = this.props.data || { cast:[], voices:{ openai:[], mac:[] }, ready:{} }, s = this.state, e = s.edit, isPhone = !!this.props.isPhone;
+    const cards = (d.cast || []).map(c => {
+      const v = c.voice || {}, vlist = v.engine === 'openai' ? d.voices.openai : v.engine === 'soundbox' ? d.voices.soundbox : d.voices.mac;
+      const vl = ((vlist || []).find(x => x.id === v.voice) || {}).label || v.voice || '';
+      const drawing = c.status === 'drawing', failed = c.status === 'failed', needs = c.kind === 'ai' && !c.image && !drawing;
+      const nf = Object.keys(c.expr_urls || {}).length;
+      return { name:c.name, kind: c.kind === 'ai' ? (c.auto ? '✨ Made by AI' : 'AI picture') + (nf ? ' · ' + (nf + 1) + ' faces' : '') : 'Drawn', img:c.preview_url, hasImg: !!c.preview_url && !drawing && !needs, noImg: !c.preview_url || drawing || needs,
+        noImgText: drawing ? 'Drawing… (about a minute)' : failed ? 'Drawing failed: ' + (c.error || 'try again') : 'No picture yet. Edit it and press “Draw it”.', noImgFg: failed ? '#FFB3C0' : '#C9D2FF',
+        bgTop:'#5B6CFF', bgBot:'#2E3A99', bd: c.default ? 'rgba(255,214,64,0.45)' : 'rgba(255,255,255,0.06)',
+        voice: (v.engine === 'openai' ? 'AI voice · ' : v.engine === 'soundbox' ? 'Free AI voice · ' : 'Computer voice · ') + vl + (v.engine === 'openai' && v.tone && v.tone !== 'natural' ? ' · ' + ((((d.voices || {}).tones || []).find(x => x.id === v.tone) || {}).label || v.tone) : ''), starFg: c.default ? '#FFD640' : '#6B7A8A', starTip: c.default ? 'Used for automatic reels. Click to stop.' : 'Use for automatic reels',
+        star:() => this.cmd('reels-cast-save', { id:c.id, default:!c.default }),
+        edit:() => this.setState({ edit:this.fromChar(c), pv:'' }, () => this.livePreview()), hearLabel: s.hearing === c.id ? '…' : 'Hear',
+        hear:() => this.hearVoice(c.id, v), del:() => { if (confirm('Delete ' + c.name + '? Reels already made are not affected.')) this.cmd('reels-cast-delete', { id:c.id }); } };
+    });
+    const base = { cards, cardMin: isPhone ? '140px' : '170px', editing: !!e, notEditing: !e, newChar:() => this.setState({ edit:this.blank(), pv:'' }, () => this.livePreview()), fixSel:this.fixSel };
+    if (!e) return { ...base, e:{}, set:{}, kinds:[], speciesOpts:[], accOpts:[], swatches:[], engines:[], voiceOpts:[], voicePills:[], realPills:[], genderOpts:[], langOpts:[], toneOpts:[], ageOpts:[] };
+    const cur = (d.cast || []).find(c => c.id === e.id);
+    const set = {}; ['name', 'description', 'personality', 'style', 'color', 'voiceName', 'voiceStyle', 'who'].forEach(k => { set[k] = ev => this.upd(k, ev.target.value); });
+    const ai = !!d.ready.openai;
+    return { ...base, e, set, editTitle: e.id ? 'Edit ' + (e.name || 'character') : 'New character', cancelEdit:() => this.setState({ edit:null }),
+      kinds: [['drawn', 'Drawn · free', 'Simple, cute and consistent. Blinks and its mouth moves with the voice.'], ['ai', 'AI picture · a few cents', 'Any look you describe: a fox, a grandma, a superhero coin… It bounces while it talks.']]
+        .map(([k, label, sub]) => ({ label, sub, pick:() => this.upd('kind', k), bg: e.kind === k ? 'rgba(255,123,92,0.12)' : 'rgba(255,255,255,0.03)', bd: e.kind === k ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)' })),
+      isDrawn: e.kind === 'drawn', isAi: e.kind === 'ai',
+      descPlaceholder: e.kind === 'ai' ? 'A chubby orange fox with big glasses and a blue scarf, very curious' : 'A shy green bunny who loves saving money and gets excited easily',
+      designLabel: s.busy === 'design' ? 'Designing…' : '✨ Let AI design it from the description',
+      design:this.design, ...(() => { const url = e.kind === 'drawn' ? s.pv : (cur && cur.kind === 'ai' && cur.image && cur.status !== 'drawing' ? cur.preview_url : '');
+        return { editPreview:url, hasEditPreview:!!url, noEditPreview:!url }; })(),
+      aiPreviewText: cur && cur.status === 'drawing' ? 'Drawing… (about a minute)' : 'Your drawing shows here',
+      speciesOpts: d.options ? d.options.species.map(x => pill(e.species === x, SPECIES_LABEL[x] || x, () => this.upd('species', x))) : [],
+      accOpts: d.options ? d.options.accessories.map(x => pill(e.accessory === x, ACC_LABEL[x] || x, () => this.upd('accessory', x))) : [],
+      swatches: SWATCHES.map(c => ({ c, pick:() => this.upd('color', c), ring: (e.color || '').toUpperCase() === c ? '0 0 0 2px #0A0E14, 0 0 0 4px #FFFFFF' : 'none' })),
+      drawLabel: cur && cur.image ? 'Save and draw again' : 'Save and draw it', saveAndDraw:this.saveAndDraw,
+      engines: [['openai', 'AI voice · clear and natural' + (ai ? '' : ' (needs an OpenAI key)')], ['soundbox', 'Free AI voice · Soundbox' + (d.ready.soundbox ? '' : ' (open the Soundbox app)')], ['mac', 'Computer voice · free']].map(([k, l]) => pill(e.voiceEngine === k, l, () => {
+        const list = (k === 'openai' ? d.voices.openai : k === 'soundbox' ? d.voices.soundbox : d.voices.mac) || []; this.setState({ edit:{ ...this.state.edit, voiceEngine:k, voiceName: (list[0] || {}).id || '' } }); })),
+      voiceOpts: e.voiceEngine === 'openai' ? (d.voices.openai || []).filter(v => !e.voiceGender || v.gender === e.voiceGender || v.gender === 'neutral') : e.voiceEngine === 'soundbox' ? ((d.voices.soundbox || []).length ? d.voices.soundbox : [{ id:e.voiceName, label:'Open the Soundbox app to see its voices' }]) : (d.voices.mac || []),
+      isAiVoice: e.voiceEngine === 'openai',
+      isPcVoice: e.voiceEngine !== 'openai',
+      voicePills: e.voiceEngine === 'openai' ? (d.voices.openai || []).filter(v => !v.id.startsWith('real-') && (!e.voiceGender || v.gender === e.voiceGender || v.gender === 'neutral')).map(v => pill(e.voiceName === v.id, v.label, () => this.upd('voiceName', v.id))) : [],
+      realPills: e.voiceEngine === 'openai' ? (d.voices.openai || []).filter(v => v.id.startsWith('real-') && (!e.voiceGender || v.gender === e.voiceGender)).map(v => pill(e.voiceName === v.id, v.label.replace(' · real, ', ' · '), () => this.upd('voiceName', v.id))) : [],
+      genderOpts: [['female', '👩 Female'], ['male', '👨 Male']].map(([g, l]) => pill(e.voiceGender === g, l, () => {
+        const keep = this.genderOf(this.state.edit.voiceName) === g; const first = (d.voices.openai || []).find(v => v.gender === g) || {};
+        this.setState({ edit:{ ...this.state.edit, voiceGender:g, voiceName: keep ? this.state.edit.voiceName : (first.id || 'marin') } }); })),
+      ageOpts: (d.voices.ages || []).map(o => pill((e.voiceAge || 'auto') === o.id, o.label, () => this.upd('voiceAge', o.id))),
+      langOpts: (d.voices.langs || []).map(o => pill(e.voiceLang === o.id, o.label, () => this.upd('voiceLang', o.id))),
+      toneOpts: (d.voices.tones || []).map(o => pill(e.voiceTone === o.id, o.label, () => this.upd('voiceTone', o.id))),
+      hearLabel: s.hearing === 'edit' ? 'Loading…' : '▶ Hear it', hear:() => this.hearVoice('edit', this.voiceObj(e), s.testText),
+      toHindiLabel: s.busy === 'translate' ? 'Translating…' : 'अ English → Hindi', toHindi:this.toHindi,
+      testText: s.testText || '', setTestText: ev => this.setState({ testText: ev.target.value }), testKey: ev => { if (ev.key === 'Enter') this.hearVoice('edit', this.voiceObj(this.state.edit), ev.target.value); },
+      testPlaceholder: e.voiceLang === 'hindi' ? 'नमस्ते, आज हम पैसे बचाने की एक आसान ट्रिक सीखेंगे' : e.voiceLang === 'hinglish' ? 'Namaste dosto, aaj hum ek simple money trick seekhenge' : 'Hello everyone, today I will share one simple money tip',
+      ...this.exprVals(cur, d),
+      save:this.save, persona:this.persona,
+      fileRef: el => { this._file = el; if (el) el.multiple = true; }, pickPhoto:this.pickPhoto, openPhoto:this.openPhoto, hasRef: (e.refs || []).length > 1,
+      refThumbs: (e.refs || []).map((r, i) => ({ url:r.url, alt:'Photo ' + (i + 1), drop:() => this.setState({ edit:{ ...this.state.edit, refs:(this.state.edit.refs || []).filter(x => x.ref !== r.ref) } }) })),
+      dropPhoto:() => this.setState({ edit:{ ...this.state.edit, refs:[] } }),
+      photoLabel: s.busy === 'photo' ? 'Adding…' : (e.refs || []).length >= 6 ? '6 of 6 photos' : (e.refs || []).length ? '📷 Add more photos (' + (e.refs || []).length + '/6)' : '📷 Add photos (optional)',
+      photoHint: (e.refs || []).length ? 'The cartoon will be drawn to look like ' + ((e.refs || []).length > 1 ? 'these.' : 'this.') + ' You can also paste with ' + (/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl') + '+V.' : 'Pick several at once, or copy a picture and paste it here with ' + (/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl') + '+V', whoKey:ev => { if (ev.key === 'Enter') this.persona(); },
+      personaLabel: s.busy === 'persona' ? 'Looking it up…' : '✨ Fill personality with AI',
+    };
+  }
+}
+</script>
+</body>
+</html>

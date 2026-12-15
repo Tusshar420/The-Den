@@ -12,6 +12,7 @@ from typing import Any, Callable, Optional
 from fastapi import APIRouter, Depends, HTTPException
 
 import db
+import den_scope
 import documents
 import mailer
 import project_images
@@ -82,7 +83,7 @@ def purge_expired() -> None:
 def list_bin() -> dict[str, Any]:
     purge_expired()
     items: list[dict[str, Any]] = []
-    for t in db.list_bin():
+    for t in den_scope.rows(db.list_bin()):     # the workspace on screen only (den_scope.py)
         is_chat = (t.get("replies") or 0) > 0
         items.append({"kind": "task", "type": "Chat" if is_chat else "Task", "id": t["id"], "title": f"#{t['id']} {t.get('title') or (t.get('prompt') or '')[:70]}",
                       "deleted_at": t.get("deleted_at"), "dest": f"{t.get('project_name') or 'General'} · {'Chats' if is_chat else 'Up next' if t.get('deleted_from') == 'queued' else 'History'}",
@@ -93,6 +94,8 @@ def list_bin() -> dict[str, Any]:
         counts = {r["project_id"]: (r["chats"], r["done"]) for r in conn.execute(
             "SELECT project_id, SUM(thread_id IS NULL) AS chats, SUM(status = 'done') AS done FROM tasks GROUP BY project_id").fetchall()}
         rows = [db._row_to_dict(r) for r in conn.execute("SELECT * FROM bin_items ORDER BY deleted_at DESC").fetchall()]
+    projects = den_scope.projects(projects)
+    rows = [r for r in rows if _in_workspace(r)]
     for p in projects:
         chats, done = counts.get(p["id"], (0, 0))
         items.append({"kind": "project", "type": "Project", "id": p["id"], "title": p["name"], "deleted_at": p["deleted_at"], "dest": "Projects",
@@ -162,7 +165,27 @@ def erase(kind: str, item_id: int) -> dict[str, Any]:
     return {"erased": 1}
 
 
+def _in_workspace(r: dict[str, Any]) -> bool:
+    """A bin entry's saved row (note, recipe, schedule) decides its workspace, like the row did."""
+    if not den_scope.current():
+        return True
+    try:
+        snap = json.loads(r.get("data") or "{}")
+    except ValueError:
+        snap = {}
+    return bool(den_scope.rows([snap if isinstance(snap, dict) else {}]))
+
+
 def empty() -> dict[str, Any]:
+    if den_scope.current():
+        # In a workspace, "Empty bin" erases that workspace's things only.
+        n = 0
+        for it in list_bin()["items"]:
+            try:
+                n += erase(it["kind"], it["id"]).get("erased", 0)
+            except HTTPException:
+                pass
+        return {"erased": n}
     n = db.purge_bin()
     with db._lock:
         conn = db.get_conn()
@@ -178,12 +201,18 @@ def build_router(require_api_key: Callable) -> APIRouter:
     r = APIRouter(dependencies=[Depends(require_api_key)])
     r.get("/den/bin")(list_bin)
 
+    def _mine(kind: str, item_id: int) -> None:
+        if den_scope.current() and not any(it["kind"] == kind and it["id"] == item_id for it in list_bin()["items"]):
+            raise HTTPException(status_code=404, detail="Not in the recycle bin")
+
     @r.post("/den/bin/{kind}/{item_id}/restore")
     def bin_restore(kind: str, item_id: int):
+        _mine(kind, item_id)
         return restore(kind, item_id)
 
     @r.delete("/den/bin/{kind}/{item_id}")
     def bin_erase(kind: str, item_id: int):
+        _mine(kind, item_id)
         return erase(kind, item_id)
 
     r.delete("/den/bin")(empty)

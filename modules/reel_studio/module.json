@@ -1,0 +1,56 @@
+{
+  "name": "reel_studio",
+  "version": "2.2.0",
+  "description": "Reel Studio: cartoon reels for Instagram. Build a cast of characters (drawn or AI-drawn) with clear AI voices, then make reels step by step (idea, characters, script, look, make) or automatically from research.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "model": {
+      "type": "string",
+      "default": "claude-code-sonnet"
+    },
+    "ffmpeg_path": {
+      "type": "string",
+      "default": ""
+    },
+    "max_reels_kept": {
+      "type": "integer",
+      "default": 60
+    },
+    "tts_model": {
+      "type": "string",
+      "default": "gpt-4o-mini-tts"
+    },
+    "real_voice_model": {
+      "type": "string",
+      "default": "gpt-audio-1.5"
+    },
+    "image_model": {
+      "type": "string",
+      "default": "gpt-image-2.5-flare"
+    },
+    "image_quality": {
+      "type": "string",
+      "default": "medium"
+    },
+    "vision_model": {
+      "type": "string",
+      "default": "gpt-6.2-sol"
+    },
+    "soundbox_url": {
+      "type": "string",
+      "default": "http://127.0.0.1:17494"
+    },
+    "soundbox_model": {
+      "type": "string",
+      "default": "audiocpp-kokoro"
+    }
+  },
+  "secrets": [
+    "APIFY_TOKEN"
+  ],
+  "capabilities": [],
+  "hot_reload": true
+}

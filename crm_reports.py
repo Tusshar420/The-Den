@@ -24,6 +24,7 @@ import activities
 import clients
 import crm
 import db
+import den_scope
 from assistant import timeutil
 
 SCOPES = ("all", "work", "personal")
@@ -131,7 +132,7 @@ def _followups_in_scope(scope: str, client_id: Optional[int], projects: list[dic
         client_ids = {p["client_id"] for p in all_projects if p.get("client_id") and p["id"] in project_ids}
     contact_client = {c["id"]: c.get("client_id") for c in db.list_contacts()}
     out = []
-    for f in activities.list_followups(["open"], now):
+    for f in den_scope.crm_rows(activities.list_followups(["open"], now)):
         if f.get("project_id"):
             keep = f["project_id"] in project_ids
         elif f.get("client_id"):
@@ -308,10 +309,13 @@ def client_report(client_id: int, now: Optional[datetime] = None) -> dict[str, A
     if not client:
         raise ReportError("Client not found")
     now = _local_now(now)
-    projects = db.client_projects(client_id)
-    contacts = db.list_contacts(client_id)
+    cl_ids = den_scope.client_ids()
+    if cl_ids is not None and client_id not in cl_ids:
+        raise ReportError("Client not found")
+    projects = den_scope.projects(db.client_projects(client_id))   # the workspace on screen only
+    contacts = den_scope.contacts(db.list_contacts(client_id))
     pids, cids = [p["id"] for p in projects], [c["id"] for c in contacts]
-    acts = db.list_crm_activities(pids, [client_id], cids, REPORT_LIMIT)
+    acts = den_scope.crm_rows(db.list_crm_activities(pids, [client_id], cids, REPORT_LIMIT))
     last = activities.last_activity()
     rows = []
     for p in projects:
@@ -328,7 +332,7 @@ def client_report(client_id: int, now: Optional[datetime] = None) -> dict[str, A
         "contacts": [{k: c.get(k) for k in ("name", "role", "email", "phone", "preferred_method")} for c in contacts],
         "stage_history": _stage_history(acts, {p["id"]: p["name"] for p in projects}),
         "activities": _activity_rows(acts),
-        "followups": _followup_rows(db.list_followups(None, pids, [client_id], cids), now),
+        "followups": _followup_rows(den_scope.crm_rows(db.list_followups(None, pids, [client_id], cids)), now),
     }
 
 

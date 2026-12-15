@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<section style="display:flex; flex-direction:column; gap:14px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.5); border:1px solid rgba(255,255,255,0.07); backdrop-filter:blur(22px); font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+  <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+    <div style="flex:1 1 300px; min-width:0;">
+      <h3 style="margin:0; font-size:15px; font-weight:700;">Sign in with your AI plans</h3>
+      <div style="font-size:12.5px; color:#93A1B0; margin-top:3px; line-height:1.5;">Use the monthly plans you already pay for (ChatGPT, Google AI, Claude) instead of paying per use. The Den tries your plans first. When a plan's limit is used up, it waits or moves to your API keys.</div>
+    </div>
+  </div>
+
+  <sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+    <div style="padding:14px; border-radius:12px; background:rgba(255,255,255,0.03); font-size:13px; color:#93A1B0;">The “plan_logins” module isn't switched on. Switch it on under Settings, Modules.</div>
+  </sc-if>
+  <sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px; border-radius:12px; background:{{ msgBg }}; font-size:13px; color:{{ msgFg }};">{{ msg }}</div></sc-if>
+
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
+    <sc-for list="{{ cards }}" as="p" hint-placeholder-count="3">
+      <div style="display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:16px; background:rgba(255,255,255,0.025); border:1px solid {{ p.bd }};">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="width:34px; height:34px; display:grid; place-items:center; border-radius:11px; background:{{ p.tint }}; color:{{ p.color }}; font-size:13px; font-weight:750;">{{ p.init }}</span>
+          <div style="flex:1; min-width:0;"><div style="font-size:14.5px; font-weight:700;">{{ p.name }}</div><div style="font-size:11.5px; color:#93A1B0;">{{ p.sub }}</div></div>
+          <span style="height:22px; display:flex; align-items:center; gap:5px; padding:0 8px; border-radius:7px; background:{{ p.stBg }}; color:{{ p.stFg }}; font-family:'JetBrains Mono', monospace; font-size:10px; font-weight:600;">{{ p.status }}</span>
+        </div>
+        <sc-for list="{{ p.accts }}" as="a" hint-placeholder-count="1">
+          <div style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:11px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);">
+            <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">{{ a.n }}</span>
+            <span style="width:7px; height:7px; border-radius:50%; background:{{ a.dot }};"></span>
+            <div style="flex:1; min-width:0;"><div style="font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ a.label }}</div><div style="font-size:11px; color:{{ a.noteFg }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ a.note }}">{{ a.note }}</div></div>
+            <sc-if value="{{ a.canTest }}" hint-placeholder-val="{{ true }}"><button onClick="{{ a.test }}" style="height:26px; padding:0 9px; border-radius:7px; border:1px solid rgba(255,255,255,0.1); background:transparent; cursor:pointer; color:#C2CDD8; font-family:inherit; font-size:11.5px;">{{ a.testLabel }}</button></sc-if>
+            <sc-if value="{{ a.canRename }}" hint-placeholder-val="{{ true }}"><button onClick="{{ a.rename }}" title="Give this account a custom name" style="height:26px; padding:0 9px; border-radius:7px; border:1px solid rgba(255,255,255,0.1); background:transparent; cursor:pointer; color:#C2CDD8; font-family:inherit; font-size:11.5px;">Rename</button></sc-if>
+            <sc-if value="{{ a.canUp }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.up }}" title="Try this account first" style="width:26px; height:26px; display:grid; place-items:center; border-radius:7px; border:0; background:transparent; cursor:pointer; color:#93A1B0;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button></sc-if>
+            <sc-if value="{{ a.canRemove }}" hint-placeholder-val="{{ true }}"><button onClick="{{ a.rm }}" title="Sign out of the Den" style="width:26px; height:26px; display:grid; place-items:center; border-radius:7px; border:0; background:transparent; cursor:pointer; color:#93A1B0;">×</button></sc-if>
+          </div>
+        </sc-for>
+
+        <sc-if value="{{ p.signing }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; flex-direction:column; gap:9px; padding:12px; border-radius:12px; background:rgba(69,224,200,0.06); border:1px solid rgba(69,224,200,0.25);">
+            <div style="font-size:12.5px; line-height:1.55; color:#DCE4EB;">{{ p.step1 }}</div>
+            <a href="{{ p.url }}" target="_blank" rel="noopener" style="height:34px; display:inline-flex; align-items:center; justify-content:center; padding:0 14px; border-radius:10px; background:#45E0C8; color:#04211C; font-size:13px; font-weight:700; text-decoration:none;">{{ p.linkLabel }}</a>
+            <sc-if value="{{ p.showCode }}" hint-placeholder-val="{{ true }}">
+              <div style="font-size:12.5px; color:#DCE4EB;">Then type this code there:</div>
+              <div style="font-family:'JetBrains Mono', monospace; font-size:22px; font-weight:700; letter-spacing:.12em; text-align:center; padding:6px; border-radius:10px; background:rgba(0,0,0,0.25); user-select:all;">{{ p.code }}</div>
+            </sc-if>
+            <sc-if value="{{ p.askCode }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size:12.5px; color:#DCE4EB;">Google then shows you a code. Copy it and paste it here:</div>
+              <input value="{{ p.pasted }}" onChange="{{ p.onPaste }}" placeholder="Paste Google's code" style="height:36px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#E8EEF3; font-family:'JetBrains Mono', monospace; font-size:12.5px; outline:none;">
+              <button onClick="{{ p.sendCode }}" style="height:34px; border-radius:10px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700;">{{ p.sendLabel }}</button>
+            </sc-if>
+            <div style="display:flex; align-items:center; gap:8px;"><span style="flex:1; font-size:11.5px; color:#93A1B0;">{{ p.waitText }}</span><button onClick="{{ p.cancel }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:transparent; cursor:pointer; color:#C2CDD8; font-family:inherit; font-size:12px;">Cancel</button></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ p.idle }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex; gap:6px;">
+            <button onClick="{{ p.main }}" style="flex:1; height:34px; border-radius:10px; border:{{ p.mainBd }}; background:{{ p.mainBg }}; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; color:{{ p.mainFg }};">{{ p.mainLabel }}</button>
+          </div>
+        </sc-if>
+        <div style="font-size:11px; color:#6B7A8A; line-height:1.45;">{{ p.foot }}</div>
+      </div>
+    </sc-for>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1000,&quot;height&quot;:500},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;}}">
+// AI Providers › Sign in with your AI plans. Talks to the plan_logins module (plan-* commands);
+// Claude accounts are the Den's own (accounts page).
+const D = window.Den;
+const C = { coral:'#FF7B5C', amber:'#FFB547', teal:'#45E0C8', err:'#FF5470', green:'#6FCF97', grey:'#93A1B0' };
+const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const COLOR = { chatgpt_plan:C.green, gemini_plan:C.amber, claude:C.coral };
+const WHAT = { chatgpt_plan:'Answers and pictures', gemini_plan:'Answers', claude:'Coding, projects and answers' };
+
+class Component extends DCLogic {
+  state = { d:null, off:false, msg:'', ok:false, paste:{}, sending:{}, testing:{}, tested:{}, starting:{} };
+  componentDidMount() { D.use && D.use(this); this.refresh(); this.tick(); }
+  componentWillUnmount() { this._dead = true; clearTimeout(this._t); clearTimeout(this._mt); }
+  tick() { clearTimeout(this._t); const busy = this.state.d && this.state.d.providers.some(p => p.login || p.installing === 'installing');
+    this._t = setTimeout(() => { if (this._dead) return; if (!document.hidden) this.refresh(); this.tick(); }, busy ? 2500 : 30000); }
+  raw(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => { const x = r && r.result !== undefined ? r.result : r; if (x && x.error) throw { detail:x.error }; return x; }); }
+  say(t, ok) { this.setState({ msg:t, ok:!!ok }); clearTimeout(this._mt); this._mt = setTimeout(() => !this._dead && this.setState({ msg:'' }), 9000); }
+  fail(e) { if (e && e.status === 404) return this.setState({ off:true }); this.say((e && (e.detail || e.message)) || 'That did not work'); }
+  load(d) { if (this._dead || !d || !d.providers) return;
+    const before = this.state.d; this.setState({ d, off:false });
+    if (before) d.providers.forEach(p => { const was = before.providers.find(x => x.id === p.id);
+      if (was && was.accounts.length < p.accounts.length) { this.say(p.label + ' is signed in. The Den will use this plan from now on.', true); D.invalidate && D.invalidate('providers'); }
+      if (was && was.installing === 'installing' && p.installing !== 'installing') this.say(p.installing ? 'Install failed: ' + p.installing : 'The ' + p.label + ' helper is installed. Press Sign in.', !p.installing); }); this.tick(); }
+  refresh() { this.raw('plan-status').then(d => this.load(d), e => !this._dead && this.fail(e)); }
+  act(name, payload) { return this.raw(name, payload).then(d => { this.load(d); return d; }, e => { this.fail(e); return null; }); }
+
+  start(p) { this.setState(s => ({ starting:{ ...s.starting, [p.id]:true } }));
+    this.act('plan-login-start', { provider:p.id }).then(r => { this.setState(s => ({ starting:{ ...s.starting, [p.id]:false } }));
+      if (r && r.login && r.login.status === 'failed') this.say(r.login.error || 'The sign-in could not start'); }); }
+
+  renderVals() {
+    const s = this.state, d = s.d;
+    const cards = [];
+    ((d && d.providers) || []).forEach(p => {
+      const c = COLOR[p.id] || C.teal; const lg = p.login; const n = p.accounts.length;
+      const ready = p.accounts.filter(a => a.signed_in && !a.resting_until && !a.error).length;
+      const status = !p.installed ? 'NOT INSTALLED' : !n ? 'NOT SIGNED IN' : ready ? (ready + ' READY') : 'RESTING';
+      const stC = !p.installed || !n ? C.grey : ready ? C.green : C.amber;
+      const paste = s.paste[p.id] || '';
+      cards.push({ name:p.label, sub:WHAT[p.id] + ' · ' + p.company, init:p.label[0], color:c, tint:tint(c, 0.16), bd: ready ? 'rgba(111,207,151,0.25)' : 'rgba(255,255,255,0.07)',
+        status, stFg:stC, stBg:tint(stC, 0.12),
+        accts: p.accounts.map((a, i) => { const t = s.tested[a.id];
+          const note = a.resting_until ? 'Plan limit reached · back at ' + D.dayClock(a.resting_until) : a.error ? a.error : !a.signed_in ? 'Signed out · sign in again' : [a.active ? 'IN USE NOW' : '', a.email && a.email !== a.label ? a.email : '', a.plan ? a.plan.toUpperCase() + ' plan' : '', a.last_used ? 'used ' + D.ago(a.last_used, false) : 'not used yet'].filter(Boolean).join(' · ');
+          return { n:String(i + 1), label:a.alias || a.label || a.email || 'Account', note: t ? t : note, noteFg: t && t[0] === '✓' ? C.green : a.error || (t && t[0] === '✕') ? '#FF8FA2' : '#93A1B0',
+            dot: a.resting_until ? C.amber : a.error || !a.signed_in ? C.err : C.green, canTest:true, canRemove:true, canRename:true, canUp: i > 0,
+            testLabel: s.testing[a.id] ? 'Testing…' : 'Test',
+            test:() => { this.setState(st => ({ testing:{ ...st.testing, [a.id]:true } }));
+              this.raw('plan-test', { provider:p.id, id:a.id }).then(r => { this.load(r); const x = r.test || {}; this.setState(st => ({ testing:{ ...st.testing, [a.id]:false }, tested:{ ...st.tested, [a.id]: x.ok ? '✓ Works · replied in ' + (x.ms / 1000).toFixed(1) + 's' : '✕ ' + (x.error || 'failed').slice(0, 90) } })); },
+                e => { this.setState(st => ({ testing:{ ...st.testing, [a.id]:false } })); this.fail(e); }); },
+            rename:() => { const v = prompt('Display name for this account (leave empty to use the email):', a.alias || ''); if (v !== null) this.act('plan-alias', { provider:p.id, id:a.id, alias:v }); },
+            up:() => this.act('plan-move', { provider:p.id, id:a.id }),
+            rm:() => { if (confirm('Sign ' + (a.label || 'this account') + ' out of the Den? Your ' + p.label + ' account itself is not affected.')) this.act('plan-remove', { provider:p.id, id:a.id }); } }; }),
+        signing: !!lg, idle: !lg,
+        url: lg ? lg.url : '', code: lg ? lg.code : '', showCode: !!(lg && lg.code && p.login_kind === 'device'), askCode: !!(lg && p.login_kind === 'paste' && lg.status !== 'checking'),
+        step1: p.login_kind === 'device' ? '1. Open this link and sign in to the ChatGPT account whose plan you want the Den to use.' : '1. Open this link and choose the Google account that has your Google AI plan.',
+        linkLabel: lg && lg.url ? 'Open the ' + p.company + ' sign-in page' : 'Getting the link…',
+        pasted: paste, onPaste:e => this.setState(st => ({ paste:{ ...st.paste, [p.id]:e.target.value } })),
+        sendLabel: s.sending[p.id] ? 'Checking…' : 'Finish sign-in',
+        sendCode:() => { if (!paste.trim()) return this.say('Paste the code Google showed you first'); this.setState(st => ({ sending:{ ...st.sending, [p.id]:true } }));
+          this.raw('plan-login-code', { login_id:p.login_id, code:paste.trim() }).then(r => { this.setState(st => ({ sending:{ ...st.sending, [p.id]:false }, paste:{ ...st.paste, [p.id]:'' } })); this.load(r);
+            if (r.login && r.login.status === 'failed') this.say(r.login.error || 'Google did not accept that code'); }, e => { this.setState(st => ({ sending:{ ...st.sending, [p.id]:false } })); this.fail(e); }); },
+        waitText: lg && lg.status === 'checking' ? 'Checking the code with Google…' : p.login_kind === 'device' ? 'Waiting for you to finish on the OpenAI page… this updates by itself.' : 'The link works for 15 minutes.',
+        cancel:() => this.act('plan-login-cancel', { login_id:p.login_id }),
+        mainLabel: !p.installed ? (p.installing === 'installing' ? 'Installing the helper… (a minute or two)' : 'Install the ' + p.label + ' helper') : s.starting[p.id] ? 'Starting…' : n ? '+ Sign in another account' : 'Sign in with ' + (p.id === 'gemini_plan' ? 'Google' : p.label),
+        mainBg: !p.installed || n ? 'transparent' : '#FF7B5C', mainFg: !p.installed || n ? '#C2CDD8' : '#1A0A05', mainBd: !p.installed || n ? '1px dashed rgba(255,255,255,0.18)' : '0',
+        main:() => { if (!p.installed) { if (p.installing !== 'installing') this.act('plan-install', { provider:p.id }); return; } if (!s.starting[p.id]) this.start(p); },
+        foot: p.note + (p.installing && p.installing !== 'installing' ? ' Last install: ' + p.installing : '') });
+    });
+    // Claude: the Den's own accounts (Claude Code), managed on the Accounts page.
+    const ca = (D.accounts && D.accounts()) || [];
+    const cOk = ca.filter(a => !a.auth_error).length;
+    cards.push({ name:'Claude', sub:WHAT.claude + ' · Anthropic', init:'C', color:C.coral, tint:tint(C.coral, 0.16), bd: cOk ? 'rgba(111,207,151,0.25)' : 'rgba(255,255,255,0.07)',
+      status: cOk ? cOk + ' READY' : 'NOT SIGNED IN', stFg: cOk ? C.green : C.grey, stBg: tint(cOk ? C.green : C.grey, 0.12),
+      accts: ca.map((a, i) => ({ n:String(i + 1), label:D.acctName ? D.acctName(a) : (a.label || a.id), note:(a.plan ? a.plan + ' plan' : 'Claude plan') + (a.active ? ' · used first' : ''), noteFg:'#93A1B0',
+        dot: a.auth_error ? C.err : C.green, canTest:false, canRemove:false, canRename:false, rename:() => {}, canUp:false, testLabel:'', test:() => {}, up:() => {}, rm:() => {} })),
+      signing:false, idle:true, url:'', code:'', showCode:false, askCode:false, step1:'', linkLabel:'', pasted:'', onPaste:() => {}, sendLabel:'', sendCode:() => {}, waitText:'', cancel:() => {},
+      mainLabel: ca.length ? 'Manage Claude accounts' : 'Add a Claude account', mainBg:'transparent', mainFg:'#C2CDD8', mainBd:'1px dashed rgba(255,255,255,0.18)',
+      main:() => D.go('accounts'), foot:'Claude was already built in: it runs on your Claude plan through Claude Code.' });
+    return { cards, isOff:s.off, msg:s.msg, msgBg: s.ok ? 'rgba(111,207,151,0.12)' : 'rgba(255,84,112,0.12)', msgFg: s.ok ? '#A8EBC4' : '#FFB3C0' };
+  }
+}
+</script>
+</body>
+</html>

@@ -36,6 +36,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Callable, Optional
 
 import db
+import den_scope
 from assistant import timeutil
 
 # due: it has to be finished by its date and goes overdue when it passes.
@@ -860,7 +861,8 @@ def briefing(now: Optional[datetime] = None, calendar: bool = True,
     now = _now(now)
     today = now.date()
     week_end = (today + timedelta(days=UPCOMING_DAYS)).isoformat()
-    evs = sorted(views(db.list_project_events(end=week_end, statuses=["open"]), now), key=_order)
+    # In a request: the workspace on screen only (den_scope.py). The worker's morning push sees everything.
+    evs = sorted(views(den_scope.rows(db.list_project_events(end=week_end, statuses=["open"])), now), key=_order)
     todays = [e for e in evs if e["days_left"] == 0 and not e["overdue"]]
     overdue = [e for e in evs if e["overdue"]]
     upcoming = [e for e in evs if 0 < e["days_left"] <= UPCOMING_DAYS]
@@ -874,10 +876,10 @@ def briefing(now: Optional[datetime] = None, calendar: bool = True,
     week_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()   # task times are stored in UTC
     attention = [{"task_id": t["id"], "title": t.get("title") or t["prompt"][:60], "status": t["status"],
                   "project_name": (db.get_project(t["project_id"]) or {}).get("name")}
-                 for t in db.list_tasks(statuses=["error", "needs_review"])
+                 for t in den_scope.rows(db.list_tasks(statuses=["error", "needs_review"]))
                  if (t.get("finished_at") or t["created_at"]) >= week_ago and not t.get("thread_id")][-8:]
     reminders = []
-    for r in db.list_reminders(["pending"], 50):
+    for r in den_scope.rows(db.list_reminders(["pending"], 50)):
         try:
             due = timeutil.parse_iso(r["due_at"]).astimezone(now.tzinfo)
         except ValueError:
@@ -885,9 +887,9 @@ def briefing(now: Optional[datetime] = None, calendar: bool = True,
         if due.date() == today:
             reminders.append({"id": r["id"], "text": r["text"], "due_at": r["due_at"], "time": timeutil.fmt_time(due)})
     q = db.queue_status()
-    queue = {"running": len(q.get("running_all") or []), "queued": len(db.list_tasks(statuses=["queued"]))}
+    queue = {"running": len(q.get("running_all") or []), "queued": len(den_scope.rows(db.list_tasks(statuses=["queued"])))}
     risk = []
-    for p in db.list_projects(active_only=True):
+    for p in den_scope.projects(db.list_projects(active_only=True)):
         if db.is_general_project(p):
             continue
         h = health(p["id"], now)

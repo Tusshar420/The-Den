@@ -43,6 +43,7 @@ import den_system
 import den_work
 import den_project_links
 import den_areas
+import den_scope
 import den_views
 import documents
 import invites
@@ -90,6 +91,11 @@ async def funnel_only_reaches_alexa(request: Request, call_next):
     if request.headers.get("Tailscale-Funnel-Request") and not (request.method == "POST" and request.url.path == "/alexa"):
         return JSONResponse({"detail": "Not Found"}, status_code=404)
     return await call_next(request)
+
+
+# Strict workspaces (den_scope.py): the browser names its workspace on every request, and only that workspace's
+# data is handed back. Added last so it runs first, before any handler reads the database.
+app.add_middleware(den_scope.ScopeMiddleware)
 
 
 class NoCacheStaticFiles(StaticFiles):
@@ -233,7 +239,7 @@ class ProjectIn(ProjectRecordIn):
     # record that nothing runs in until a folder is linked (POST /projects/{id}/folder).
     path: Optional[str] = None
     # Which workspace it belongs to (a den_areas id: "work", "personal", or one you added).
-    category: str = "work"
+    category: Optional[str] = None   # None: the workspace on screen (den_scope.py), else "work"
     status: Optional[str] = None                      # the stage - db.PROJECT_STATUSES
 
 
@@ -415,7 +421,7 @@ def list_projects():
     return [{**p, "is_general": db.is_general_project(p), "claude_account": accounts.for_project(p["id"], default=default),
              "schedule": crm.schedule(p), "stage": crm.stage_of(p), "progress": crm.progress(p["id"]),
              "client_name": names.get(p.get("client_id")), "last_activity_at": last.get(p["id"])}
-            for p in db.list_projects()]
+            for p in den_scope.projects(db.list_projects())]
 
 
 @app.get("/projects/{project_id}", dependencies=[Depends(require_api_key)])
@@ -538,6 +544,7 @@ def create_project(body: ProjectIn):
     if db.get_project_by_name(name):
         raise HTTPException(status_code=409, detail=f"Project '{name}' already exists")
     path = _project_folder(body.path) if (body.path or "").strip() else ""
+    body.category = body.category or den_scope.current() or "work"   # none picked: the workspace it was made in
     if body.category not in db.project_categories():
         raise HTTPException(status_code=400, detail="category must be one of your workspaces: " + ", ".join(db.project_categories()))
     if body.status is not None and body.status not in db.PROJECT_STATUSES:
@@ -829,7 +836,7 @@ def delete_employee(employee_id: int):
 @app.get("/employee-tasks", dependencies=[Depends(require_api_key)])
 def list_employee_tasks(employee_id: Optional[int] = None, project_id: Optional[int] = None):
     """Tasks assigned to employees (all, or one person's / one project's), open work first."""
-    return db.list_employee_tasks(employee_id, project_id)
+    return den_scope.rows(db.list_employee_tasks(employee_id, project_id))
 
 
 @app.post("/employees/{employee_id}/tasks", dependencies=[Depends(require_api_key)])
@@ -940,7 +947,7 @@ def _project_out(project_id: int) -> dict:
 def list_clients():
     """Every client with project_count, active_projects, contact_count and value (contract value per
     currency: total = every project but lost ones, active = work under way)."""
-    return clients.list_all()
+    return den_scope.clients(clients.list_all())
 
 
 @app.post("/clients", dependencies=[Depends(require_api_key)])
@@ -1012,7 +1019,7 @@ def delete_client_logo(client_id: int):
 @app.get("/contacts", dependencies=[Depends(require_api_key)])
 def list_contacts(client_id: Optional[int] = None):
     """Every contact (or one client's), each with project_ids: the projects it's linked to."""
-    return db.list_contacts(client_id)
+    return den_scope.contacts(db.list_contacts(client_id))
 
 
 @app.post("/contacts", dependencies=[Depends(require_api_key)])
@@ -1115,7 +1122,13 @@ def crm_feed(project_id: Optional[int] = None, client_id: Optional[int] = None, 
     """One project's, client's or contact's activity timeline: open follow-ups ("open") and, newest
     first, activities, stage changes, follow-ups done and (for a project) finished tasks ("items")."""
     try:
-        return activities.feed(project_id, client_id, contact_id)
+        if project_id is not None and not den_scope.project_ok(db.get_project(project_id)):
+            raise HTTPException(status_code=404, detail="Not in this workspace")
+        if contact_id is not None and not den_scope.contacts([db.get_contact(contact_id) or {}]):
+            raise HTTPException(status_code=404, detail="Not in this workspace")
+        feed = activities.feed(project_id, client_id, contact_id)
+        # a client's or contact's feed spans its projects: keep this workspace's
+        return {**feed, "open": den_scope.crm_rows(feed.get("open")), "items": den_scope.crm_rows(feed.get("items"))}
     except activities.ActivityError as e:
         raise _activity_error(e)
 
@@ -1149,7 +1162,7 @@ def list_followups(status: str = "open,done"):
     """Follow-ups for Home and the Calendar, soonest due first: the open ones and those done in the
     last 30 days. Each has due_at, days_left, overdue and what it's on (subject, subject_name)."""
     statuses = [x for x in status.split(",") if x in activities.FOLLOWUP_STATUSES] or None
-    return activities.list_followups(statuses)
+    return den_scope.crm_rows(activities.list_followups(statuses))
 
 
 @app.post("/followups", dependencies=[Depends(require_api_key)])
@@ -1185,7 +1198,8 @@ def crm_dashboard(scope: str = "all", client_id: Optional[int] = None):
     active value by client and workload by due week - for one side (all | work | personal) and maybe one client.
     "counts" is what Home's CRM card shows."""
     try:
-        return crm_reports.dashboard(scope, client_id)
+        # in a workspace the dashboard covers that workspace only, whatever side was asked for
+        return crm_reports.dashboard(den_scope.current() or scope, client_id)
     except crm_reports.ReportError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -1196,6 +1210,8 @@ def crm_report(kind: Literal["client", "project"], item_id: int, format: str = "
     JSON, or a file to download (format=csv | md)."""
     if format not in crm_reports.FORMATS:
         raise HTTPException(status_code=400, detail=f"format must be one of: {', '.join(crm_reports.FORMATS)}")
+    if kind == "project" and not den_scope.project_ok(db.get_project(item_id)):
+        raise HTTPException(status_code=404, detail="Not in this workspace")
     try:
         report = crm_reports.client_report(item_id) if kind == "client" else crm_reports.project_report(item_id)
     except crm_reports.ReportError as e:
@@ -1296,6 +1312,8 @@ def create_task(project_id: int, body: TaskIn):
         # sent the earlier messages, and Claude Code resumes its session plus a
         # catch-up on what the other models said (worker.py).
         thread_root = db.get_task(thread_id)
+        if thread_root and not den_scope.row_ok(thread_root):   # another workspace's chat
+            raise HTTPException(status_code=404, detail="Not in this workspace")
         # "@octopus ..." goes to Octopus itself; the chat's model never sees it.
         if octopus_service.mentions_octopus(body.prompt):
             try:
@@ -1467,7 +1485,7 @@ def restore_task(task_id: int):
 
 @app.get("/bin", dependencies=[Depends(require_api_key)])
 def list_bin():
-    return {"items": db.list_bin(), "keep_days": db.BIN_DAYS}
+    return {"items": den_scope.rows(db.list_bin()), "keep_days": db.BIN_DAYS}
 
 
 @app.delete("/bin/{task_id}", dependencies=[Depends(require_api_key)])
@@ -1912,7 +1930,7 @@ def _pad_check_event(eid):
 
 @app.get("/pad", dependencies=[Depends(require_api_key)])
 def pad_list():
-    return {"items": pad.list_notes()}
+    return {"items": den_scope.rows(pad.list_notes())}
 
 
 def _pad_images(ids: Optional[list]) -> list:
@@ -2036,7 +2054,7 @@ class ChecklistApplyIn(BaseModel):
 
 @app.get("/checklist", dependencies=[Depends(require_api_key)])
 def checklist_list(project_id: Optional[int] = None):
-    return {"items": checklist.list_items(project_id)}
+    return {"items": den_scope.rows(checklist.list_items(project_id))}
 
 
 @app.post("/checklist", dependencies=[Depends(require_api_key)])
@@ -2161,8 +2179,8 @@ def list_timeline(start: Optional[str] = None, end: Optional[str] = None, projec
     """The calendar: every project's items between start and end (YYYY-MM-DD,
     inclusive), plus each active project's on-track / at-risk read."""
     statuses = [s for s in status.split(",") if s in timeline.STATUSES] or None
-    events = timeline.views(db.list_project_events(project_id, start, end, statuses))
-    health_by = {p["id"]: timeline.health(p["id"]) for p in db.list_projects(active_only=True)
+    events = timeline.views(den_scope.rows(db.list_project_events(project_id, start, end, statuses)))
+    health_by = {p["id"]: timeline.health(p["id"]) for p in den_scope.projects(db.list_projects(active_only=True))
                  if not db.is_general_project(p) and (project_id is None or p["id"] == project_id)}
     return {"events": events, "health": health_by, "kinds": timeline.KINDS, "today": timeline.today().isoformat(),
             "repeats": timeline.REPEATS, "invites": invites.available()}
@@ -2416,7 +2434,7 @@ def _phase_or_404(phase_id: int) -> dict:
 @app.get("/phases", dependencies=[Depends(require_api_key)])
 def all_phases():
     """Every project's phases with their progress, and each project's autopilot - the dashboard's overview."""
-    projects = [p for p in db.list_projects(active_only=True) if db.list_phases(p["id"])]
+    projects = [p for p in den_scope.projects(db.list_projects(active_only=True)) if db.list_phases(p["id"])]
     return {"projects": {p["id"]: phases.project_view(p["id"]) for p in projects}, "modes": phases.MODES}
 
 
@@ -3457,7 +3475,7 @@ class RecipeRunIn(BaseModel):
 
 @app.get("/recipes", dependencies=[Depends(require_api_key)])
 def list_recipes():
-    return db.list_recipes()
+    return den_scope.rows(db.list_recipes())
 
 
 @app.post("/recipes", dependencies=[Depends(require_api_key)])
@@ -3555,7 +3573,7 @@ def _check_schedule(cadence: str, time_: Optional[str], weekday: Optional[int], 
 
 @app.get("/schedules", dependencies=[Depends(require_api_key)])
 def list_schedules():
-    return db.list_schedules()
+    return den_scope.rows(db.list_schedules())
 
 
 @app.post("/schedules", dependencies=[Depends(require_api_key)])

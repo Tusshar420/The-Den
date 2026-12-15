@@ -31,6 +31,7 @@ from pydantic import BaseModel
 import clients
 import crm
 import db
+import den_scope
 import team
 
 KINDS = ("client", "lead", "vendor", "team")
@@ -165,7 +166,7 @@ def contacts_view() -> list[dict[str, Any]]:
     _init()
     meta = {m["contact_id"]: m for m in _rows("SELECT * FROM den_contact_meta")}
     clients_by_id = {c["id"]: c for c in db.list_clients()}
-    projects = [p for p in db.list_projects() if not db.is_general_project(p)]
+    projects = [p for p in den_scope.projects(db.list_projects()) if not db.is_general_project(p)]   # this workspace's
     by_id = {p["id"]: p for p in projects}
     by_client: dict[int, list[dict[str, Any]]] = {}
     for p in projects:
@@ -174,7 +175,7 @@ def contacts_view() -> list[dict[str, Any]]:
     staff_emails = {(e.get("email") or "").lower() for e in db.list_employees() if e.get("email")}
     key_of: set[int] = {r["contact_id"] for r in _rows("SELECT contact_id FROM project_contacts WHERE role = 'key'")}
     out = []
-    for c in db.list_contacts():
+    for c in den_scope.contacts(db.list_contacts()):
         m = meta.get(c["id"]) or {}
         client = clients_by_id.get(c.get("client_id"))
         kind = m.get("kind")
@@ -343,7 +344,7 @@ def team_view() -> dict[str, Any]:
                       "capacity": m.get("capacity") or DEFAULT_CAPACITY, "leave_allowance": allowance,
                       "leave_used": used, "leave_left": max(0, allowance - used)})
     tasks = []
-    for t in db.list_employee_tasks():
+    for t in den_scope.rows(db.list_employee_tasks()):   # the workspace on screen's tasks only
         p = projects.get(t.get("project_id"))
         tasks.append({**t, "stage": stage_of(t, review.get(t["id"], False)),
                       "project_name": p["name"] if p else None})

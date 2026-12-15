@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Expressive Reel Studio — Mode Selector</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172b2a;background:#f2f5f2;line-height:1.5}
+*{box-sizing:border-box}body{margin:0;padding:36px 20px}main{max-width:1080px;margin:auto}
+.eyebrow{font-size:12px;font-weight:750;letter-spacing:2px;text-transform:uppercase;color:#276258}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.12;margin:12px 0}p{color:#52625e;max-width:72ch}
+.banner{background:#173e37;color:#fff;border-radius:18px;padding:18px 22px;margin:24px 0}
+.banner strong{color:#f3d394}.layout{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.panel{background:#fff;border:1px solid #d5e0d9;border-radius:20px;padding:26px;min-width:0}
+h2{font-size:20px;margin:0 0 18px}label{display:block;font-size:13px;font-weight:700;margin:16px 0 6px}
+input,select,textarea{font:inherit;width:100%;padding:12px;border:1px solid #baccc2;border-radius:9px;color:#172b2a;background:#fff}
+textarea{resize:vertical;min-height:76px}input:focus,select:focus,textarea:focus{outline:3px solid #b5d7ca;outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.mode-info{padding:16px;background:#f3f8f5;border-radius:12px;margin-top:14px}
+.mode-info p{font-size:13px;margin:7px 0}.pill{font-size:12px;background:#dceee3;color:#184c38;padding:5px 8px;border-radius:6px;display:inline-block;margin:4px 5px 0 0}
+#prompt{min-height:475px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.6;background:#fcfdfb}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button{font:inherit;font-weight:650;border:0;border-radius:9px;padding:11px 15px;cursor:pointer;background:#1b5d4e;color:#fff}
+button.secondary{background:#edf3ee;color:#184737}button:focus-visible{outline:3px solid #b5d7ca;outline-offset:3px}
+.small{font-size:12px;line-height:1.6}.status{font-size:13px;min-height:24px;margin:10px 0 0;color:#1b5d4e}
+footer{margin:22px 2px;font-size:12px;color:#596961}@media(max-width:760px){.layout{grid-template-columns:1fr}.panel{padding:20px}body{padding:24px 14px}#prompt{min-height:390px}}
+</style></head><body><main>
+<div class="eyebrow">Expressive Reel Studio</div><h1>Choose the effort.<br>Keep the quality floor.</h1>
+<p>Build a brief for the Claude skill. Low uses fewer variations and more reusable assets. Normal balances craft and effort. Best allows more nuanced performance and refinement.</p>
+<div class="banner"><strong>Full HD in every mode.</strong> 1080 × 1920 · 30 fps · clear speech · readable captions · appropriate expression</div>
+<div class="layout"><section class="panel"><h2>Your video brief</h2>
+<label for="mode">Production mode</label><select id="mode"><option value="low">Low — economical</option><option value="normal" selected>Normal — balanced</option><option value="best">Best — more refined</option></select>
+<div id="mode-info" class="mode-info" aria-live="polite"></div>
+<label for="topic">Topic</label><textarea id="topic" placeholder="What should the viewer understand?"></textarea>
+<label for="audience">Audience</label><input id="audience" placeholder="For example: AYUSH doctors or general viewers">
+<div class="row"><div><label for="language">Language</label><select id="language"><option>Hindi/Hinglish</option><option>Hindi</option><option>English</option></select></div>
+<div><label for="duration">Duration in seconds</label><input id="duration" type="number" min="5" max="180" value="30"></div></div>
+<label for="reference">Reference video / attachment note</label><input id="reference" value="https://www.instagram.com/reels/Dg5EP5iSb2x/">
+<label for="brand">Brand / approved assets</label><input id="brand" value="Unbranded; use only assets I supply or authorize">
+<p class="small">The linked reel has not been verified in this package. Attach the actual video for a source-specific match. Choosing a mode does not authorize spending.</p>
+</section><section class="panel"><h2>Ready-to-copy prompt</h2><label for="prompt">Generated brief</label><textarea id="prompt" readonly></textarea>
+<div class="actions"><button id="copy" type="button">Copy prompt</button><button id="download" type="button" class="secondary">Download brief</button></div><p id="status" class="status" role="status"></p>
+<p class="small">Upload the complete skill ZIP to Claude first. Then paste this prompt and attach the reference / approved assets.</p>
+</section></div>
+<footer>This local form only creates a brief. It does not generate video, send your inputs to a server, alter Claude's settings, select a Claude model or measure token savings. Provider credits and model tokens are separate.</footer>
+</main><script>
+const profiles={"low": {"label": "Low", "shots": [3, 4], "hooks": 1, "rounds": 1, "words": 700, "summary": "Reuse one approved character or subject system and a small pose library. Simple purposeful motion; no exploratory asset batches."}, "normal": {"label": "Normal", "shots": [5, 7], "hooks": 3, "rounds": 2, "words": 1400, "summary": "A balanced production with scene-specific expression, directed gestures, natural speech, limited camera variety and layered but restrained sound."}, "best": {"label": "Best", "shots": [6, 10], "hooks": 5, "rounds": 3, "words": 2400, "summary": "More nuanced acting, continuity checks, considered lighting and detail, selective micro-expressions and additional targeted refinement. Not more effects by default."}};
+const $=(id)=>document.getElementById(id);
+function update(){
+ const mode=$('mode').value,p=profiles[mode];
+ const n=Number($('duration').value),duration=Number.isFinite(n)&&n>0?n:30;
+ const prompt=[
+ 'Use the expressive-reel-studio skill.',`Mode: ${p.label}`,
+ `Topic: ${$('topic').value.trim()||'[ENTER TOPIC]'}`,
+ `Audience: ${$('audience').value.trim()||'[ENTER AUDIENCE]'}`,
+ `Language: ${$('language').value}`,`Duration: ${duration} seconds`,
+ 'Output: 1080 × 1920, 9:16, 30 fps, MP4.',
+ `Reference: ${$('reference').value.trim()||'No reference; propose an original style.'}`,
+ `Brand / assets: ${$('brand').value.trim()||'Unbranded'}`,'',
+ 'Use a meaningful hook with an honest payoff, attractive cohesive colours, natural speech and purposeful pauses, appropriate facial emotions and gestures where characters exist, readable captions and supportive background sound.',
+ 'Inspect the exact reference when accessible. Do not invent observations or import the earlier reference style.',
+ 'Keep the chosen mode budget. Reuse approved assets, avoid unnecessary variations and regenerate only defective parts. Do not lower the Full HD floor.',
+ 'External paid generation is not authorized by this brief. Use existing authorized tools/assets, or clearly identify the missing permission.',
+ 'Render and inspect when the required tools and assets exist. Deliver only real files, and label any preview, unreviewed render or production package honestly.'
+ ].join('\n');
+ $('prompt').value=prompt;
+ const info=$('mode-info');info.replaceChildren();
+ const strong=document.createElement('strong');strong.textContent=p.label;info.append(strong);
+ const paragraph=document.createElement('p');paragraph.textContent=p.summary;info.append(paragraph);
+ for(const s of [`${p.shots[0]}–${p.shots[1]} shots / 30 s`,`≤ ${p.hooks} hooks`,`≤ ${p.rounds} polish rounds`]){
+  const span=document.createElement('span');span.className='pill';span.textContent=s;info.append(span);
+ }
+ $('status').textContent='';
+}
+for(const id of ['mode','topic','audience','language','duration','reference','brand'])$(id).addEventListener('input',update);
+$('copy').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText($('prompt').value);$('status').textContent='Prompt copied.';}
+ catch{ $('prompt').focus();$('prompt').select();$('status').textContent='Prompt selected. Use your browser’s Copy command.';}
+});
+$('download').addEventListener('click',()=>{
+ const blob=new Blob([$('prompt').value+'\n'],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=`reel-brief-${$('mode').value}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+ $('status').textContent='Brief downloaded. No video has been generated.';
+});
+update();
+</script></body></html>

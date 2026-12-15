@@ -1,0 +1,16 @@
+{
+  "name": "higgsfield_studio",
+  "version": "1.0.0",
+  "description": "Higgsfield section of Reel Studio: make AI videos (Kling 3.0) from a text description, saved next to your reels.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "max_videos_kept": {"type": "integer", "default": 60},
+    "wait_minutes": {"type": "integer", "default": 25}
+  },
+  "secrets": ["HIGGSFIELD_KEY_ID", "HIGGSFIELD_KEY_SECRET"],
+  "capabilities": [],
+  "hot_reload": true
+}

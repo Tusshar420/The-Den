@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "mode": "normal",
+  "brief": {
+    "topic": "Fictional illustration: one clear visual idea",
+    "audience": "Creators learning to simplify a composition",
+    "language": "Hindi",
+    "duration_seconds_requested": 30,
+    "cta": null,
+    "brand": "unbranded",
+    "note": "Original fictional sample, not an analysis of any Instagram reel. Timings are estimated."
+  },
+  "reference": {
+    "url": "",
+    "status": "not-requested",
+    "video_inspected": false,
+    "audio_inspected": false,
+    "observations": []
+  },
+  "output": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "video_codec": "h264",
+    "pixel_format": "yuv420p",
+    "audio_codec": "aac",
+    "audio_sample_rate": 48000,
+    "crf": 18,
+    "audio_bitrate_kbps": 192,
+    "container": "mp4",
+    "allow_automatic_resolution_downgrade": false,
+    "duration_frames": 900,
+    "audio_required": true
+  },
+  "limits": {
+    "label": "Normal",
+    "hook_candidates_max": 3,
+    "style_directions_max": 1,
+    "shots_per_30s": [
+      5,
+      7
+    ],
+    "unique_setups_max": 4,
+    "expression_library_max": 5,
+    "gesture_library_max": 5,
+    "sfx_events_per_30s_max": 7,
+    "optional_polish_rounds_max": 2,
+    "planning_words_max": 1400,
+    "final_response_words_target": [
+      120,
+      240
+    ],
+    "generation_caps": {
+      "image_candidates": 5,
+      "video_candidates": 5,
+      "video_seconds": 35,
+      "tts_requests": 3,
+      "music_candidates": 1,
+      "sfx_candidates": 2
+    },
+    "read": [
+      "modes/normal.md",
+      "references/visual-direction.md",
+      "references/performance-voice.md",
+      "references/audio-motion.md"
+    ],
+    "approach": "A balanced production with scene-specific expression, directed gestures, natural speech, limited camera variety and layered but restrained sound."
+  },
+  "authorization": {
+    "external_generation_allowed": false,
+    "permission_source": null
+  },
+  "budget": {
+    "caps": {
+      "image_candidates": 5,
+      "video_candidates": 5,
+      "video_seconds": 35,
+      "tts_requests": 3,
+      "music_candidates": 1,
+      "sfx_candidates": 2
+    },
+    "used": {
+      "image_candidates": 0,
+      "video_candidates": 0,
+      "video_seconds": 0,
+      "tts_requests": 0,
+      "music_candidates": 0,
+      "sfx_candidates": 0
+    },
+    "reservations": []
+  },
+  "style": {
+    "basis": "proposed",
+    "palette": "warm-editorial",
+    "colors": {
+      "background": "#F7F3EA",
+      "text": "#202329",
+      "support": "#165B57",
+      "accent": "#C3543D",
+      "on_support": "#FFFFFF"
+    },
+    "text_pairs": [
+      {
+        "foreground": "#202329",
+        "background": "#F7F3EA"
+      },
+      {
+        "foreground": "#FFFFFF",
+        "background": "#165B57"
+      }
+    ],
+    "character_present": true,
+    "character_master_asset": "pending:original-host-master-not-yet-generated"
+  },
+  "timing_basis": "estimated",
+  "hook": "इतने सारे रंग... फिर भी नज़र कहाँ जाए?",
+  "payoff": "A cluttered frame becomes a clear composition with one primary message.",
+  "shots": [
+    {
+      "id": "S01",
+      "setup_id": "studio-master",
+      "start_frame": 0,
+      "end_frame": 150,
+      "purpose": "Introduce a recognisable visual problem",
+      "visual_action": "A fictional host looks from competing graphic cards to the viewer.",
+      "camera": "locked medium framing; slight motivated reframing only",
+      "transition": "straight cut on new thought, except opening and final hold",
+      "spoken_text": "इतने सारे रंग... फिर भी नज़र कहाँ जाए?",
+      "emotion": "curious",
+      "gaze": "from cards to viewer",
+      "gesture": "one small open-palm question",
+      "delivery": "Curious, not exaggerated; brief pause after रंग.",
+      "pause_after_ms": 350,
+      "captions": [],
+      "display_copy": "इतने सारे रंग…\nनज़र कहाँ जाए?",
+      "caption_note": "Generate verbatim subtitles and align only after final voice; display_copy is not a transcript.",
+      "sound": "Optional licensed instrumental bed beneath narration; no mandatory effect."
+    },
+    {
+      "id": "S02",
+      "setup_id": "studio-master",
+      "start_frame": 150,
+      "end_frame": 360,
+      "purpose": "Make the problem clear",
+      "visual_action": "The competing cards settle; the host selects one blank central card.",
+      "camera": "locked medium framing; slight motivated reframing only",
+      "transition": "straight cut on new thought, except opening and final hold",
+      "spoken_text": "सब कुछ ध्यान माँग रहा है। तो पहले तय करें—दिखाना क्या है?",
+      "emotion": "thoughtful",
+      "gaze": "toward selected card",
+      "gesture": "a precise point, then settle",
+      "delivery": "A natural thought break after the first sentence.",
+      "pause_after_ms": 450,
+      "captions": [],
+      "display_copy": "पहले तय करें—\nदिखाना क्या है?",
+      "caption_note": "Generate verbatim subtitles and align only after final voice; display_copy is not a transcript.",
+      "sound": "Optional licensed instrumental bed beneath narration; no mandatory effect."
+    },
+    {
+      "id": "S03",
+      "setup_id": "studio-master",
+      "start_frame": 360,
+      "end_frame": 660,
+      "purpose": "Demonstrate a simpler visual hierarchy",
+      "visual_action": "One headline takes focus; the remaining elements shrink into supporting roles.",
+      "camera": "locked medium framing; slight motivated reframing only",
+      "transition": "straight cut on new thought, except opening and final hold",
+      "spoken_text": "एक मुख्य बात। एक साफ़ फ़्रेम। बाकी चीज़ें उसी बात का साथ दें।",
+      "emotion": "understanding",
+      "gaze": "between main headline and viewer",
+      "gesture": "one measured presentation gesture",
+      "delivery": "Warm and clear; do not pause mechanically after every word.",
+      "pause_after_ms": 300,
+      "captions": [],
+      "display_copy": "एक मुख्य बात।\nएक साफ़ फ़्रेम।",
+      "caption_note": "Generate verbatim subtitles and align only after final voice; display_copy is not a transcript.",
+      "sound": "Optional licensed instrumental bed beneath narration; no mandatory effect."
+    },
+    {
+      "id": "S04",
+      "setup_id": "studio-master",
+      "start_frame": 660,
+      "end_frame": 900,
+      "purpose": "Pay off the opening with a visible change",
+      "visual_action": "The host relaxes beside the simplified frame; hold the clean ending.",
+      "camera": "locked medium framing; slight motivated reframing only",
+      "transition": "straight cut on new thought, except opening and final hold",
+      "spoken_text": "अब फ़्रेम शांत है... और संदेश साफ़। हर चीज़ जोड़ना ज़रूरी नहीं।",
+      "emotion": "reassured",
+      "gaze": "toward viewer",
+      "gesture": "hands settle, subtle nod",
+      "delivery": "Gentle resolution, preserve final word and breath.",
+      "pause_after_ms": 500,
+      "captions": [],
+      "display_copy": "हर चीज़ जोड़ना\nज़रूरी नहीं।",
+      "caption_note": "Generate verbatim subtitles and align only after final voice; display_copy is not a transcript.",
+      "sound": "Optional licensed instrumental bed beneath narration; no mandatory effect."
+    }
+  ],
+  "assets": [],
+  "usage": {
+    "measured_input_tokens": null,
+    "measured_output_tokens": null,
+    "measured_external_cost": null,
+    "cost_currency": null
+  },
+  "review": {
+    "visual_playback": "unreviewed",
+    "audio_listening": "unreviewed",
+    "captions": "unreviewed",
+    "identity_and_hands": "unreviewed",
+    "facts_and_rights": "unreviewed",
+    "technical_export": "unreviewed"
+  },
+  "delivery_status": "production-package"
+}

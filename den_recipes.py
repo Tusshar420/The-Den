@@ -30,6 +30,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 import db
+import den_scope
 from assistant import timeutil
 
 log = logging.getLogger("den.recipes")
@@ -62,6 +63,7 @@ def _ensure() -> None:
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         )""")
+        db.ensure_area_column(conn, "den_recipes")   # the workspace it was made in (den_scope.py)
         conn.execute("""CREATE TABLE IF NOT EXISTS den_recipe_runs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             recipe_id INTEGER NOT NULL,
@@ -125,8 +127,9 @@ def _legacy_recipe(r: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_all() -> list[dict[str, Any]]:
-    own = [{**r, "id": f"d{r['id']}", "source": "den", "note": ""} for r in list_own()]
-    return own + [_legacy_schedule(s) for s in db.list_schedules()] + [_legacy_recipe(r) for r in db.list_recipes()]
+    # the workspace on screen only (den_scope.py); the scheduler itself still runs every workspace's
+    own = [{**r, "id": f"d{r['id']}", "source": "den", "note": ""} for r in den_scope.rows(list_own())]
+    return own + [_legacy_schedule(s) for s in den_scope.rows(db.list_schedules())] + [_legacy_recipe(r) for r in den_scope.rows(db.list_recipes())]
 
 
 class RecipeIn(BaseModel):
@@ -195,6 +198,7 @@ def create(body: RecipeIn) -> dict[str, Any]:
                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                            (body.name.strip() or "New recipe", 1 if body.enabled else 0, body.trig, json.dumps([1 if d else 0 for d in body.days]),
                             body.time, body.event, json.dumps(body.steps), body.icon, now, now))
+        db._tag(conn, "den_recipes", cur.lastrowid)
         conn.commit()
     return {**get(cur.lastrowid), "id": f"d{cur.lastrowid}", "source": "den"}
 

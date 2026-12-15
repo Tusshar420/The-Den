@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import db
+import den_scope
 import router
 from assistant import capabilities as cap
 from octopus import registry
@@ -72,7 +73,9 @@ def general_project() -> dict[str, Any]:
 
 
 def real_projects() -> list[dict[str, Any]]:
-    return [p for p in db.list_projects(active_only=True) if not db.is_general_project(p)]
+    """In a request: only the workspace on screen's projects (den_scope.py), so a request is never routed into,
+    or offered, a project from another workspace."""
+    return [p for p in den_scope.projects(db.list_projects(active_only=True)) if not db.is_general_project(p)]
 
 
 def _name_pattern(name: str) -> Optional[re.Pattern]:
@@ -275,7 +278,7 @@ def build_plan(text: str, *, project_id: Optional[int] = None, force_model: Opti
     project_from = ""
     if project_id is not None:
         project = db.get_project(project_id)
-        if not project:
+        if not project or not den_scope.project_ok(project):
             raise ValueError("Project not found")
         project_from = "you chose it"
     elif thread_root:
@@ -313,10 +316,16 @@ def build_plan(text: str, *, project_id: Optional[int] = None, force_model: Opti
 
     # ---- model
     candidate_ids = None
+    model_swap = ""
+    forced = None
     if force_model and force_model != "auto":
         forced = router.get_model(force_model)
         if not forced:
             raise ValueError(f"Unknown model '{force_model}'")
+    if forced and category == "image" and forced.get("modality") != "image":
+        # A text model can't draw: a picture request goes to the picture models instead.
+        model_swap = f"{forced.get('label', forced['id'])} can't make pictures"
+    elif forced:
         overrides["model"] = forced["id"]
         candidate_ids = [forced["id"]]
     elif thread_root and (db.get_thread_model(thread_root["id"]) or thread_root.get("model_id")):
@@ -409,6 +418,7 @@ def build_plan(text: str, *, project_id: Optional[int] = None, force_model: Opti
 
     return {
         "request": text,
+        "model_swap": model_swap,
         "images": list(images or []),
         "title": _short(text, 60),
         "source": source,
@@ -504,8 +514,10 @@ def log_events(task: dict[str, Any], plan: dict[str, Any], decided_by: str = "au
     if plan.get("project") and not plan["project"]["is_general"]:
         note(f"Selected {plan['project']['name']}" + (f" ({plan['project']['how']})" if plan["project"].get("how") else ""))
     m = plan.get("model") or {}
+    if plan.get("model_swap"):
+        note(f"{plan['model_swap']}, so it used {m.get('label', m.get('id', 'a picture model'))} instead")
     note(f"Chose the {plan['agent']['label']} on {m.get('label', m.get('id', 'a model'))}"
-         + (" - you picked it" if decided_by == "user" else ""))
+         + (" - you picked it" if decided_by == "user" and not plan.get("model_swap") else ""))
     if plan.get("tools"):
         note("Tools: " + ", ".join(t["label"] for t in plan["tools"]))
     if plan.get("read_only"):

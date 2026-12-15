@@ -763,6 +763,9 @@ async def run_claude_task(prompt: str, project_path: str, task_id: int,
                         text = describe_tool(block.get("name", ""), block.get("input") or {}, project_path)
                         if text:
                             db.add_task_event(task_id, "tool", text)
+                    elif isinstance(block, dict) and block.get("type") == "text" and str(block.get("text") or "").strip():
+                        # Claude's own words while it works: show them in the chat as they come.
+                        db.add_task_event(task_id, "say", str(block["text"]))
                     elif isinstance(block, dict) and block.get("type") == "thinking":
                         db.set_current_step(task_id, "Thinking")
             elif kind == "user" and any(isinstance(b, dict) and b.get("type") == "tool_result"

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:16px; padding:{{ pad }}; box-sizing:border-box; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:48px 20px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+      <div style="font-size:18px; font-weight:750;">Reel Studio isn't switched on</div>
+      <div style="font-size:13.5px; line-height:1.6; color:#93A1B0; max-width:420px;">The reel_studio module is off on this Den. Switch it on under Settings, Modules.</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isOn }}" hint-placeholder-val="{{ true }}">
+    <!-- header -->
+    <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+      <div style="flex:1 1 300px; min-width:0;">
+        <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.14em; color:#6B7A8A;">REEL STUDIO</div>
+        <div style="font-size:{{ titleSize }}; font-weight:800; letter-spacing:-.02em; margin-top:4px;">Cartoon reels, made for you</div>
+        <div style="font-size:13px; color:#93A1B0; margin-top:4px; line-height:1.5;">{{ subtitle }}</div>
+      </div>
+      <sc-if value="{{ notRunning }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ makeNew }}" style="height:40px; padding:0 18px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">{{ makeLabel }}</button>
+      </sc-if>
+    </div>
+
+    <!-- what's running -->
+    <sc-if value="{{ running }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:10px; padding:16px 18px; border-radius:18px; background:rgba(127,178,255,0.08); border:1px solid rgba(127,178,255,0.25);">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <span style="width:9px; height:9px; border-radius:50%; background:#7FB2FF; animation:denPulse 1.4s infinite;"></span>
+          <div style="flex:1 1 240px; min-width:0; font-size:13.5px; font-weight:650;">{{ jobMsg }}</div>
+          <span style="font-family:'JetBrains Mono', monospace; font-size:12px; color:#93A1B0;">{{ jobPct }}</span>
+          <button onClick="{{ stopRun }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.14); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Stop</button>
+        </div>
+        <div style="height:6px; border-radius:99px; background:rgba(255,255,255,0.07); overflow:hidden;"><div style="height:100%; width:{{ jobPct }}; background:#7FB2FF; transition:width .4s;"></div></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <sc-for list="{{ steps }}" as="st" hint-placeholder-count="4"><span style="padding:3px 10px; border-radius:99px; font-size:11.5px; font-weight:650; background:{{ st.bg }}; color:{{ st.fg }};">{{ st.label }}</span></sc-for>
+        </div>
+      </section>
+    </sc-if>
+    <sc-if value="{{ jobError }}" hint-placeholder-val="{{ false }}"><div style="padding:11px 14px; border-radius:12px; background:rgba(255,84,112,0.1); border:1px solid rgba(255,84,112,0.28); font-size:13px; color:#FFB3C0;">The last run didn't finish: {{ jobError }}</div></sc-if>
+    <sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px; border-radius:12px; background:{{ msgBg }}; font-size:13px; color:{{ msgFg }};">{{ msg }}</div></sc-if>
+
+    <!-- setup checks -->
+    <sc-if value="{{ hasWarnings }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <sc-for list="{{ warnings }}" as="w" hint-placeholder-count="2"><span style="padding:6px 11px; border-radius:10px; background:rgba(255,181,71,0.09); border:1px solid rgba(255,181,71,0.25); font-size:12.5px; color:#FFD9A0;">{{ w }}</span></sc-for>
+      </div>
+    </sc-if>
+
+    <!-- tabs -->
+    <div style="display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(20,28,38,0.5); border:1px solid rgba(255,255,255,0.06); align-self:flex-start; flex-wrap:wrap;">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="height:34px; padding:0 16px; border-radius:9px; border:0; cursor:pointer; white-space:nowrap; font-family:inherit; font-size:13px; font-weight:650; background:{{ t.bg }}; color:{{ t.fg }};">{{ t.label }}</button></sc-for>
+    </div>
+
+    <!-- ===================== CREATE (step by step) ===================== -->
+    <sc-if value="{{ tabCreate }}" hint-placeholder-val="{{ false }}">
+      <dc-import name="DenReelCreate" data="{{ data }}" cmd="{{ cmdFn }}" say="{{ sayFn }}" go-tab="{{ goTabFn }}" is-phone="{{ isPhone }}" hint-size="100%,0px"></dc-import>
+    </sc-if>
+
+    <!-- ===================== CHARACTERS ===================== -->
+    <sc-if value="{{ tabCast }}" hint-placeholder-val="{{ false }}">
+      <dc-import name="DenReelCast" data="{{ data }}" cmd="{{ cmdFn }}" say="{{ sayFn }}" is-phone="{{ isPhone }}" hint-size="100%,0px"></dc-import>
+    </sc-if>
+
+    <!-- ===================== SKILLS ===================== -->
+    <sc-if value="{{ tabSkills }}" hint-placeholder-val="{{ false }}">
+      <dc-import name="DenReelSkills" is-phone="{{ isPhone }}" hint-size="100%,0px"></dc-import>
+    </sc-if>
+
+    <!-- ===================== HIGGSFIELD ===================== -->
+    <sc-if value="{{ tabHiggs }}" hint-placeholder-val="{{ false }}">
+      <dc-import name="DenReelHiggsfield" is-phone="{{ isPhone }}" hint-size="100%,0px"></dc-import>
+    </sc-if>
+
+    <!-- ===================== REELS ===================== -->
+    <sc-if value="{{ tabReels }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <sc-for list="{{ filters }}" as="fl" hint-placeholder-count="4"><button onClick="{{ fl.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ fl.bd }}; background:{{ fl.bg }}; color:{{ fl.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:600;">{{ fl.label }}</button></sc-for>
+      </div>
+      <sc-if value="{{ noReels }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding:48px 20px; border-radius:20px; border:1px dashed rgba(255,255,255,0.12);">
+          <div style="font-size:16px; font-weight:750;">{{ emptyTitle }}</div>
+          <div style="font-size:13px; color:#93A1B0; max-width:440px; line-height:1.6;">{{ emptyText }}</div>
+        </div>
+      </sc-if>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax({{ cardMin }}, 1fr)); gap:14px;">
+        <sc-for list="{{ reels }}" as="r" hint-placeholder-count="3">
+          <div style="display:flex; flex-direction:column; border-radius:18px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); overflow:hidden;">
+            <div style="position:relative; aspect-ratio:9/16; background:#0B1016; display:grid; place-items:center;">
+              <sc-if value="{{ r.hasVideo }}" hint-placeholder-val="{{ false }}">
+                <video src="{{ r.video }}" poster="{{ r.poster }}" ref="{{ vidRef }}" controls="controls" playsinline preload="none" style="width:100%; height:100%; object-fit:cover; display:block;"></video>
+              </sc-if>
+              <sc-if value="{{ r.noVideo }}" hint-placeholder-val="{{ true }}">
+                <div style="padding:20px; text-align:center; font-size:13px; color:{{ r.placeFg }}; line-height:1.5;">{{ r.placeText }}</div>
+              </sc-if>
+              <span style="position:absolute; top:10px; left:10px; padding:3px 9px; border-radius:99px; font-size:11px; font-weight:750; background:{{ r.badgeBg }}; color:{{ r.badgeFg }};">{{ r.badge }}</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; padding:12px 14px 14px;">
+              <div style="font-size:14px; font-weight:700; line-height:1.3;">{{ r.title }}</div>
+              <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">{{ r.meta }}</div>
+              <div style="font-size:12.5px; color:#C2CDD8; line-height:1.5; white-space:pre-wrap; max-height:96px; overflow:auto;">{{ r.caption }}</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <sc-if value="{{ r.canReview }}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{ r.approve }}" style="height:30px; padding:0 12px; border-radius:9px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; background:#6FCF97; color:#06190F;">Approve</button>
+                  <button onClick="{{ r.reject }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Reject</button>
+                </sc-if>
+                <sc-if value="{{ r.hasVideo }}" hint-placeholder-val="{{ false }}">
+                  <a href="{{ r.video }}" download="{{ r.file }}" style="height:30px; display:inline-flex; align-items:center; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); font-size:12px; color:#C2CDD8; text-decoration:none;">Download</a>
+                  <button onClick="{{ r.copy }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">{{ r.copyLabel }}</button>
+                </sc-if>
+                <sc-if value="{{ r.canPost }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ r.posted }}" style="height:30px; padding:0 12px; border-radius:9px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; background:#A58BFF; color:#120A2A;">Mark as posted</button>
+                </sc-if>
+                <sc-if value="{{ r.canEdit }}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{ r.remake }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Remake…</button>
+                  <button onClick="{{ r.rerender }}" title="Same script, made again with the characters as they are now" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Make video again</button>
+                  <button onClick="{{ r.del }}" title="Delete this reel" style="height:30px; padding:0 10px; border-radius:9px; border:1px solid rgba(255,84,112,0.3); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#FF8AA0;">Delete</button>
+                </sc-if>
+              </div>
+              <sc-if value="{{ r.showScript }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; flex-direction:column; gap:5px; padding:10px; border-radius:10px; background:rgba(0,0,0,0.2);">
+                  <sc-for list="{{ r.lines }}" as="l" hint-placeholder-count="3"><div style="font-size:12px; line-height:1.45; color:#C2CDD8;"><b style="color:#E8EEF3;">{{ l.who }}:</b> {{ l.text }}</div></sc-for>
+                </div>
+              </sc-if>
+              <button onClick="{{ r.toggleScript }}" style="align-self:flex-start; height:24px; padding:0; border:0; background:transparent; cursor:pointer; font-family:inherit; font-size:12px; color:#7FB2FF;">{{ r.scriptLabel }}</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- ===================== RESEARCH ===================== -->
+    <sc-if value="{{ tabResearch }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div>
+          <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A;">🔥 TRENDING HASHTAGS</div>
+          <div style="font-size:12.5px; color:#93A1B0; margin-top:4px; line-height:1.5;">Finds hashtags for your topic and checks how well today’s top posts on each one do. Tick the ones you like and press “Use these hashtags”. Costs about 25 cents of Apify credit and takes about a minute.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input value="{{ tagWords }}" onChange="{{ setTagWords }}" placeholder="{{ tagWordsPh }}" style="flex:1 1 280px; height:36px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;">
+          <button onClick="{{ findTags }}" style="height:36px; padding:0 16px; border-radius:10px; border:none; background:{{ findTagsBg }}; color:#140A06; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; display:flex; align-items:center; gap:8px;"><sc-if value="{{ tagsRunning }}" hint-placeholder-val="{{ false }}"><span style="width:13px; height:13px; border-radius:50%; border:2px solid rgba(20,10,6,0.3); border-top-color:#140A06; animation:denSpin 0.8s linear infinite;"></span></sc-if>{{ findTagsLabel }}</button>
+        </div>
+        <sc-if value="{{ tagsError }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#FFB3C0;">{{ tagsError }}</div></sc-if>
+        <sc-if value="{{ tagsWhen }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; color:#6B7A8A;">{{ tagsWhen }}</div></sc-if>
+        <sc-if value="{{ hasTagRows }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; flex-direction:column; border-radius:14px; background:rgba(0,0,0,0.18); overflow:hidden;">
+            <div style="display:flex; gap:10px; padding:9px 14px; font-size:11px; color:#6B7A8A; font-family:'JetBrains Mono', monospace; letter-spacing:.06em;">
+              <span style="flex:1 1 180px;">HASHTAG</span><span style="width:100px; text-align:right;">TYPICAL LIKES</span><span style="width:100px; text-align:right;">TYPICAL VIEWS</span><span style="width:100px; text-align:right;">BEST POST</span><span style="width:70px; text-align:right;">REELS</span><span style="width:80px; text-align:right;">NEWEST</span>
+            </div>
+            <sc-for list="{{ tagRows }}" as="t" hint-placeholder-count="0">
+              <div style="display:flex; gap:10px; align-items:center; padding:10px 14px; border-top:1px solid rgba(255,255,255,0.05); flex-wrap:wrap;">
+                <button onClick="{{ t.toggle }}" style="flex:1 1 180px; display:flex; align-items:center; gap:10px; background:none; border:none; padding:0; cursor:pointer; color:#E8EEF3; font-family:inherit; font-size:13.5px; text-align:left;"><span style="flex:none; width:18px; height:18px; border-radius:5px; border:1.5px solid {{ t.boxBd }}; background:{{ t.boxBg }}; color:#140A06; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;">{{ t.tick }}</span><span style="font-weight:650;">#{{ t.tag }}</span><span style="font-size:11px; color:{{ t.hotColor }};">{{ t.hot }}</span></button>
+                <span style="width:100px; text-align:right; font-size:13px; font-weight:700;">{{ t.likes }}</span>
+                <span style="width:100px; text-align:right; font-size:12.5px; color:#C2CDD8;">{{ t.views }}</span>
+                <span style="width:100px; text-align:right; font-size:12.5px; color:#C2CDD8;">{{ t.best }}</span>
+                <span style="width:70px; text-align:right; font-size:12.5px; color:#93A1B0;">{{ t.reels }}</span>
+                <span style="width:80px; text-align:right; font-size:12px; color:#93A1B0;">{{ t.newest }}</span>
+                <sc-if value="{{ t.hasEx }}" hint-placeholder-val="{{ false }}"><div style="flex:1 1 100%; display:flex; gap:12px; flex-wrap:wrap; padding-left:28px; font-size:11.5px;"><sc-for list="{{ t.ex }}" as="x" hint-placeholder-count="0"><a href="{{ x.url }}" target="_blank" rel="noopener" style="color:#7FB2FF; text-decoration:none;">{{ x.label }}</a></sc-for></div></sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ hasMoreTags }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12.5px; color:#93A1B0;">Also trending with these <span style="color:#6B7A8A;">· hashtags that today’s top posts also use, and in how many of them</span></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ moreTags }}" as="o" hint-placeholder-count="0"><button onClick="{{ o.pick }}" style="height:28px; padding:0 10px; border-radius:8px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12px;">{{ o.label }}</button></sc-for></div>
+          </sc-if>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding-top:4px;">
+            <span style="flex:1 1 200px; font-size:12.5px; color:#C2CDD8;">{{ pickedText }}</span>
+            <button onClick="{{ clearTags }}" style="height:34px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Clear ticks</button>
+            <button onClick="{{ useTags }}" style="height:34px; padding:0 16px; border-radius:9px; border:none; background:#6FCF97; color:#06170D; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700;">Use these hashtags</button>
+          </div>
+        </sc-if>
+      </section>
+      <section style="display:flex; flex-direction:column; gap:14px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div style="flex:1 1 240px; min-width:0;"><div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A;">📊 YOUR CONTENT STRATEGY</div><div style="font-size:12px; color:#93A1B0; margin-top:3px;">{{ insightsWhen }}</div></div>
+          <sc-if value="{{ notRunning }}" hint-placeholder-val="{{ true }}"><button onClick="{{ researchAgain }}" style="height:34px; padding:0 16px; border-radius:9px; border:none; background:#FF9478; color:#140A06; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700;">{{ researchLabel }}</button></sc-if>
+        </div>
+        <div style="font-size:12px; color:#6B7A8A; line-height:1.5;">Works like a brand’s social media team: it studies the top reels on your hashtags and the accounts you learn from, finds the stand-out ones (3× their usual views), listens to their hooks, checks your own reels, then writes a plan and a 14-day calendar. About 40 to 60 cents of Apify credit and 3 to 6 minutes.</div>
+        <sc-if value="{{ noInsights }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px; color:#93A1B0;">No strategy yet. Pick hashtags above (and accounts to learn from in Settings), then press “Build my strategy”.</div></sc-if>
+        <div style="font-size:14px; line-height:1.65; color:#DCE4EB;">{{ insightsSummary }}</div>
+
+        <sc-if value="{{ hasBench }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px;">
+            <sc-for list="{{ benchTiles }}" as="b" hint-placeholder-count="5"><div style="padding:12px; border-radius:12px; background:rgba(0,0,0,0.18);"><div style="font-size:19px; font-weight:800; color:#E8EEF3;">{{ b.value }}</div><div style="font-size:11.5px; color:#93A1B0; margin-top:2px;">{{ b.label }}</div></div></sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ hasStrategy }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px;">
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#7FB2FF;">👥 Who we talk to</div><div style="font-size:12.5px; line-height:1.55; color:#C2CDD8;">{{ aud.persona }}</div>
+              <div style="font-size:12px; color:#93A1B0;"><b style="color:#FFB3C0;">Their problems:</b> {{ aud.pains }}</div>
+              <div style="font-size:12px; color:#93A1B0;"><b style="color:#6FCF97;">What they want:</b> {{ aud.wants }}</div>
+              <div style="font-size:12px; color:#93A1B0;"><b style="color:#C9B8FF;">How they talk:</b> {{ aud.language }}</div></div>
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#FFB547;">🧱 Content pillars <span style="font-weight:500; color:#6B7A8A;">· the themes we always post about, and how often</span></div>
+              <sc-for list="{{ pillars }}" as="p" hint-placeholder-count="3"><div style="display:flex; flex-direction:column; gap:4px;">
+                <div style="display:flex; gap:8px; align-items:baseline;"><span style="font-size:13px; font-weight:700; color:#E8EEF3; flex:1;">{{ p.name }}</span><span style="font-size:11px; color:#93A1B0;">{{ p.goal }}</span><span style="font-size:12.5px; font-weight:750; color:#FFB547;">{{ p.share }}%</span></div>
+                <div style="height:6px; border-radius:3px; background:rgba(255,255,255,0.06);"><div style="height:6px; border-radius:3px; width:{{ p.share }}%; background:#FFB547;"></div></div>
+                <div style="font-size:11.5px; color:#93A1B0; line-height:1.45;">{{ p.why }}</div></div></sc-for></div>
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#6FCF97;">📅 Posting plan</div>
+              <div style="font-size:12.5px; color:#C2CDD8;"><b>How often:</b> {{ posting.per_week }}</div>
+              <div style="font-size:12.5px; color:#C2CDD8;"><b>Best times:</b> {{ posting.best_times }}</div>
+              <div style="font-size:12.5px; color:#C2CDD8;"><b>Length:</b> {{ posting.length }}</div>
+              <sc-for list="{{ tagSets }}" as="t" hint-placeholder-count="0"><div style="font-size:12px; color:#93A1B0;"><b style="color:#C2CDD8;">{{ t.label }}:</b> {{ t.tags }}</div></sc-for>
+              <sc-if value="{{ hasTagSets }}" hint-placeholder-val="{{ false }}"><div><button onClick="{{ useTagSet }}" style="height:30px; padding:0 12px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:12px; border:1px solid rgba(111,207,151,0.45); background:rgba(111,207,151,0.1); color:#BDEBCF;">Use this hashtag mix for research</button></div></sc-if></div>
+          </div>
+
+          <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A; margin-top:4px;">🪝 HOOKS THAT STOP THE SCROLL</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px;">
+            <sc-for list="{{ hookCards }}" as="h" hint-placeholder-count="0"><div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:13px; font-weight:750; color:#FFD9A0;">{{ h.pattern }}</div>
+              <div style="font-size:12.5px; color:#E8EEF3; line-height:1.5;">Ours: “{{ h.ours }}”</div>
+              <div style="font-size:11.5px; color:#93A1B0; line-height:1.45;">Seen in the data: {{ h.example }}</div>
+              <div style="font-size:11.5px; color:#6B7A8A; line-height:1.45;">{{ h.why }}</div></div></sc-for>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px;">
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#7FB2FF;">🎬 Formats that work</div>
+              <sc-for list="{{ formatCards }}" as="f" hint-placeholder-count="0"><div><div style="font-size:12.5px; font-weight:700; color:#E8EEF3;">{{ f.name }}</div><div style="font-size:12px; color:#C2CDD8; line-height:1.5;">{{ f.how }}</div><div style="font-size:11.5px; color:#6B7A8A;">{{ f.why }}</div></div></sc-for></div>
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#C9B8FF;">📺 Series to build a following</div>
+              <sc-for list="{{ seriesCards }}" as="f" hint-placeholder-count="0"><div><div style="font-size:12.5px; font-weight:700; color:#E8EEF3;">{{ f.name }}</div><div style="font-size:12px; color:#C2CDD8; line-height:1.5;">{{ f.idea }}</div></div></sc-for>
+              <div style="font-size:12.5px; font-weight:750; color:#6FCF97; margin-top:6px;">💡 Gaps nobody is filling</div>
+              <sc-for list="{{ gaps }}" as="g" hint-placeholder-count="0"><div style="font-size:12px; color:#C2CDD8; line-height:1.5;">• {{ g }}</div></sc-for></div>
+          </div>
+
+          <div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-top:4px;"><div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A;">🗓 14-DAY CONTENT CALENDAR</div><div style="font-size:12px; color:#93A1B0;">{{ calNote }}</div></div>
+          <div style="display:flex; flex-direction:column; border-radius:14px; background:rgba(0,0,0,0.18); overflow:hidden;">
+            <sc-for list="{{ calendar }}" as="c" hint-placeholder-count="0">
+              <div style="display:flex; gap:12px; align-items:flex-start; padding:11px 14px; border-top:1px solid rgba(255,255,255,0.05); flex-wrap:wrap; opacity:{{ c.opacity }};">
+                <div style="flex:none; width:46px; text-align:center;"><div style="font-size:10px; color:#6B7A8A;">DAY</div><div style="font-size:17px; font-weight:800;">{{ c.day }}</div></div>
+                <div style="flex:1 1 320px; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;"><span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(255,181,71,0.12); color:#FFD9A0;">{{ c.pillar }}</span><span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(127,178,255,0.12); color:#CFE0FF;">{{ c.format }}</span><span style="font-size:11px; padding:2px 8px; border-radius:6px; background:rgba(111,207,151,0.12); color:#BDEBCF;">goal: {{ c.goal }}</span></div>
+                  <div style="font-size:13px; font-weight:700; color:#E8EEF3;">“{{ c.hook }}”</div>
+                  <div style="font-size:12.5px; color:#C2CDD8; line-height:1.5;">{{ c.idea }}</div>
+                </div>
+                <div style="flex:none; display:flex; gap:6px; align-items:center;">
+                  <sc-if value="{{ c.open }}" hint-placeholder-val="{{ true }}"><button onClick="{{ c.make }}" style="height:30px; padding:0 12px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:12px; border:none; background:#FF9478; color:#140A06; font-weight:700;">Make it</button><button onClick="{{ c.draft }}" style="height:30px; padding:0 12px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:12px; border:1px solid rgba(255,255,255,0.14); background:transparent; color:#C2CDD8;">Edit in Create</button></sc-if>
+                  <sc-if value="{{ c.done }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px; color:#6FCF97;">✓ {{ c.doneText }}</span></sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px;">
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#FFB547;">🧪 Experiments to run</div>
+              <sc-for list="{{ experiments }}" as="x" hint-placeholder-count="0"><div><div style="font-size:12.5px; font-weight:700; color:#E8EEF3;">{{ x.test }}</div><div style="font-size:12px; color:#C2CDD8; line-height:1.5;">{{ x.how }}</div><div style="font-size:11.5px; color:#6B7A8A;">Winner = {{ x.measure }}</div></div></sc-for></div>
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#7FB2FF;">🎯 Numbers to watch</div>
+              <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="0"><div><div style="display:flex; gap:8px;"><span style="font-size:12.5px; font-weight:700; color:#E8EEF3; flex:1;">{{ k.name }}</span><span style="font-size:12.5px; font-weight:750; color:#7FB2FF;">{{ k.target }}</span></div><div style="font-size:11.5px; color:#93A1B0; line-height:1.45;">{{ k.why }}</div></div></sc-for></div>
+            <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:#6FCF97;">✅ Do</div><sc-for list="{{ dos }}" as="g" hint-placeholder-count="0"><div style="font-size:12px; color:#C2CDD8; line-height:1.5;">• {{ g }}</div></sc-for>
+              <div style="font-size:12.5px; font-weight:750; color:#FF8FA3; margin-top:4px;">⛔ Don’t</div><sc-for list="{{ donts }}" as="g" hint-placeholder-count="0"><div style="font-size:12px; color:#C2CDD8; line-height:1.5;">• {{ g }}</div></sc-for></div>
+          </div>
+          <sc-if value="{{ ownReview }}" hint-placeholder-val="{{ false }}"><div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px; border:1px solid rgba(201,184,255,0.25);"><div style="font-size:12.5px; font-weight:750; color:#C9B8FF;">🔁 Review of your own reels</div><div style="font-size:12.5px; color:#C2CDD8; line-height:1.6;">{{ ownReview }}</div></div></sc-if>
+        </sc-if>
+
+        <sc-if value="{{ oldInsights }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px;">
+            <sc-for list="{{ insightGroups }}" as="g" hint-placeholder-count="0">
+              <div style="padding:14px; border-radius:14px; background:rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:8px;"><div style="font-size:12.5px; font-weight:750; color:{{ g.color }};">{{ g.label }}</div>
+                <sc-for list="{{ g.items }}" as="i" hint-placeholder-count="3"><div style="font-size:12.5px; line-height:1.5; color:#C2CDD8;">• {{ i }}</div></sc-for></div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+      <section style="display:flex; flex-direction:column; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); overflow:hidden;">
+        <div style="padding:16px 18px 6px; font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A;">⭐ STAND-OUT REELS STUDIED</div>
+        <div style="padding:0 18px 12px; font-size:12.5px; color:#93A1B0;">{{ researchNote }}</div>
+        <sc-for list="{{ top }}" as="t" hint-placeholder-count="0">
+          <div style="display:flex; gap:12px; align-items:flex-start; padding:12px 18px; border-top:1px solid rgba(255,255,255,0.05);">
+            <div style="flex:none; width:86px; text-align:right;"><div style="font-size:15px; font-weight:800; color:{{ t.outColor }};">{{ t.outlier }}</div><div style="font-size:11px; color:#6B7A8A;">{{ t.outLabel }}</div><div style="font-size:13px; font-weight:700; margin-top:4px;">{{ t.views }}</div><div style="font-size:11px; color:#6B7A8A;">views</div></div>
+            <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+              <sc-if value="{{ t.spoken }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#FFD9A0; line-height:1.5;">🎙 “{{ t.spoken }}”</div></sc-if>
+              <div style="font-size:12.5px; color:#C2CDD8; line-height:1.5; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">{{ t.caption }}</div>
+              <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">{{ t.meta }}</div>
+            </div>
+            <a href="{{ t.url }}" target="_blank" rel="noopener" style="flex:none; font-size:12px; color:#7FB2FF; text-decoration:none;">Open ↗</a>
+          </div>
+        </sc-for>
+      </section>
+    </sc-if>
+
+    <!-- ===================== SETTINGS ===================== -->
+    <sc-if value="{{ tabSettings }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); max-width:760px;">
+        <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A;">YOUR CHANNEL</div>
+        <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">What are the reels about?
+          <input value="{{ f.topic }}" onChange="{{ set.topic }}" placeholder="For example: simple money tips for young people" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+        <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Who are they for?
+          <input value="{{ f.audience }}" onChange="{{ set.audience }}" placeholder="For example: students and first-job workers in India" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+        <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Your Instagram account (optional) <span style="color:#6B7A8A;">· so the strategy learns from how your own reels do</span>
+          <input value="{{ f.my_account }}" onChange="{{ set.my_account }}" placeholder="yourusername" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+        <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Accounts to learn from (optional, up to 8) <span style="color:#6B7A8A;">· creators or brands in your niche whose reels do well</span>
+          <input value="{{ f.competitors }}" onChange="{{ set.competitors }}" placeholder="@creator_one @brand_two" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+        <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Hashtags to study (up to 8) <span style="color:#6B7A8A;">· or pick them in Research › Trending hashtags</span>
+          <input value="{{ f.hashtags }}" onChange="{{ set.hashtags }}" placeholder="moneytips personalfinance savingmoney" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+        <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Reels you like (optional): describe them in your own words
+          <textarea value="{{ f.likes }}" onChange="{{ set.likes }}" rows="3" placeholder="Two cartoon friends, one asks a silly question, the other explains a money fact in 20 seconds…" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; outline:none; resize:vertical;"></textarea></label>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0; flex:0 0 150px;">Reels per run (1 to 10)
+            <input type="number" min="1" max="10" value="{{ f.count }}" onChange="{{ set.count }}" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0; flex:1 1 200px;">Language of the voice
+            <input value="{{ f.language }}" onChange="{{ set.language }}" placeholder="English" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:14px; outline:none;"></label>
+        </div>
+        <div style="font-size:12.5px; color:#93A1B0;">What should automatic reels be about?</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ exploreOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="font-size:12.5px; color:#93A1B0;">Characters in automatic reels</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ charOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="font-size:12.5px; color:#93A1B0;">Drawing style (characters and backgrounds)</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ styleOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="font-size:12.5px; color:#93A1B0;">Look of automatic reels</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ autoBg }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ autoCap }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ autoSpeed }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:32px; padding:0 12px; border-radius:9px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+        <button onClick="{{ toggleAuto }}" style="align-self:flex-start; display:flex; align-items:center; gap:8px; height:34px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;"><span style="width:14px; height:14px; border-radius:4px; border:1.5px solid #6B7A8A; background:{{ autoFill }};"></span>Make a new batch by itself every day</button>
+
+        <div style="height:1px; background:rgba(255,255,255,0.06); margin:4px 0;"></div>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.12em; color:#6B7A8A;">LIVE RESEARCH (OPTIONAL)</div>
+        <div style="font-size:12.5px; color:#93A1B0; line-height:1.6;">To study real top reels, Reel Studio uses Apify (a paid data service, about $2 per 1,000 reels; new accounts get free monthly credit). Make an account at apify.com, open Settings, then API &amp; Integrations, and paste the key here. Without it, the AI uses its own knowledge.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="password" value="{{ f.apify }}" onChange="{{ set.apify }}" placeholder="{{ apifyPlaceholder }}" autocomplete="off" style="flex:1 1 260px; min-width:0; height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:'JetBrains Mono', monospace; font-size:12.5px; outline:none;">
+          <sc-if value="{{ apifySaved }}" hint-placeholder-val="{{ false }}"><button onClick="{{ clearApify }}" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,84,112,0.3); background:transparent; color:#FF8AA0; cursor:pointer; font-family:inherit; font-size:12.5px;">Remove key</button></sc-if>
+        </div>
+        <button onClick="{{ saveSettings }}" style="align-self:flex-start; height:38px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">Save</button>
+      </section>
+    </sc-if>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:900},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onReady&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;()=&gt;void&quot;}}">
+// Reel Studio: research top Instagram reels, let the AI study them, write new cartoon scripts and make the videos.
+// Everything goes through the reel_studio module's reels-* commands (modules/reel_studio/module.py).
+const D = window.Den;
+function copyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t); return true; } } catch (e) {}
+  try { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed; left:-9999px; top:0;'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+}
+const STEP_ORDER = [['research', 'Research'], ['analyse', 'Study'], ['write', 'Write'], ['paint', 'Paint'], ['make', 'Make videos']];
+const BADGE = { writing:['Writing…', 'rgba(127,178,255,0.9)', '#06121F'], making:['Making…', 'rgba(127,178,255,0.9)', '#06121F'],
+  ready:['To review', 'rgba(255,181,71,0.95)', '#2A1A00'], approved:['Approved', 'rgba(111,207,151,0.95)', '#06190F'],
+  posted:['Posted', 'rgba(165,139,255,0.95)', '#120A2A'], rejected:['Rejected', 'rgba(107,122,138,0.95)', '#0B1016'], failed:['Failed', 'rgba(255,84,112,0.95)', '#2A0710'] };
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n || 0);
+
+class Component extends DCLogic {
+  // the page templates drop bare attributes like `controls`, so switch the play controls on here
+  vidRef = el => { if (el) { el.controls = true; el.setAttribute('controls', ''); } };
+  state = { data:null, off:false, tab:'create', filter:'review', form:null, msg:'', msgTone:'ok', open:{}, copied:'' };
+  componentDidMount() { D.use(this); this.props.onReady && this.props.onReady(); this.refresh(); this.tick(); }
+  componentWillUnmount() { this._dead = true; clearTimeout(this._t); clearTimeout(this._mt); clearTimeout(this._ct); }
+  tick() { clearTimeout(this._t); const dd = this.state.data, busy = dd && (dd.job.running || (dd.hashtags || {}).running || (dd.cast || []).some(c => c.status === 'drawing' || (c.expr_making || []).length)); this._t = setTimeout(() => { if (this._dead) return; if (!document.hidden) this.refresh(); this.tick(); }, busy ? 2500 : 30000); }
+
+  cmd(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => { const x = r && r.result !== undefined ? r.result : r; if (x && x.error) throw { detail: x.error }; return x; }); }
+  say(text, tone) { this.setState({ msg:text, msgTone: tone || 'ok' }); clearTimeout(this._mt); this._mt = setTimeout(() => !this._dead && this.setState({ msg:'' }), 7000); }
+  fail(e) { this.say((e && (e.detail || e.message)) || 'That did not work', 'bad'); }
+  load(d) {
+    if (this._dead) return;
+    const first = !this.state.data;
+    const upd = { data:d, off:false };
+    if (!this.state.form) upd.form = { topic:d.settings.topic, audience:d.settings.audience, hashtags:d.settings.hashtags, likes:d.settings.likes, my_account:d.settings.my_account || '', competitors:d.settings.competitors || '', explore:d.settings.explore || 'mine', characters:d.settings.characters || 'mine', count:d.settings.count, language:d.settings.language, auto:d.settings.auto_daily, apify:'', look:{ ...(d.settings.look || {}) } };
+
+    this.setState(upd); this.tick();
+  }
+  refresh() { this.cmd('reels-status').then(d => this.load(d), e => { if (!this._dead && e && e.status === 404) this.setState({ off:true }); }); }
+  act(name, payload, okText) { return this.cmd(name, payload).then(d => { this.load(d); if (okText) this.say(okText); return d; }, e => this.fail(e)); }
+
+  // for the Create and Characters tabs: run a command, show its error here, keep the shared data fresh
+  cmdFn = (name, payload) => this.cmd(name, payload).then(d => { if (d && d.settings) this.load(d); return d; }, e => { this.fail(e); return null; });
+  sayFn = (text, tone) => this.say(text, tone);
+  goTabFn = tab => this.setState({ tab });
+  makeNew = () => {
+    const d = this.state.data; if (!d) return;
+    if (!d.settings.topic) { this.setState({ tab:'settings' }); return this.say('First tell Reel Studio what your reels are about, then press Save.', 'warn'); }
+    this.act('reels-run', { steps:'all' }, 'Started. This takes a few minutes; you can leave this page.').then(() => this.setState({ tab:'reels', filter:'review' }));
+  };
+  saveSettings = () => {
+    const f = this.state.form || {};
+    this.act('reels-settings', { topic:f.topic, audience:f.audience, hashtags:f.hashtags, likes:f.likes, my_account:f.my_account || '', competitors:f.competitors || '', explore:f.explore || 'mine', characters:f.characters || 'mine', count:f.count, language:f.language, auto_daily:!!f.auto, apify_token:f.apify || null, look:f.look }, 'Saved.')
+      .then(() => this.setState({ form:{ ...this.state.form, apify:'' } }));
+  };
+
+  tagSet() { if (this.state.tagPick) return this.state.tagPick; const d = this.state.data; return new Set(String((d && d.settings.hashtags) || '').split(/[\s,]+/).map(t => t.replace(/^#/, '').toLowerCase()).filter(Boolean)); }
+  toggleTag = t => { const p = new Set(this.tagSet()); p.has(t) ? p.delete(t) : p.add(t); this.setState({ tagPick:p }); };
+  findTags = () => { const ht = (this.state.data || {}).hashtags || {}; if (ht.running) return;
+    this.act('reels-hashtags', { words:(this.state.tagWords || '').trim() }, 'Looking for trending hashtags. This takes about a minute; you can leave this page.'); };
+  useTags = () => { const list = [...this.tagSet()]; if (!list.length) return this.say('Tick at least one hashtag first.', 'warn');
+    const tags = list.join(' ');
+    this.act('reels-settings', { hashtags:tags }, 'Saved ' + list.length + ' hashtags. Research and automatic reels now use them.').then(() => this.setState({ form:{ ...this.state.form, hashtags:tags }, tagPick:null })); };
+  pill(on, label, pick) { return { label, pick, bg: on ? 'rgba(255,123,92,0.16)' : 'rgba(255,255,255,0.03)', bd: on ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)', fg: on ? '#FF9478' : '#C2CDD8' }; }
+  tagVals(d) {
+    const ht = (d && d.hashtags) || {}, pick = this.tagSet(), s = this.state;
+    const rows = ht.items || [], best = Math.max(1, ...rows.map(r => r.median_likes || 0));
+    const fdate = x => x ? new Date(x + 'T00:00:00').toLocaleDateString(undefined, { day:'numeric', month:'short' }) : '–';
+    return {
+      tagWords: s.tagWords || '', setTagWords: e => this.setState({ tagWords: e.target.value }),
+      tagWordsPh: 'Optional: words or #hashtags to start from' + (d && d.settings.topic ? ' (otherwise your topic: ' + d.settings.topic.slice(0, 50) + ')' : ''),
+      tagsRunning: !!ht.running, findTags:this.findTags,
+      findTagsLabel: ht.running ? (ht.step || 'Working') + '…' : (rows.length ? 'Find again' : 'Find trending hashtags'),
+      findTagsBg: ht.running ? 'rgba(255,148,120,0.55)' : '#FF9478',
+      tagsError: ht.error || '', tagsWhen: ht.at && !ht.running ? 'Found ' + D.ago(ht.at, false) + ' for “' + (ht.words || ht.topic || '') + '”. Sorted by typical likes on today’s top posts.' : '',
+      hasTagRows: rows.length > 0,
+      tagRows: rows.map((r, i) => { const on = pick.has(r.tag), heat = (r.median_likes || 0) / best;
+        return { tag:r.tag, toggle:() => this.toggleTag(r.tag), tick: on ? '✓' : '', boxBg: on ? '#6FCF97' : 'transparent', boxBd: on ? '#6FCF97' : 'rgba(255,255,255,0.3)',
+          hot: !r.found ? 'nothing found' : heat > 0.6 ? '🔥 hot' : heat > 0.25 ? 'warm' : '', hotColor: heat > 0.6 ? '#FFB547' : '#93A1B0',
+          likes: r.found ? fmt(r.median_likes) : '–', views: r.median_views ? fmt(r.median_views) : '–',
+          best: r.top_views ? fmt(r.top_views) + ' views' : r.top_likes ? fmt(r.top_likes) + ' likes' : '–', reels: r.found ? r.reels + ' of ' + r.found : '–', newest: fdate(r.newest),
+          hasEx: (r.examples || []).length > 0, ex: (r.examples || []).map(x => ({ url:x.url, label:(x.video ? '▶ ' : '🖼 ') + (x.views ? fmt(x.views) + ' views' : fmt(x.likes) + ' likes') + ' · @' + (x.owner || '?') })) }; }),
+      hasMoreTags: (ht.more || []).length > 0,
+      moreTags: (ht.more || []).map(m => this.pill(pick.has(m.tag), '#' + m.tag + ' · in ' + m.count, () => this.toggleTag(m.tag))),
+      pickedText: pick.size ? 'Ticked: ' + [...pick].map(t => '#' + t).join(' ') : 'Nothing ticked yet',
+      clearTags:() => this.setState({ tagPick:new Set() }), useTags:this.useTags,
+    };
+  }
+  strategyVals(d, ins, res, s) {
+    const b = ins.benchmarks || res.benchmarks || {}, aud = ins.audience || {}, has = !!(ins.pillars && ins.pillars.length);
+    const list = x => (x || []).join(' · ');
+    const reels = (d && d.reels) || [], made = id => reels.find(r => r.id === id);
+    const cal = ins.calendar || [], left = cal.filter(c => !c.used).length;
+    const sets = ins.hashtag_sets || {};
+    return {
+      insightsWhen: ins.at ? 'Updated ' + D.ago(ins.at, false) + (ins.from_data ? ' · based on real reels from Instagram' : ' · based on the AI’s own knowledge (no live data)') : '',
+      researchLabel: ins.at ? 'Refresh my strategy' : 'Build my strategy',
+      noInsights: !!d && !ins.at, insightsSummary: ins.summary || '',
+      hasBench: !!b.reels, benchTiles: b.reels ? [[fmt(b.typical_views), 'typical views in your niche'], [fmt(b.top10_views), 'views of the top 10%'], [b.typical_er + '%', 'typical engagement (likes + comments ÷ views)'],
+        [(b.winner_seconds || '–') + 's', 'length of the stand-out reels'], [String(b.winners), 'stand-out reels (2× usual views or more)']].map(([value, label]) => ({ value, label })) : [],
+      hasStrategy: has, oldInsights: !has && !!ins.at,
+      aud: { persona: aud.persona || '', pains: list(aud.pains), wants: list(aud.wants), language: aud.language || '' },
+      pillars: (ins.pillars || []).map(p => ({ ...p, share: p.share || 0 })),
+      posting: ins.posting || {},
+      tagSets: [['broad', 'Broad'], ['mid', 'Mid-size'], ['niche', 'Niche']].filter(([k]) => (sets[k] || []).length).map(([k, label]) => ({ label, tags: sets[k].map(t => '#' + t).join(' ') })),
+      hasTagSets: ['broad', 'mid', 'niche'].some(k => (sets[k] || []).length),
+      useTagSet: () => { const tags = [...(sets.niche || []).slice(0, 3), ...(sets.mid || []).slice(0, 3), ...(sets.broad || []).slice(0, 2)].join(' ');
+        this.act('reels-settings', { hashtags:tags }, 'Saved. Research now studies: ' + tags.split(' ').map(t => '#' + t).join(' ')).then(() => this.setState({ form:{ ...this.state.form, hashtags:tags }, tagPick:null })); },
+      hookCards: (ins.hook_patterns || []), formatCards: (ins.formats || []).filter(f => f && typeof f === 'object'), seriesCards: ins.series || [], gaps: ins.gaps || [],
+      calNote: cal.length ? (left + ' of ' + cal.length + ' days not made yet. “Make reels automatically” makes the next ones in order.') : '',
+      calendar: cal.map(c => { const r = c.used && c.used !== 'draft' ? made(c.used) : null;
+        return { ...c, open: !c.used, done: !!c.used, opacity: c.used ? 0.6 : 1, doneText: c.used === 'draft' ? 'Opened in Create' : r ? 'Made: ' + (r.title || 'reel') : 'Made',
+          make: () => this.act('reels-plan-use', { day:c.day }, 'Writing and making the reel for day ' + c.day + '. It shows up in Reels in a few minutes.'),
+          draft: () => this.cmd('reels-plan-use', { day:c.day, mode:'draft' }).then(r => { this.load(r); this.setState({ tab:'create' }); this.say('Opened day ' + c.day + ' in Create. Press Write the script when you’re ready.'); }, e => this.fail(e)) }; }),
+      experiments: ins.experiments || [], kpis: ins.kpis || [], dos: ins.dos || [], donts: ins.donts || [], ownReview: ins.own_review || '',
+      insightGroups: [['hooks', 'Hooks that stop the scroll', '#FFB547'], ['formats', 'Story formats', '#7FB2FF'], ['topics', 'Reel ideas', '#6FCF97'], ['tips', 'Tips', '#C9B8FF']]
+        .filter(([k]) => (ins[k] || []).length && typeof ins[k][0] === 'string').map(([k, label, color]) => ({ label, color, items: ins[k] })),
+    };
+  }
+  renderVals() {
+    const s = this.state, d = s.data, isPhone = !!this.props.isPhone, f = s.form || {};
+    const job = (d && d.job) || {}, ready = (d && d.ready) || {};
+    const tone = { ok:['rgba(111,207,151,0.12)', '#CDEBD9'], bad:['rgba(255,84,112,0.12)', '#FFB3C0'], warn:['rgba(255,181,71,0.12)', '#FFD9A0'] }[s.msgTone];
+    const field = k => e => this.setState({ form:{ ...this.state.form, [k]: e.target.value } });
+    const all = (d && d.reels) || [];
+    const groups = { review: r => ['ready', 'writing', 'making', 'failed'].includes(r.status), approved: r => r.status === 'approved', posted: r => r.status === 'posted', all: () => true };
+    const count = k => all.filter(groups[k]).length;
+    const shown = all.filter(groups[s.filter] || groups.all);
+    const warnings = [];
+    if (d) {
+      if (!ready.ffmpeg) warnings.push('FFmpeg (the video joiner) is missing on this computer.');
+      if (!ready.pillow) warnings.push('The drawing library (Pillow) is missing.');
+      if (!ready.voice && !ready.openai) warnings.push('No voice available: reels will be silent. Add an OpenAI key for AI voices.');
+      ((d && d.warnings) || []).forEach(w => warnings.push('Last run: ' + w));
+      if (!ready.ai) warnings.push('No AI model is available right now.');
+      if (!ready.apify) warnings.push('No Apify key: research uses the AI’s own knowledge. Add one in Settings for real top reels.');
+    }
+    const curStep = STEP_ORDER.findIndex(x => x[0] === job.step);
+    const ins = (d && d.insights) || {}, res = (d && d.research) || {};
+    return {
+      vidRef:this.vidRef, pad: isPhone ? '4px 0 40px' : '4px 0 48px', titleSize: isPhone ? '22px' : '26px', isOff:s.off, isOn:!s.off,
+      subtitle: 'Make a reel step by step in ✨ Create, with your own characters, script and look. Or press “Make reels automatically” and the AI does it all from your research. You approve every video.',
+      running: !!job.running, notRunning: !job.running, makeLabel: 'Make reels automatically',
+      jobMsg: job.message || 'Working…', jobPct: Math.round((job.progress || 0) * 100) + '%', stopRun:() => this.act('reels-cancel', {}, 'Stopping…'),
+      steps: STEP_ORDER.map(([id, label], i) => ({ label, bg: i < curStep ? 'rgba(111,207,151,0.15)' : i === curStep ? 'rgba(127,178,255,0.22)' : 'rgba(255,255,255,0.05)', fg: i < curStep ? '#A8E6C1' : i === curStep ? '#CFE0FF' : '#6B7A8A' })),
+      jobError: !job.running && job.error && job.error !== 'Stopped' ? job.error : '',
+      msg:s.msg, msgBg:tone[0], msgFg:tone[1], hasWarnings: warnings.length > 0, warnings,
+      tabs: [['create', '✨ Create'], ['reels', 'Reels' + (all.length ? ' · ' + all.length : '')], ['skills', '🧩 Skills'], ['cast', 'Characters'], ['higgs', '🎬 Higgsfield'], ['research', 'Research'], ['settings', 'Settings']].map(([id, label]) => ({ label, pick:() => this.setState({ tab:id }), bg: s.tab === id ? '#FF7B5C' : 'transparent', fg: s.tab === id ? '#1A0A05' : '#C2CDD8' })),
+      tabReels: s.tab === 'reels', tabCreate: s.tab === 'create', tabCast: s.tab === 'cast', tabHiggs: s.tab === 'higgs', tabSkills: s.tab === 'skills', data: d, cmdFn:this.cmdFn, sayFn:this.sayFn, goTabFn:this.goTabFn, isPhone, tabResearch: s.tab === 'research', tabSettings: s.tab === 'settings',
+      filters: [['review', 'To review'], ['approved', 'Approved'], ['posted', 'Posted'], ['all', 'All']].map(([id, label]) => ({ label: label + ' · ' + count(id), pick:() => this.setState({ filter:id }),
+        bg: s.filter === id ? 'rgba(255,123,92,0.16)' : 'rgba(255,255,255,0.03)', bd: s.filter === id ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)', fg: s.filter === id ? '#FF9478' : '#C2CDD8' })),
+      cardMin: isPhone ? '100%' : '250px', noReels: !!d && shown.length === 0,
+      emptyTitle: all.length ? 'Nothing here' : 'No reels yet', emptyText: all.length ? 'Pick another filter above.' : 'Press “Make new reels”. Your first reels appear here in a few minutes.',
+      reels: shown.map(r => {
+        const b = BADGE[r.status] || BADGE.ready, open = !!s.open[r.id];
+        const text = (r.caption || '') + (r.hashtags && r.hashtags.length ? '\n\n' + r.hashtags.map(h => '#' + h).join(' ') : '');
+        const names = (r.cast || r.characters || []).map(c => c.name);
+        return { title:r.title, caption:text, badge:b[0], badgeBg:b[1], badgeFg:b[2],
+          meta: (r.seconds ? r.seconds + 's · ' : '') + (r.scenes || []).length + ' scenes · ' + D.ago(r.created, false),
+          hasVideo: !!r.video_url, noVideo: !r.video_url, video:r.video_url, poster:r.poster_url, file:(r.title || 'reel').replace(/[^\w -]+/g, '').trim().replace(/\s+/g, '-') + '.mp4',
+          placeText: r.status === 'failed' ? 'This one failed: ' + (r.error || 'unknown problem') : r.status === 'making' ? 'Drawing the cartoon and recording the voice…' : 'Writing the script…',
+          placeFg: r.status === 'failed' ? '#FFB3C0' : '#93A1B0',
+          canReview: r.status === 'ready', canPost: r.status === 'approved', canEdit: !['writing', 'making'].includes(r.status) && !job.running,
+          approve:() => this.act('reels-set', { id:r.id, status:'approved' }, 'Approved. Download it and post it on Instagram, then press “Mark as posted”.'),
+          reject:() => this.act('reels-set', { id:r.id, status:'rejected' }, 'Rejected.'),
+          posted:() => this.act('reels-set', { id:r.id, status:'posted' }, 'Marked as posted.'),
+          copy:() => { if (copyText(text)) { this.setState({ copied:r.id }); clearTimeout(this._ct); this._ct = setTimeout(() => !this._dead && this.setState({ copied:'' }), 2000); } else this.say('Select the caption and copy it by hand.', 'warn'); },
+          copyLabel: s.copied === r.id ? 'Copied ✓' : 'Copy caption',
+          rerender:() => this.act('reels-rerender', { id:r.id }, 'Making the video again with the same script. About a minute.'),
+          remake:() => { const note = prompt('What should change? For example: funnier, shorter, a different topic, a stronger first line.'); if (note === null) return; this.act('reels-remake', { id:r.id, note: note || 'Make it better' }, 'Remaking it. The new version appears under “To review”.').then(() => this.setState({ filter:'review' })); },
+          del:() => { if (confirm('Delete “' + r.title + '” and its video?')) this.act('reels-delete', { id:r.id }, 'Deleted.'); },
+          showScript: open, scriptLabel: open ? 'Hide script' : 'Show script', toggleScript:() => this.setState({ open:{ ...s.open, [r.id]: !open } }),
+          lines: (r.scenes || []).map(sc => ({ who: sc.speaker === 'narrator' ? 'Narrator' : (names[sc.speaker] || 'Character'), text: sc.line })) };
+      }),
+      ...this.strategyVals(d, ins, res, s),
+      researchAgain:() => this.act('reels-run', { steps:'research' }, 'Building your strategy: reading reels, listening to hooks, then planning. Takes 3 to 6 minutes; you can leave this page.'),
+      researchNote: res.note || (res.at ? '' : 'Nothing yet.'),
+      top: (res.items || []).map(t => ({ url:t.url, views: fmt(t.views), caption: t.caption || '(no caption)', spoken: t.spoken || '',
+        outlier: t.outlier ? t.outlier + '×' : '', outLabel: t.outlier ? 'usual views' : '', outColor: t.outlier >= 3 ? '#FFB547' : t.outlier >= 1.5 ? '#E8EEF3' : '#93A1B0',
+        meta: [t.group, '@' + (t.owner || '?'), fmt(t.likes) + ' likes', fmt(t.comments) + ' comments', t.er ? t.er + '% engagement' : '', t.seconds ? t.seconds + 's' : '', t.posted || ''].filter(Boolean).join(' · ') })),
+      f: { topic:f.topic || '', audience:f.audience || '', hashtags:f.hashtags || '', likes:f.likes || '', my_account:f.my_account || '', competitors:f.competitors || '', count:f.count || 3, language:f.language || 'English', apify:f.apify || '' },
+      set: { topic:field('topic'), audience:field('audience'), hashtags:field('hashtags'), likes:field('likes'), my_account:field('my_account'), competitors:field('competitors'), count:field('count'), language:field('language'), apify:field('apify') },
+      exploreOpts: [['mine', 'Only my topic'], ['explore', '🧭 Explore trending topics'], ['both', 'Both: explore + my topic']].map(([k, l]) => this.pill((f.explore || 'mine') === k, l, () => this.setState({ form:{ ...this.state.form, explore:k } }))),
+      charOpts: [['design', '✨ AI designs new characters for each reel'], ['mine', 'My two ★ characters']].map(([k, l]) => this.pill((f.characters || 'mine') === k, l, () => this.setState({ form:{ ...this.state.form, characters:k } }))),
+      styleOpts: ((d && d.art_styles) || []).map(o => this.pill(((f.look || {}).art_style || '') === o.style, o.label, () => this.setState({ form:{ ...this.state.form, look:{ ...(this.state.form.look || {}), art_style:o.style } } }))),
+      autoBg: [['colors', 'Simple colours (free)'], ['ai', 'AI-painted scenes (a few cents each)']].map(([k, l]) => this.pill(((f.look || {}).background || 'colors') === k, l, () => this.setState({ form:{ ...f, look:{ ...(f.look || {}), background:k } } }))),
+      autoCap: [['big', 'Big words'], ['simple', 'Simple box'], ['none', 'No captions']].map(([k, l]) => this.pill(((f.look || {}).captions || 'big') === k, l, () => this.setState({ form:{ ...f, look:{ ...(f.look || {}), captions:k } } }))),
+      autoSpeed: [[0.9, 'Slower voice'], [1.0, 'Normal voice'], [1.1, 'Faster voice']].map(([k, l]) => this.pill(Math.abs(Number((f.look || {}).speed || 1) - k) < 0.01, l, () => this.setState({ form:{ ...f, look:{ ...(f.look || {}), speed:k } } }))),
+      autoFill: f.auto ? '#6FCF97' : 'transparent', toggleAuto:() => this.setState({ form:{ ...this.state.form, auto:!f.auto } }),
+      apifySaved: !!(d && d.settings.apify_saved), apifyPlaceholder: d && d.settings.apify_saved ? 'Key saved (' + (d.settings.apify_hint || 'hidden') + '). Paste a new one to replace it' : 'Paste your Apify API key',
+      clearApify:() => this.act('reels-settings', { clear_apify:true }, 'Key removed.'),
+      saveSettings:this.saveSettings, makeNew:this.makeNew,
+    };
+  }
+}
+</script>
+</body>
+</html>

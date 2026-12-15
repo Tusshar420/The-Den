@@ -181,7 +181,8 @@ def inbox(refresh: bool = False) -> dict[str, Any]:
             add_chat(c, "review", True)
         elif c.get("awaiting_reply"):          # Octopus asked a question and waits for the answer
             add_chat(c, "chat", True)
-            items[-1]["needs"] = True if items and items[-1]["key"] == f"c:{c['id']}" else False
+            if items and items[-1]["key"] == f"c:{c['id']}":
+                items[-1]["needs"] = True
     for c in db.list_chats(kind="message", unread=True, limit=40)["chats"]:
         add_chat(c, "chat", True)
 

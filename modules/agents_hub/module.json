@@ -1,0 +1,13 @@
+{
+  "name": "agents_hub",
+  "version": "1.0.0",
+  "description": "Lists the Claude agents installed on this computer with a plain-language use case, a sample prompt, favourites, on/off switches and a full-instructions viewer. Powers the Agents page.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {},
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

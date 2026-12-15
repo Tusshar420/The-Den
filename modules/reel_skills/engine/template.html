@@ -1,0 +1,277 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Editorial avatar reel</title>
+<!--
+  Editorial Avatar Reels - reusable template (editorial-tech look).
+  Content comes from spec.js (window.SPEC), written by modules/reel_skills/editorial.py.
+  Every visible thing is a function of the frame number: no CSS animation, timers, Date.now or unseeded randomness.
+  Scene types: hook, versus, headline, boxes, statement, compare, example, takeaway, checklist.
+-->
+<style>
+:root{
+  --paper:#F2ECDF; --grid:rgba(26,26,24,.07); --ink:#1A1A18; --card:#1E1E1C;
+  --cream:#F2ECDF; --lime:#C6F432; --red:#E2412B; --mute:#8C877C;
+  --deva:"Kohinoor Devanagari","Devanagari Sangam MN","Avenir Next",sans-serif;
+  --latin:"Avenir Next","Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--paper)}
+body{font-family:var(--deva);color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;inset:0;overflow:hidden}
+#grid{position:absolute;inset:-120px;background-image:
+  linear-gradient(var(--grid) 2px,transparent 2px),linear-gradient(90deg,var(--grid) 2px,transparent 2px);background-size:60px 60px}
+.abs{position:absolute}
+.scene{position:absolute;left:90px;top:300px;width:900px;height:640px;opacity:0}
+.card{position:absolute;background:var(--card);color:var(--cream);border-radius:36px}
+.outline{position:absolute;border:5px solid var(--ink);border-radius:30px;background:var(--paper)}
+.lab{font-family:var(--deva);font-weight:700;letter-spacing:.04em;font-size:32px}
+.lime{color:var(--lime)} .red{color:var(--red)}
+.big{font-weight:700;line-height:1.15}
+.num{font-family:var(--latin);font-weight:800}
+.fit{overflow:hidden}
+#kicker{left:90px;top:200px;display:flex;align-items:center;gap:18px;font-size:38px;font-weight:600;max-width:640px;white-space:nowrap}
+#kdot{width:22px;height:22px;border-radius:50%;background:var(--red);flex:none}
+#steps{right:90px;top:204px;display:flex;gap:12px}
+.step{width:40px;height:40px;border:4px solid var(--ink);border-radius:10px;font-family:var(--latin);font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center}
+#cap{left:90px;width:900px;top:1428px;min-height:120px;display:flex;justify-content:center;align-items:center}
+#capbox{background:var(--card);color:var(--cream);font-size:50px;font-weight:600;line-height:1.35;padding:18px 34px 14px;border-radius:24px;text-align:center;max-width:900px}
+#host{left:70px;top:905px;width:460px;height:690px;overflow:visible}
+#chip{left:690px;top:985px;width:320px;height:330px;opacity:0}
+#chipnum{font-family:var(--latin);font-weight:800;font-size:200px;line-height:1;color:transparent;-webkit-text-stroke:5px var(--ink)}
+#chiptxt{font-size:52px;font-weight:700;margin-top:6px;white-space:nowrap}
+#chipbar{width:120px;height:10px;background:var(--red);border-radius:5px;margin-top:14px}
+.row{position:absolute;left:0;right:0;height:150px;border-radius:24px;display:flex;align-items:center;padding:0 120px 0 44px;font-size:72px;font-weight:700}
+.box{position:absolute;width:420px;height:190px;border:5px dashed var(--ink);border-radius:26px;padding:22px 30px}
+.box .n{font-family:var(--latin);font-weight:800;font-size:30px;color:var(--red)}
+.box .t{font-size:54px;font-weight:700;margin-top:12px;line-height:1.15}
+.bar{position:absolute;height:14px;border-radius:7px}
+.check{position:relative;width:74px;height:74px;border:5px solid var(--ink);border-radius:18px;background:var(--paper);flex:none}
+.rowt{display:block;max-width:100%}
+.hl{background:var(--card);color:var(--lime);padding:0 18px;border-radius:14px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+  <div id="kicker" class="abs"><div id="kdot"></div><div id="ktext"></div></div>
+  <div id="steps" class="abs"></div>
+  <div id="scenes"></div>
+  <div id="chip" class="abs"><div id="chipnum"></div><div id="chiptxt"></div><div id="chipbar"></div></div>
+
+  <!-- Host "Ira": one layered SVG rig, see character-manifest.json -->
+  <svg id="host" class="abs" viewBox="0 0 400 600">
+    <defs><clipPath id="bust"><rect x="-300" y="-200" width="1000" height="800"/></clipPath></defs>
+    <g id="hostAll" clip-path="url(#bust)">
+      <path d="M40 600 C 40 520, 70 470, 130 450 L 270 450 C 330 470, 360 520, 360 600 Z" fill="#34343A" stroke="#1A1A18" stroke-width="5"/>
+      <path d="M160 450 L 200 520 L 240 450 Z" fill="#F2ECDF" stroke="#1A1A18" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M150 452 L 182 540 L 160 548 L 128 462 Z" fill="#2A2A2F" stroke="#1A1A18" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M250 452 L 218 540 L 240 548 L 272 462 Z" fill="#2A2A2F" stroke="#1A1A18" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="250" cy="500" r="10" fill="#C6F432" stroke="#1A1A18" stroke-width="3"/>
+      <path d="M172 360 L 172 452 L 228 452 L 228 360 Z" fill="#B97A57" stroke="#1A1A18" stroke-width="5"/>
+      <path d="M172 410 C 190 425, 210 425, 228 410 L 228 380 L 172 380 Z" fill="#9E6446"/>
+      <g id="head">
+        <path d="M95 250 C 85 150, 140 95, 200 95 C 270 95, 318 150, 305 255 C 302 300, 300 330, 292 350 L 108 350 C 100 330, 97 300, 95 250 Z" fill="#2B1D16" stroke="#1A1A18" stroke-width="5"/>
+        <ellipse cx="112" cy="262" rx="16" ry="24" fill="#B97A57" stroke="#1A1A18" stroke-width="5"/>
+        <ellipse cx="288" cy="262" rx="16" ry="24" fill="#B97A57" stroke="#1A1A18" stroke-width="5"/>
+        <path d="M118 230 C 118 160, 160 135, 200 135 C 240 135, 282 160, 282 230 C 282 310, 245 365, 200 365 C 155 365, 118 310, 118 230 Z" fill="#B97A57" stroke="#1A1A18" stroke-width="5"/>
+        <path d="M112 215 C 118 140, 170 108, 214 112 C 262 116, 296 150, 292 212 C 262 190, 232 160, 222 138 C 200 175, 150 200, 112 215 Z" fill="#2B1D16" stroke="#1A1A18" stroke-width="5" stroke-linejoin="round"/>
+        <path id="browL" d="M146 214 C 156 204, 172 202, 184 206" stroke="#2B1D16" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path id="browR" d="M216 206 C 228 202, 244 204, 254 214" stroke="#2B1D16" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <g transform="translate(166 248)"><ellipse rx="17" ry="20" fill="#FFFFFF" stroke="#1A1A18" stroke-width="4"/>
+          <g class="pupil"><circle r="9.5" fill="#2B1D16"/><circle cx="3.5" cy="-4" r="3" fill="#FFFFFF"/></g>
+          <rect class="lid" x="-20" y="-24" width="40" height="0" fill="#B97A57"/></g>
+        <g transform="translate(234 248)"><ellipse rx="17" ry="20" fill="#FFFFFF" stroke="#1A1A18" stroke-width="4"/>
+          <g class="pupil"><circle r="9.5" fill="#2B1D16"/><circle cx="3.5" cy="-4" r="3" fill="#FFFFFF"/></g>
+          <rect class="lid" x="-20" y="-24" width="40" height="0" fill="#B97A57"/></g>
+        <path d="M200 268 C 196 285, 192 295, 202 298" stroke="#9E6446" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="146" cy="300" rx="16" ry="9" fill="#C98A6A" opacity=".8"/>
+        <ellipse cx="254" cy="300" rx="16" ry="9" fill="#C98A6A" opacity=".8"/>
+        <path id="mouthClosed" d="M178 320 C 190 334, 210 334, 222 320" stroke="#1A1A18" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g id="mouthOpen"><path id="mouthShape" d="" fill="#5A1F1F" stroke="#1A1A18" stroke-width="5" stroke-linejoin="round"/><path id="teeth" d="" fill="#FFFFFF"/></g>
+      </g>
+      <g id="armL"></g><g id="armR"></g>
+    </g>
+  </svg>
+  <div id="cap" class="abs"><div id="capbox"></div></div>
+</div>
+<script src="spec.js"></script>
+<script>
+const SPEC = window.SPEC, FPS = SPEC.format.fps, SC = SPEC.scenes, PH = SPEC.phrases;
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const lerp = (a,b,t) => a + (b-a)*t;
+const eOut = t => 1 - Math.pow(1-clamp(t), 3);
+const eInOut = t => { t = clamp(t); return t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; };
+const eBack = t => { t = clamp(t); const c=1.4; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); };
+const prog = (f,a,len) => clamp((f-a)/len);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isNum = s => /^[\d₹$€£%.,+\-×x ]+$/.test(String(s||'').trim());
+function vis(el, f, a, b, o={}){
+  const ind=o.ind??12, outd=o.outd??8, dy=o.dy??60, dx=o.dx??0, sc=o.sc??0;
+  if (f < a || f >= b){ el.style.opacity = 0; return 0; }
+  const i = eOut(prog(f,a,ind)), x = 1 - eInOut(prog(f,b-outd,outd)), v = Math.min(i, x);
+  el.style.opacity = v;
+  el.style.transform = `translate(${(1-i)*dx-(1-x)*dx*.5}px,${(1-i)*dy-(1-x)*dy*.5}px) scale(${1-(1-v)*sc})`;
+  return v;
+}
+const TICK = '<svg class="abs" style="left:4px;top:4px" width="56" height="56"><path d="M8 30 L22 44 L50 10" stroke="#1A1A18" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>';
+
+/* ---------- build each scene's markup once (static, so the same for every frame) ---------- */
+const BUILD = {
+  hook: s => `<div class="card" style="left:0;top:20px;width:900px;height:600px">
+      <div class="abs fit" style="left:64px;top:56px;width:780px;height:60px;font-size:44px;font-weight:600;color:var(--mute)">${esc(s.label)}</div>
+      <div class="abs" style="left:56px;top:120px;width:560px;display:flex;align-items:baseline;gap:26px;flex-wrap:wrap">
+        <div data-k="big" class="${isNum(s.big)?'num':'big'}" style="font-size:${isNum(s.big)?300:150}px;line-height:1;color:var(--lime);transform-origin:left bottom">${esc(s.big)}</div>
+        <div class="big" style="font-size:96px">${esc(s.unit)}</div></div>
+      ${s.pill ? `<div data-k="pill" class="abs" style="left:64px;top:450px;background:var(--red);color:var(--cream);font-size:62px;font-weight:700;padding:10px 40px 4px;border-radius:60px">${esc(s.pill)}</div>` : ''}
+      <svg class="abs" style="left:640px;top:330px" width="190" height="230" viewBox="0 0 190 230"><rect x="40" y="10" width="110" height="200" rx="22" fill="none" stroke="#F2ECDF" stroke-width="8"/>
+      <path data-k="arrow" d="M95 170 L95 70 M65 100 L95 70 L125 100" fill="none" stroke="#C6F432" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`,
+  versus: s => `<div class="abs big fit" style="left:8px;top:20px;width:890px;font-size:64px">${esc(s.question)}</div>
+      <div data-k="r1" class="row" style="top:150px;border:5px solid var(--ink);background:var(--paper)"><span class="fit rowt" style="white-space:nowrap">${esc(s.wrong)}</span>
+        <div data-k="strike" class="abs" style="left:36px;top:72px;height:10px;width:0;background:var(--red);border-radius:5px"></div>
+        <span class="abs red num" style="right:44px;font-size:80px">✕</span></div>
+      <div data-k="r2" class="row" style="top:340px;background:var(--card);color:var(--lime)"><span class="fit rowt" style="white-space:nowrap">${esc(s.right)}</span>
+        <svg class="abs" style="left:40px;top:116px" width="300" height="24"><path data-k="under" d="M4 14 C 80 2, 200 22, 296 8" stroke="#C6F432" stroke-width="9" fill="none" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+        <span class="abs num" style="right:44px;font-size:80px">✓</span></div>`,
+  headline: s => `<div class="big" style="font-size:140px">${esc(s.big)}</div>
+      <div data-k="sub" class="big" style="font-size:68px;margin-top:14px;line-height:1.35">${esc(s.sub)} ${s.highlight ? `<span class="hl">${esc(s.highlight)}</span>` : ''}</div>`,
+  boxes: s => `<div class="big abs" style="left:0;top:20px;font-size:66px">${esc(s.title)}</div>` +
+      (s.items||[]).slice(0,4).map((t,i) => `<div data-k="b${i}" class="box" style="left:${i%2?470:0}px;top:${130+Math.floor(i/2)*220}px"><div class="n">0${i+1}</div><div class="t">${esc(t)}</div></div>`).join(''),
+  statement: s => `<div class="card" style="left:0;top:20px;width:900px;height:600px">
+      <div class="lab lime abs" style="left:64px;top:56px">${esc(s.label)}</div>
+      <div class="abs big" style="left:64px;top:130px;width:${s.icon==='question'?560:780}px;font-size:80px">${esc(s.text)}</div>
+      ${s.icon==='question' ? `<svg data-k="q" class="abs" style="left:620px;top:150px" width="230" height="230" viewBox="0 0 230 230"><path d="M115 18 C 175 18, 212 58, 212 108 C 212 158, 175 196, 115 196 C 100 196, 86 194, 74 190 L 30 214 L 42 172 C 26 156, 18 134, 18 108 C 18 58, 55 18, 115 18 Z" fill="#C6F432"/><text x="115" y="150" text-anchor="middle" font-family="Avenir Next" font-weight="800" font-size="130" fill="#1E1E1C">?</text></svg>` : ''}</div>`,
+  compare: s => `<div class="lab abs red" style="left:8px;top:10px">${esc(s.label)}</div>
+      <div class="outline" style="left:0;top:70px;width:430px;height:540px"><div class="abs big" style="left:36px;top:30px;width:300px;font-size:56px">${esc(s.bad_title)}</div>
+        <div data-k="bars" class="abs" style="left:36px;top:190px;width:350px;height:310px"></div><div class="abs red num" style="right:30px;top:24px;font-size:70px">✕</div></div>
+      <div class="card" style="left:470px;top:70px;width:430px;height:540px;border-radius:30px"><div class="abs big" style="left:36px;top:30px;width:300px;font-size:56px">${esc(s.good_title)}</div>
+        <div data-k="one" class="abs" style="left:36px;top:300px;width:350px;height:64px;border-radius:32px;background:var(--lime);transform-origin:left center"></div><div class="abs lime num" style="right:30px;top:24px;font-size:70px">✓</div></div>`,
+  example: s => `<div class="lab abs red" style="left:8px;top:10px">${esc(s.label)}</div>
+      <div data-k="vague" class="outline" style="left:0;top:70px;width:900px;height:150px;display:flex;align-items:center;padding:0 44px;gap:24px">
+        <span class="big" style="font-size:66px;white-space:nowrap">“${esc(s.vague)}”</span>
+        <div data-k="strike" class="abs" style="left:40px;top:70px;height:8px;width:0;background:var(--red);border-radius:4px"></div></div>
+      <div data-k="concrete" class="card" style="left:0;top:250px;width:900px;height:380px;border-radius:30px">
+        <div class="abs big" style="left:44px;top:50px;width:820px;font-size:70px">${esc(s.concrete)}</div>
+        ${s.value !== undefined && s.value !== null && s.value !== '' ? `<div class="abs big" style="left:44px;top:190px;font-size:76px">${esc(s.value_label||'')} <span data-k="count" class="lime num"></span></div>` : ''}
+        <div data-k="note" class="abs num" style="left:44px;top:316px;font-size:30px;color:var(--mute)">${esc(s.note)}</div></div>`,
+  takeaway: s => `<div class="card" style="left:0;top:20px;width:900px;height:600px">
+      <div class="lab lime abs" style="left:64px;top:56px">${esc(s.label)}</div>
+      <div class="abs big" style="left:64px;top:130px;width:780px;font-size:80px">${esc(s.text)}</div>
+      <div data-k="tag" class="abs" style="left:64px;top:430px;height:110px;background:var(--lime);color:var(--card);border-radius:20px;display:flex;align-items:center;gap:22px;padding:0 34px">
+        <div style="width:28px;height:28px;border-radius:50%;border:6px solid var(--card)"></div><div class="big" style="font-size:54px;white-space:nowrap">${esc(s.tag)} ✓</div></div></div>`,
+  checklist: s => `<div class="big" style="font-size:68px;line-height:1.3">${esc(s.title)} ${s.highlight ? `<span class="hl">${esc(s.highlight)}</span>` : ''}</div>` +
+      (s.items||[]).slice(0,4).map((t,i) => `<div data-k="r${i}" class="abs" style="left:${i%2?450:0}px;top:${270+Math.floor(i/2)*130}px;display:flex;align-items:center;gap:28px;width:440px"><div class="check">${TICK}</div><div class="big" style="font-size:58px;white-space:nowrap">${esc(t)}</div></div>`).join('') +
+      `<div data-k="sign" class="abs" style="left:0;top:560px;display:flex;align-items:center;gap:16px;font-size:34px;color:var(--mute)"><div style="width:14px;height:14px;border-radius:50%;background:var(--red)"></div>${esc(SPEC.signoff||'')}</div>`,
+};
+const K = (i, k) => document.querySelector(`#sc${i} [data-k="${k}"]`);
+SC.forEach((s, i) => { const d = document.createElement('div'); d.className = 'scene'; d.id = 'sc' + i; d.innerHTML = (BUILD[s.type] || BUILD.statement)(s); $('scenes').appendChild(d); });
+$('ktext').textContent = SPEC.kicker || '';
+const STEPS = SC.filter(s => s.step && s.step.n).map(s => s.step);
+$('steps').innerHTML = STEPS.map((s, i) => `<div class="step" id="st${i}">${i+1}</div>`).join('');
+/* shrink any text that would overflow its box, once */
+function fitAll(){
+  document.querySelectorAll('.scene .big, .scene .rowt').forEach(el => {
+    let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
+    const box = el.closest('.card,.outline,.row,.box') || el.parentElement;
+    while (guard++ < 40 && fs > 30 && (el.scrollWidth > el.clientWidth + 2 || (box && box.scrollHeight > box.clientHeight + 2) || el.getBoundingClientRect().right > 1000)) {
+      fs -= 4; el.style.fontSize = fs + 'px';
+    }
+  });
+}
+
+/* ---------- host rig ---------- */
+const POSES = { R:{ rest:[100,82,'open'], point:[-32,-58,'point'], count:[40,-85,'open'], open:[55,-20,'open'] },
+                L:{ rest:[80,98,'open'], point:[80,98,'open'], count:[80,98,'open'], open:[110,-110,'open'] } };
+const SH = { R:[288,462], L:[112,462] }, L1=118, L2=104;
+const KEYS = [{f:-99, pose:'rest', gaze:'camera', expr:'smile'}];
+PH.forEach(p => KEYS.push({ f:p.start_frame-4, pose:p.pose, gaze:p.gaze, expr:p.expr }));
+const last = PH[PH.length-1]; KEYS.push({ f:last.start_frame+last.duration_frames+10, pose:'rest', gaze:'camera', expr:'smile' });
+function keyAt(f){ let k=0; for (let i=0;i<KEYS.length;i++) if (KEYS[i].f<=f) k=i; return k; }
+function hand(shape){
+  const sk='stroke="#1A1A18" stroke-width="4"', skin='#B97A57';
+  const fing=(x1,y,x2,w=10)=>`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#1A1A18" stroke-width="${w+8}" stroke-linecap="round"/><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${skin}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const thumb=d=>`<path d="${d}" stroke="#1A1A18" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${skin}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+  if (shape==='point') return fing(26,-11,66,11)+fing(26,-1,40)+fing(26,8,38)+fing(26,16,35,9)+`<rect x="-2" y="-20" width="38" height="42" rx="16" fill="${skin}" ${sk}/>`+thumb('M10 -14 C 20 -24, 34 -20, 34 -12');
+  return fing(28,-14,58)+fing(28,-4,62)+fing(28,6,60)+fing(28,15,54,9)+`<rect x="-2" y="-22" width="38" height="46" rx="16" fill="${skin}" ${sk}/>`+thumb('M12 -18 C 18 -34, 30 -38, 38 -36');
+}
+function drawArm(side, a1, a2, shape){
+  const [sx,sy]=SH[side], r=Math.PI/180, ex=sx+L1*Math.cos(a1*r), ey=sy+L1*Math.sin(a1*r);
+  const wx=ex+L2*Math.cos(a2*r), wy=ey+L2*Math.sin(a2*r), cx=wx-14*Math.cos(a2*r), cy=wy-14*Math.sin(a2*r);
+  $('arm'+side).innerHTML =
+    `<path d="M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}" stroke="#1A1A18" stroke-width="56" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+
+    `<path d="M${sx} ${sy} L${ex} ${ey} L${cx} ${cy}" stroke="#34343A" stroke-width="46" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`+
+    `<g transform="translate(${wx} ${wy}) rotate(${a2})${side==='L'?' scale(1,-1)':''}">${hand(shape)}</g>`+
+    `<line x1="${cx}" y1="${cy}" x2="${wx}" y2="${wy}" stroke="#F2ECDF" stroke-width="40"/>`;
+}
+function blinkAt(f){ let s=12345, t=40; while (t < f+10){ s=(s*1103515245+12345)%2147483648; const n=t+85+(s%50); if (f>=t && f<t+6) return [0,.6,1,1,.6,0][f-t]; t=n; } return 0; }
+function env(f){ const e=SPEC.mouth_envelope, g=i=>e[Math.max(0,Math.min(e.length-1,i))]||0; return (g(f-1)+2*g(f)+g(f+1))/4; }
+function renderHost(f){
+  const ki=keyAt(f), k=KEYS[ki], pk=KEYS[Math.max(0,ki-1)], t=eInOut((f-k.f)/9);
+  for (const side of ['R','L']){ const A=POSES[side][pk.pose]||POSES[side].rest, B=POSES[side][k.pose]||POSES[side].rest;
+    drawArm(side, lerp(A[0],B[0],t), lerp(A[1],B[1],t), t<.5?A[2]:B[2]); }
+  const gz=g=>g==='panel'?[6,-4]:[0,0], G0=gz(pk.gaze), G1=gz(k.gaze);
+  document.querySelectorAll('#host .pupil').forEach(p => p.setAttribute('transform',`translate(${lerp(G0[0],G1[0],t)} ${lerp(G0[1],G1[1],t)})`));
+  const b=blinkAt(f); document.querySelectorAll('#host .lid').forEach(l => l.setAttribute('height', 48*b));
+  const br=e=>e==='curious'?-9:e==='warm'?-3:0, by=lerp(br(pk.expr),br(k.expr),t);
+  $('browL').setAttribute('transform',`translate(0 ${by})`); $('browR').setAttribute('transform',`translate(0 ${k.expr==='curious'?by*.4:by})`);
+  const tl=x=>x.gaze==='panel'?3:(x.expr==='curious'?-3:0);
+  $('head').setAttribute('transform',`rotate(${lerp(tl(pk),tl(k),t)} 200 360)`);
+  const br2=1+0.004*Math.sin(f/FPS*2*Math.PI/4); $('hostAll').setAttribute('transform',`translate(0 ${600*(1-br2)}) scale(1 ${br2})`);
+  const m=env(f);
+  if (m<0.06){ $('mouthClosed').style.opacity=1; $('mouthOpen').style.opacity=0; }
+  else { $('mouthClosed').style.opacity=0; $('mouthOpen').style.opacity=1; const h=6+24*m, w=24-4*m;
+    $('mouthShape').setAttribute('d',`M${200-w} 320 C ${200-w} ${320+h*1.1}, ${200+w} ${320+h*1.1}, ${200+w} 320 C ${200+w*.5} 314, ${200-w*.5} 314, ${200-w} 320 Z`);
+    $('teeth').setAttribute('d',`M${200-w+6} 320 C ${200-w*.4} 316, ${200+w*.4} 316, ${200+w-6} 320 L ${200+w-8} 325 L ${200-w+8} 325 Z`); }
+}
+
+/* ---------- per-type animation (driven by the scene's line timings) ---------- */
+const ANIM = {
+  hook(i,s,f,a,R){ const big=K(i,'big'); big.style.transform=`scale(${i===0?0.8+0.2*eBack(prog(f,0,14)):eBack(prog(f,a,14))})`;
+    const p=K(i,'pill'); if (p) vis(p,f,R,1e9,{dy:30,ind:8}); K(i,'arrow').setAttribute('transform',`translate(0 ${-20*eInOut(prog(f,R-8,14))})`); },
+  versus(i,s,f,a,R){ vis(K(i,'r1'),f,a+2,1e9,{dx:-60,dy:0}); K(i,'strike').style.width=(K(i,'r1').firstElementChild.offsetWidth*eInOut(prog(f,a+16,12)))+'px';
+    vis(K(i,'r2'),f,R,1e9,{dx:60,dy:0}); K(i,'under').setAttribute('stroke-dashoffset',1-eInOut(prog(f,R+20,16))); },
+  headline(i,s,f,a,R){ vis(K(i,'sub'),f,R,1e9,{dy:30}); },
+  boxes(i,s,f,a,R){ (s.items||[]).slice(0,4).forEach((_,j)=>{ const el=K(i,'b'+j), t0=R+j*9; el.style.opacity=clamp(prog(f,t0,6)); el.style.transform=`scale(${0.6+0.4*eBack(prog(f,t0,12))})`; }); },
+  statement(i,s,f,a,R){ const q=K(i,'q'); if (q) q.style.transform=`rotate(${-8+8*eBack(prog(f,R,14))}deg) scale(${eBack(prog(f,R,14))})`; },
+  compare(i,s,f,a,R){ const c=eInOut(prog(f,R+10,26)); let h='';
+    for (let j=0;j<10;j++){ const sd=(j*7919)%97/97, w=120+sd*200, x=(j%2)*30+sd*20, y=j*30, rot=(sd-.5)*14;
+      h+=`<div class="bar" style="background:#1A1A18;opacity:${lerp(1,j===0?1:0,c)*.85};width:${lerp(w,350,c)}px;left:${lerp(x,0,c)}px;top:${lerp(y,140,c)}px;transform:rotate(${lerp(rot,0,c)}deg)"></div>`; }
+    K(i,'bars').innerHTML=h; K(i,'one').style.transform=`scaleX(${eOut(prog(f,R+30,14))})`; },
+  example(i,s,f,a,R){ const v=K(i,'vague'), st=K(i,'strike'); st.style.width=((v.firstElementChild.offsetWidth)*eInOut(prog(f,a+26,10)))+'px';
+    v.style.opacity=lerp(1,.55,eInOut(prog(f,a+30,10))); vis(K(i,'concrete'),f,a+20,1e9,{dy:70});
+    const c=K(i,'count'); if (c){ const val=Number(s.value)||0, n=val*eOut(prog(f,R,40)); const dec=String(s.value).includes('.')?1:0;
+      c.textContent=(s.prefix||'')+n.toLocaleString(SPEC.locale||'en-IN',{maximumFractionDigits:dec,minimumFractionDigits:dec})+(s.suffix ? (/^[%x×]/.test(s.suffix)?'':' ')+s.suffix : ''); }
+    K(i,'note').style.opacity=clamp(prog(f,R+44,10)); },
+  takeaway(i,s,f,a,R){ const t=K(i,'tag'); t.style.opacity=clamp(prog(f,R,6)); t.style.transform=`translateX(${lerp(-40,200,eInOut(prog(f,R+20,22)))}px) scale(${eBack(prog(f,R,16))})`; },
+  checklist(i,s,f,a,R){ const n=(s.items||[]).slice(0,4).length; s._ticks.forEach((tk,j)=>{ if (j>=n) return;
+      vis(K(i,'r'+j),f,a+20+j*5,1e9,{dy:30}); K(i,'r'+j).querySelector('path').setAttribute('stroke-dashoffset',1-eOut(prog(f,tk,8))); });
+    vis(K(i,'sign'),f,s._end+8,1e9,{dy:20}); },
+};
+
+function render(f){
+  $('grid').style.transform=`translate(${-(f*0.25)%60}px, ${-(f*0.4)%60}px)`;
+  vis($('kicker'), f, -1, 1e9, {dy:-30, ind:1});
+  let curStep=-1, chip=null;
+  SC.forEach((s,i) => {
+    const el=$('sc'+i), a=s.start_frame, b=s.start_frame+s.duration_frames, first=i===0, lastS=i===SC.length-1;
+    vis(el, f, first?-1:a, lastS?1e9:b, {dy:70, sc:.03, ind:first?1:12});
+    if (f>=a-1 && f<b+1) (ANIM[s.type]||ANIM.statement)(i, s, f, s.lines_start, s.reveal);
+    if (s.step && s.step.n && f>=a){ curStep=STEPS.indexOf(s.step); if (f<b) chip=[s,a,b]; }
+  });
+  STEPS.forEach((_,j) => { const el=$('st'+j), done=j<curStep, on=j===curStep, allDone=f>=SC[SC.length-1].start_frame && SC[SC.length-1].type==='checklist';
+    el.style.background=(done||allDone)?'var(--ink)':on?'var(--card)':'transparent'; el.style.color=(done||on||allDone)?'var(--lime)':'var(--ink)'; });
+  if (chip){ $('chipnum').textContent=chip[0].step.n; $('chiptxt').textContent=chip[0].step.label||''; vis($('chip'), f, chip[1], chip[2], {dy:40}); } else $('chip').style.opacity=0;
+  const ph=PH.find(p => f>=p.start_frame-2 && f<p.start_frame+p.duration_frames+4);
+  if (ph){ if ($('capbox').dataset.id!==ph.id){ $('capbox').dataset.id=ph.id; $('capbox').textContent=ph.text; $('capbox').style.fontSize=''; fitCap(); }
+    $('cap').style.opacity=1; $('cap').style.transform=`translateY(${12*(1-eOut(prog(f,ph.start_frame-2,6)))}px)`; } else $('cap').style.opacity=0;
+  renderHost(f);
+}
+function fitCap(){ const el=$('capbox'); let fs=50; while (el.offsetHeight>200 && fs>34){ fs-=2; el.style.fontSize=fs+'px'; } }
+SC.forEach(s => { if (s.type==='checklist') { s._end=s.lines_end; s._ticks=s.ticks||[]; } });
+let fitted=false;
+window.renderFrame = f => document.fonts.ready.then(() => { if (!fitted){ SC.forEach((_,i)=>$('sc'+i).style.opacity=1); fitAll(); fitted=true; } render(f); return true; });
+</script>
+</body>
+</html>

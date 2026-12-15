@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="display:flex; flex-direction:column; gap:14px; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+    <div style="padding:32px 20px; text-align:center; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); font-size:13.5px; color:#93A1B0; line-height:1.6;">The Skills part of Reel Studio is new and not switched on yet.<br><button onClick="{{ switchOn }}" style="margin-top:12px; height:38px; padding:0 18px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">Switch on Skills</button></div>
+  </sc-if>
+
+  <sc-if value="{{ isOn }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:flex-start;">
+    <!-- ===== sidebar: the skills, like Message Center ===== -->
+    <sc-if value="{{ showSide }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:{{ sideFlex }}; min-width:0; display:flex; flex-direction:column; gap:10px; position:sticky; top:12px;">
+      <div style="display:flex; gap:8px;">
+        <div style="flex:1; min-width:0; height:40px; display:flex; align-items:center; gap:10px; padding:0 12px; border-radius:12px; background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.08);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#93A1B0" style="flex:none; stroke-width:1.8; stroke-linecap:round;"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4"></path></svg>
+          <input value="{{ sq }}" onChange="{{ onSq }}" placeholder="Search skills" style="flex:1; min-width:0; border:0; outline:none; background:transparent; color:#E8EEF3; font-family:inherit; font-size:14px;">
+        </div>
+        <button onClick="{{ toggleAdd }}" title="Add a skill" style="flex:none; height:40px; padding:0 14px; border-radius:12px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; background:{{ addBtnBg }}; color:{{ addBtnFg }}; white-space:nowrap;">{{ addBtnLabel }}</button>
+      </div>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <sc-for list="{{ sideFilters }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="height:30px; display:flex; align-items:center; gap:6px; padding:0 11px; border-radius:999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:600; background:{{ t.bg }}; color:{{ t.fg }}; border:1px solid {{ t.bd }};">{{ t.label }}<span style="font-family:'JetBrains Mono', monospace; font-size:10.5px; opacity:.7;">{{ t.count }}</span></button></sc-for>
+      </div>
+      <div style="display:flex; flex-direction:column; border-radius:18px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); overflow:hidden; max-height:{{ listMaxH }}; overflow-y:auto;">
+        <sc-for list="{{ skills }}" as="k" hint-placeholder-count="4">
+          <button onClick="{{ k.pick }}" style="display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border:0; border-bottom:1px solid rgba(255,255,255,0.04); border-left:3px solid {{ k.edge }}; cursor:pointer; text-align:left; background:{{ k.bg }}; color:#E8EEF3; font-family:inherit;">
+            <span style="flex:none; width:26px; font-size:18px; line-height:1.2; text-align:center;">{{ k.icon }}</span>
+            <span style="flex:1; min-width:0; display:flex; flex-direction:column; gap:3px;">
+              <span style="display:flex; align-items:center; gap:8px;"><span style="flex:1; min-width:0; font-size:13.5px; font-weight:{{ k.fw }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ k.label }}</span>
+                <sc-if value="{{ k.busy }}" hint-placeholder-val="{{ false }}"><span style="flex:none; display:flex; align-items:center; gap:5px; padding:2px 8px; border-radius:99px; font-size:10.5px; font-weight:750; background:rgba(127,178,255,0.16); color:#CFE0FF;"><span style="width:6px; height:6px; border-radius:50%; background:#7FB2FF; animation:denPulse 1.4s infinite;"></span>{{ k.busyLabel }}</span></sc-if></span>
+              <span style="font-size:12px; color:#93A1B0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ k.good_for }}</span>
+              <span style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-family:'JetBrains Mono', monospace; font-size:10.5px; color:#6B7A8A;"><span style="color:{{ k.engFg }};">{{ k.engine }}</span>· {{ k.counts }}<sc-if value="{{ k.autoOn }}" hint-placeholder-val="{{ false }}"><span style="color:#A8E6C1;">· ⏱ auto</span></sc-if></span>
+            </span>
+          </button>
+        </sc-for>
+        <sc-if value="{{ noSkills }}" hint-placeholder-val="{{ false }}"><div style="padding:30px 16px; text-align:center; font-size:13px; color:#93A1B0;">{{ noSkillsText }}</div></sc-if>
+      </div>
+      <!-- other video skills -->
+    <sc-if value="{{ hasOther }}" hint-placeholder-val="{{ true }}">
+      <section style="display:flex; flex-direction:column; gap:8px; padding:12px 14px; border-radius:16px; background:rgba(20,28,38,0.3); border:1px solid rgba(255,255,255,0.05);">
+        <button onClick="{{ toggleOther }}" style="align-self:flex-start; padding:0; border:0; background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; text-align:left;">{{ otherLabel }}</button>
+        <sc-if value="{{ showOther }}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{ other }}" as="o" hint-placeholder-count="3">
+            <div style="display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; font-size:12.5px; line-height:1.45; padding:4px 0; border-top:1px solid rgba(255,255,255,0.04);">
+              <span style="font-family:'JetBrains Mono', monospace; color:#E8EEF3; min-width:0;">{{ o.name }}</span>
+              <span style="color:#93A1B0; flex:1 1 100%;">{{ o.why }}</span>
+              <button onClick="{{ o.use }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8; height:26px;">Use for reels anyway</button>
+            </div>
+          </sc-for>
+        </sc-if>
+      </section>
+    </sc-if>
+    </div>
+    </sc-if>
+
+    <!-- ===== detail: the chosen skill (or Add a skill) ===== -->
+    <sc-if value="{{ showDetail }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1 1 520px; min-width:0; display:flex; flex-direction:column; gap:14px;">
+    <sc-if value="{{ isPhone }}" hint-placeholder-val="{{ false }}"><button onClick="{{ back }}" style="align-self:flex-start; height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">‹ All skills</button></sc-if>
+    <!-- add a skill -->
+    <sc-if value="{{ showAdd }}" hint-placeholder-val="{{ false }}">
+      <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.6); border:1px solid rgba(255,123,92,0.3);">
+        <div style="display:flex; align-items:center; gap:10px;"><div style="flex:1; font-size:15px; font-weight:750;">Add a skill</div><button onClick="{{ toggleAdd }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Close</button></div>
+        <div style="font-size:12.5px; color:#93A1B0; line-height:1.5;">A skill is a written guide (a SKILL.md file) that tells Claude how to make one style of reel. Add one, and it appears in the list on the left, ready to make reels and run automatically.</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <sc-for list="{{ addModes }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="height:32px; padding:0 14px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for>
+        </div>
+
+        <sc-if value="{{ modeAi }}" hint-placeholder-val="{{ false }}">
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Describe the reel style you want
+            <textarea value="{{ g.idea }}" onChange="{{ gset.idea }}" rows="3" placeholder="For example: a whiteboard-style reel where a hand draws simple diagrams while a calm voice explains, black marker on white, one red highlight colour" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; outline:none; font-size:13.5px; line-height:1.5; resize:vertical;"></textarea></label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button onClick="{{ draft }}" style="height:36px; padding:0 18px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; background:#FF7B5C; color:#1A0A05;">{{ draftLabel }}</button>
+            <button onClick="{{ copyPrompt }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">{{ copyPromptLabel }}</button>
+          </div>
+          <div style="font-size:12px; color:#6B7A8A; line-height:1.5;">The Den's AI writes the skill and puts it in the box below for you to check. Prefer ChatGPT, Claude or another AI? Press “Copy a prompt for another AI”, paste it there, then paste its answer below.</div>
+        </sc-if>
+
+        <sc-if value="{{ modeFile }}" hint-placeholder-val="{{ false }}">
+          <label style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#93A1B0;">Pick a skill file: a SKILL.md (or any .md / .txt), or a .zip of a skill folder
+            <input type="file" accept=".md,.markdown,.txt,.zip" onChange="{{ pickFile }}" style="font-family:inherit; font-size:13px; color:#C2CDD8;"></label>
+          <sc-if value="{{ fileName }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:#A8E6C1;">Ready: {{ fileName }}</div></sc-if>
+        </sc-if>
+
+        <sc-if value="{{ modeMine }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12.5px; color:#93A1B0;">Skills already on this computer that aren't on the reel list. Use one for reels:</div>
+          <input value="{{ q }}" onChange="{{ setQ }}" placeholder="Search skills…" style="height:36px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;">
+          <div style="display:flex; flex-direction:column; max-height:320px; overflow:auto; border-radius:12px; border:1px solid rgba(255,255,255,0.06);">
+            <sc-for list="{{ mine }}" as="o" hint-placeholder-count="4">
+              <div style="display:flex; gap:10px; align-items:center; padding:8px 12px; border-top:1px solid rgba(255,255,255,0.04);">
+                <div style="flex:1; min-width:0;"><div style="font-family:'JetBrains Mono', monospace; font-size:12px; color:#E8EEF3;">{{ o.name }}</div><div style="font-size:12px; color:#93A1B0; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ o.description }}</div></div>
+                <button onClick="{{ o.use }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8; flex:none;">Use for reels</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showText }}" hint-placeholder-val="{{ true }}">
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">{{ textLabel }}
+            <textarea value="{{ g.content }}" onChange="{{ gset.content }}" rows="12" placeholder="---&#10;name: my-reel-style&#10;description: What reels this makes and when to use it.&#10;---&#10;&#10;# My reel style&#10;..." style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; outline:none; font-family:'JetBrains Mono', monospace; font-size:12px; line-height:1.5; resize:vertical;"></textarea></label>
+        </sc-if>
+        <sc-if value="{{ showSave }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+            <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0; flex:0 1 260px;">Short name (optional)
+              <input value="{{ g.name }}" onChange="{{ gset.name }}" placeholder="whiteboard-reels" style="height:38px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; outline:none; font-size:13px;"></label>
+            <button onClick="{{ saveSkill }}" style="height:38px; padding:0 18px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; background:#6FCF97; color:#06170D;">{{ saveLabel }}</button>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px; border-radius:12px; background:{{ msgBg }}; font-size:13px; color:{{ msgFg }};">{{ msg }}</div></sc-if>
+    <sc-if value="{{ hasWarnings }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <sc-for list="{{ warnings }}" as="w" hint-placeholder-count="1"><span style="padding:6px 11px; border-radius:10px; background:rgba(255,181,71,0.09); border:1px solid rgba(255,181,71,0.25); font-size:12.5px; color:#FFD9A0;">{{ w }}</span></sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showSkill }}" hint-placeholder-val="{{ true }}">
+      <!-- about the skill -->
+      <section style="display:flex; flex-direction:column; gap:8px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:16px; font-weight:800;">{{ sel.icon }} {{ sel.label }}</div>
+        <div style="font-size:13px; color:#C2CDD8; line-height:1.55;">{{ sel.what }}</div>
+        <div style="font-size:12.5px; color:#93A1B0; line-height:1.5;"><b style="color:#E8EEF3;">How it's made:</b> {{ sel.how }}</div>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">Skill: {{ sel.name }} · {{ sel.path }}</div>
+        <sc-if value="{{ selWarn }}" hint-placeholder-val="{{ false }}"><div style="padding:8px 12px; border-radius:10px; background:rgba(255,181,71,0.09); border:1px solid rgba(255,181,71,0.25); font-size:12.5px; color:#FFD9A0;">Heads up: {{ selWarn }}</div></sc-if>
+        <sc-if value="{{ selCustom }}" hint-placeholder-val="{{ false }}"><button onClick="{{ removeSkill }}" style="align-self:flex-start; height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8; border-color:rgba(255,84,112,0.3); color:#FF8AA0;">Take off the list</button></sc-if>
+      </section>
+
+      <!-- in progress -->
+      <sc-if value="{{ hasBusy }}" hint-placeholder-val="{{ false }}">
+        <section style="display:flex; flex-direction:column; gap:10px; padding:16px 18px; border-radius:18px; background:rgba(127,178,255,0.07); border:1px solid rgba(127,178,255,0.25);">
+          <div style="display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:750;"><span style="width:9px; height:9px; border-radius:50%; background:#7FB2FF; animation:denPulse 1.4s infinite;"></span>In progress · {{ busyCount }}</div>
+          <sc-for list="{{ busyList }}" as="r" hint-placeholder-count="1">
+            <div style="display:flex; flex-direction:column; gap:7px; padding:10px 12px; border-radius:12px; background:rgba(6,9,13,0.35);">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="flex:1 1 220px; min-width:0;"><div style="font-size:13.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ r.badge }} · {{ r.title }}</div>
+                  <div style="font-size:12px; color:#93A1B0; margin-top:2px;">{{ r.placeText }}</div></div>
+                <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">{{ r.since }}</span>
+                <sc-if value="{{ r.canStop }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.stop }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Stop</button></sc-if>
+              </div>
+              <div style="height:6px; border-radius:99px; background:rgba(255,255,255,0.07); overflow:hidden;"><div style="height:100%; width:{{ r.pct }}; background:#7FB2FF; transition:width .4s;"></div></div>
+            </div>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <!-- examples -->
+      <sc-if value="{{ hasExamples }}" hint-placeholder-val="{{ true }}">
+        <div style="font-size:13px; font-weight:750; color:#C2CDD8; margin-top:2px;">Examples</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax({{ cardMin }}, 1fr)); gap:14px;">
+          <sc-for list="{{ examples }}" as="r" hint-placeholder-count="1">
+            <div style="display:flex; flex-direction:column; border-radius:18px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,181,71,0.25); overflow:hidden;">
+              <div style="position:relative; aspect-ratio:9/16; background:#0B1016;">
+                <video src="{{ r.video }}" poster="{{ r.poster }}" ref="{{ vidRef }}" controls="controls" playsinline preload="none" style="width:100%; height:100%; object-fit:contain; background:#000; display:block;"></video>
+                <span style="position:absolute; top:10px; left:10px; padding:3px 9px; border-radius:99px; font-size:11px; font-weight:750; background:rgba(255,181,71,0.95); color:#2A1A00;">Example</span>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:6px; padding:12px 14px 14px;">
+                <div style="font-size:14px; font-weight:700; line-height:1.3;">{{ r.title }}</div>
+                <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">{{ r.meta }}</div>
+                <div style="font-size:12px; color:#93A1B0; line-height:1.45;">{{ r.note }}</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <a href="{{ r.video }}" download="{{ r.file }}" style="height:30px; display:inline-flex; align-items:center; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); font-size:12px; color:#C2CDD8; text-decoration:none;">Download</a>
+                  <button onClick="{{ r.again }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Make one like this</button>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <div style="display:grid; grid-template-columns:{{ twoCols }}; gap:14px;">
+        <!-- make one -->
+        <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06);">
+          <div style="font-size:14px; font-weight:750;">Make a reel with this skill</div>
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">What is the reel about?
+            <textarea value="{{ f.topic }}" onChange="{{ set.topic }}" rows="3" placeholder="For example: how to write an email subject line people open" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13.5px; line-height:1.5; outline:none; resize:vertical;"></textarea></label>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:76px;">Language</span>
+            <sc-for list="{{ langOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+          <sc-if value="{{ hasLevels }}" hint-placeholder-val="{{ false }}"><div style="display:flex; flex-direction:column; gap:6px;"><div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:76px;">Level</span>
+            <sc-for list="{{ levelOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+            <div style="font-size:12px; color:#6B7A8A; padding-left:82px; line-height:1.5;">{{ levelHint }}</div></div></sc-if>
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Notes (optional)
+            <input value="{{ f.notes }}" onChange="{{ set.notes }}" placeholder="For example: for office staff, keep it light, end with a tip" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;"></label>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <button onClick="{{ make }}" style="height:40px; padding:0 20px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:750; background:#FF7B5C; color:#1A0A05;">{{ makeLabel }}</button>
+            <span style="font-size:12px; color:#6B7A8A;">{{ makeHint }}</span>
+          </div>
+        </section>
+
+        <!-- automatic -->
+        <section style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid {{ autoBd }};">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="flex:1; font-size:14px; font-weight:750;">Automatic reels</div>
+            <button onClick="{{ toggleAuto }}" title="Switch automatic reels on or off" style="width:46px; height:26px; border-radius:99px; border:1px solid rgba(255,255,255,0.2); background:{{ autoTrack }}; cursor:pointer; position:relative; padding:0;"><span style="position:absolute; top:3px; left:{{ autoKnob }}; width:18px; height:18px; border-radius:50%; background:#E8EEF3;"></span></button>
+          </div>
+          <div style="font-size:12.5px; color:#93A1B0; line-height:1.5;">{{ autoText }}</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:76px;">How often</span>
+            <sc-for list="{{ everyOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:76px;">At</span>
+            <sc-for list="{{ hourOpts }}" as="o" hint-placeholder-count="6"><button onClick="{{ o.pick }}" style="height:30px; padding:0 10px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:76px;">Language</span>
+            <sc-for list="{{ aLangOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+          <sc-if value="{{ hasLevels }}" hint-placeholder-val="{{ false }}"><div style="display:flex; flex-direction:column; gap:6px;"><div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"><span style="font-size:12px; color:#6B7A8A; width:76px;">Level</span>
+            <sc-for list="{{ aLevelOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="height:30px; padding:0 12px; border-radius:99px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ o.label }}</button></sc-for></div>
+            <div style="font-size:12px; color:#6B7A8A; padding-left:82px; line-height:1.5;">{{ aLevelHint }}</div></div></sc-if>
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Theme (the AI picks a fresh idea from it each time)
+            <input value="{{ a.theme }}" onChange="{{ aset.theme }}" placeholder="For example: simple office and email tips" style="height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none;"></label>
+          <label style="display:flex; flex-direction:column; gap:5px; font-size:12.5px; color:#93A1B0;">Or exact topics, one per line (used first, in order)
+            <textarea value="{{ a.topics }}" onChange="{{ aset.topics }}" rows="3" placeholder="How to end a meeting on time&#10;Three ways to say no politely" style="padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.2); color:#E8EEF3; font-family:inherit; font-size:13px; line-height:1.5; outline:none; resize:vertical;"></textarea></label>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <button onClick="{{ saveAuto }}" style="height:36px; padding:0 18px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750; background:#6FCF97; color:#06170D;">Save</button>
+            <span style="font-size:12px; color:#6B7A8A;">{{ nextText }}</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- made with it -->
+      <div style="font-size:13px; font-weight:750; color:#C2CDD8; margin-top:2px;">Made with this skill · {{ madeCount }}</div>
+      <sc-if value="{{ noMade }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:30px 20px; text-align:center; border-radius:20px; border:1px dashed rgba(255,255,255,0.12); font-size:13px; color:#93A1B0;">Nothing finished with this skill yet. Write a topic above and press “Make the reel”.</div>
+      </sc-if>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax({{ cardMin }}, 1fr)); gap:14px;">
+        <sc-for list="{{ made }}" as="r" hint-placeholder-count="2">
+          <div style="display:flex; flex-direction:column; border-radius:18px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.06); overflow:hidden;">
+            <div style="position:relative; aspect-ratio:9/16; background:#0B1016; display:grid; place-items:center;">
+              <sc-if value="{{ r.hasVideo }}" hint-placeholder-val="{{ false }}">
+                <video src="{{ r.video }}" poster="{{ r.poster }}" ref="{{ vidRef }}" controls="controls" playsinline preload="none" style="width:100%; height:100%; object-fit:contain; background:#000; display:block;"></video>
+              </sc-if>
+              <sc-if value="{{ r.noVideo }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex; flex-direction:column; gap:10px; align-items:center; padding:20px; text-align:center; font-size:13px; line-height:1.5; color:{{ r.placeFg }};">
+                  <div>{{ r.placeText }}</div>
+                  <sc-if value="{{ r.showBar }}" hint-placeholder-val="{{ false }}"><div style="width:160px; height:6px; border-radius:99px; background:rgba(255,255,255,0.08); overflow:hidden;"><div style="height:100%; width:{{ r.pct }}; background:#7FB2FF;"></div></div></sc-if>
+                </div>
+              </sc-if>
+              <span style="position:absolute; top:10px; left:10px; padding:3px 9px; border-radius:99px; font-size:11px; font-weight:750; background:{{ r.badgeBg }}; color:{{ r.badgeFg }};">{{ r.badge }}</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; padding:12px 14px 14px;">
+              <div style="font-size:14px; font-weight:700; line-height:1.3;">{{ r.title }}</div>
+              <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#6B7A8A;">{{ r.meta }}</div>
+              <div style="font-size:12.5px; color:#C2CDD8; line-height:1.5; white-space:pre-wrap; max-height:90px; overflow:auto;">{{ r.caption }}</div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <sc-if value="{{ r.hasVideo }}" hint-placeholder-val="{{ false }}">
+                  <a href="{{ r.video }}" download="{{ r.file }}" style="height:30px; display:inline-flex; align-items:center; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); font-size:12px; color:#C2CDD8; text-decoration:none;">Download</a>
+                  <button onClick="{{ r.copy }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">{{ r.copyLabel }}</button>
+                </sc-if>
+                <sc-if value="{{ r.hasSrt }}" hint-placeholder-val="{{ false }}"><a href="{{ r.srt }}" download="{{ r.srtFile }}" style="height:30px; display:inline-flex; align-items:center; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); font-size:12px; color:#C2CDD8; text-decoration:none;">Captions file</a></sc-if>
+                <sc-if value="{{ r.canStop }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.stop }}" style="height:30px; padding:0 12px; border-radius:9px; border:1px solid rgba(255,255,255,0.14); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#C2CDD8;">Stop</button></sc-if>
+                <sc-if value="{{ r.canDelete }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.del }}" style="height:30px; padding:0 10px; border-radius:9px; border:1px solid rgba(255,84,112,0.3); cursor:pointer; font-family:inherit; font-size:12px; background:transparent; color:#FF8AA0;">Delete</button></sc-if>
+              </div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    </div>
+    </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1000,&quot;height&quot;:900},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+// Reel Studio › Skills: video-making skills, their examples, make a reel with one, automatic reels.
+// Talks to the reel_skills module (reelskills-* commands, modules/reel_skills/module.py).
+const D = window.Den;
+const pill = (on, label, pick) => ({ label, pick, bg: on ? 'rgba(255,123,92,0.16)' : 'rgba(255,255,255,0.03)', bd: on ? 'rgba(255,123,92,0.5)' : 'rgba(255,255,255,0.1)', fg: on ? '#FF9478' : '#C2CDD8' });
+const BADGE = { queued:['Waiting…', 'rgba(127,178,255,0.9)', '#06121F'], making:['Making…', 'rgba(127,178,255,0.9)', '#06121F'],
+  ready:['Ready', 'rgba(111,207,151,0.95)', '#06190F'], failed:['Failed', 'rgba(255,84,112,0.95)', '#2A0710'] };
+const HOURS = [7, 9, 12, 15, 18, 21];
+const hourLabel = h => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
+function copyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t); return true; } } catch (e) {}
+  try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed; left:-9999px; top:0;'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+}
+
+class Component extends DCLogic {
+  state = { d:null, off:false, sel:'', f:{ topic:'', notes:'', language:'Hindi', level:'' }, a:null, msg:'', tone:'ok', copied:'', showOther:false,
+    add:false, sq:'', filt:'all', detail:false, mode:'paste', g:{ idea:'', content:'', name:'' }, file:null, drafting:false, saving:false };
+  vidRef = el => { if (el) { el.controls = true; el.setAttribute('controls', ''); } };
+  componentDidMount() { this.refresh(); this.tick(); }
+  componentWillUnmount() { this._dead = true; clearTimeout(this._t); clearTimeout(this._mt); clearTimeout(this._ct); }
+  busy() { const d = this.state.d; return !!d && (d.skills || []).some(k => (k.made || []).some(m => m.status === 'queued' || m.status === 'making')); }
+  tick() { clearTimeout(this._t); this._t = setTimeout(() => { if (this._dead) return; if (!document.hidden) this.refresh(); this.tick(); }, this.busy() ? 3000 : 30000); }
+  call(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => { const x = r && r.result !== undefined ? r.result : r; if (x && x.error) throw { detail: x.error }; return x; }); }
+  // A command the running module doesn't know yet (the page is newer than the module): reload changed modules once, then retry.
+  raw(name, payload) { return this.call(name, payload).catch(e => {
+    if (!(e && e.status === 404) || this._rescanned) throw e;
+    this._rescanned = true;
+    return D.api('/modules/rescan', { method:'POST' }).then(() => this.call(name, payload)); }); }
+  say(t, tone) { this.setState({ msg:t, tone: tone || 'ok' }); clearTimeout(this._mt); this._mt = setTimeout(() => !this._dead && this.setState({ msg:'' }), 8000); }
+  fail(e) { if (e && e.status === 404) return this.setState({ off:true }); this.say((e && (e.detail || e.message)) || 'That did not work', 'bad'); }
+  load(d) {
+    if (this._dead || !d) return;
+    // The page is newer than the running module: reload modules once so it picks up the new code.
+    if (d.v !== 3 && !this._rescanned) { this._rescanned = true; D.api('/modules/rescan', { method:'POST' }).then(() => this.refresh(), () => {}); }
+    const upd = { d, off:false };
+    const sel = this.state.sel && (d.skills || []).some(k => k.name === this.state.sel) ? this.state.sel : ((d.skills || [])[0] || {}).name || '';
+    upd.sel = sel;
+    if (!this.state.a || this.state.a.skill !== sel) upd.a = this.formFor(d, sel);
+    this.setState(upd); this.tick();
+  }
+  formFor(d, name) { const k = (d.skills || []).find(x => x.name === name); const s = (k && k.schedule) || {};
+    return { skill:name, on:!!s.on, every:s.every || 'daily', hour:s.hour ?? 9, theme:s.theme || '', topics:(s.topics || []).join('\n'), language:s.language || 'Hindi', level:s.level || (k && k.default_level) || '' }; }
+  refresh() { this.raw('reelskills-status').then(d => this.load(d), e => !this._dead && this.fail(e)); }
+  act(name, payload, ok) { return this.raw(name, payload).then(d => { this.load(d); if (ok) this.say(ok); return d; }, e => { this.fail(e); return null; }); }
+  setF(k, v) { this.setState({ f:{ ...this.state.f, [k]: v } }); }
+  setA(k, v) { this.setState({ a:{ ...this.state.a, [k]: v } }); }
+  pick(name) { this.setState({ sel:name, a:this.formFor(this.state.d, name), add:false, detail:true }); }
+
+  make = () => { const f = this.state.f, k = this.selSkill();
+    if (!k) return; if (!f.topic.trim()) return this.say('Write what the reel is about first.', 'warn');
+    this.act('reelskills-make', { skill:k.name, topic:f.topic, language:f.language, notes:f.notes, level:this.levelOf(k, f.level) },
+      k.engine === 'builtin' ? 'Started. It shows below in about 5 minutes. You can leave this page.' : 'Sent to Claude Code. It shows below when it’s done (15 to 40 minutes). You can follow it in the task list.')
+      .then(r => { if (r) this.setState({ f:{ ...this.state.f, topic:'', notes:'' } }); }); };
+  saveAuto = (on) => { const a = this.state.a; const want = typeof on === 'boolean' ? on : a.on;
+    this.act('reelskills-schedule', { skill:a.skill, on:want, every:a.every, hour:a.hour, theme:a.theme, topics:a.topics, language:a.language, level:a.level },
+      want ? 'Saved. Automatic reels are on.' : 'Saved. Automatic reels are off.').then(r => { if (r) this.setState({ a:this.formFor(r, a.skill) }); }); };
+  setG(k, v) { this.setState({ g:{ ...this.state.g, [k]: v } }); }
+  pickFile = e => { const fl = e && e.target && e.target.files && e.target.files[0]; if (!fl) return;
+    if (fl.size > 20 * 1024 * 1024) return this.say('That file is over 20 MB.', 'warn');
+    const r = new FileReader(); r.onload = () => this.setState({ file:{ name:fl.name, b64:String(r.result) } }); r.readAsDataURL(fl); };
+  draft = () => { const g = this.state.g; if (this.state.drafting) return; if ((g.idea || '').trim().length < 10) return this.say('Describe the reel style in a sentence or two first.', 'warn');
+    this.setState({ drafting:true }); this.say('The AI is writing the skill. About a minute…');
+    this.raw('reelskills-skill-draft', { idea:g.idea }).then(r => { this.setState({ drafting:false, g:{ ...this.state.g, content:r.content } }); this.say('Done. Check it below, change anything you like, then press Save skill.'); },
+      e => { this.setState({ drafting:false }); this.fail(e); }); };
+  saveSkill = () => { const s = this.state, g = s.g; if (s.saving) return;
+    const payload = s.mode === 'file' ? { file_b64: s.file && s.file.b64, filename: s.file && s.file.name, name:g.name } : { content:g.content, name:g.name, source: s.mode === 'ai' ? 'ai' : 'paste' };
+    if (s.mode === 'file' && !s.file) return this.say('Pick a file first.', 'warn');
+    if (s.mode !== 'file' && (g.content || '').trim().length < 40) return this.say(s.mode === 'ai' ? 'Press “Write the skill” first, or paste one.' : 'Paste the skill text first.', 'warn');
+    this.setState({ saving:true }); this.say('Adding the skill. The AI is reading it…');
+    this.raw('reelskills-skill-add', payload).then(r => this.added(r), e => { this.setState({ saving:false }); this.fail(e); }); };
+  added(r) { this.load(r); this.setState({ saving:false, add:false, detail:true, g:{ idea:'', content:'', name:'' }, file:null, sel:r.added, a:this.formFor(r, r.added) });
+    this.say('Added “' + r.added + '”. It’s on the list on the left. ' + (r.note ? 'Heads up: ' + r.note : 'Make a reel with it below.'), r.note ? 'warn' : 'ok'); }
+  useSkill(name) { this.say('Adding “' + name + '”…'); this.raw('reelskills-skill-use', { name }).then(r => this.added(r), e => this.fail(e)); }
+  levelOf(k, v) { const ls = (k && k.levels) || []; return ls.some(l => l.id === v) ? v : ((k && k.default_level) || (ls[0] || {}).id || ''); }
+  selSkill() { const d = this.state.d; return d && (d.skills || []).find(k => k.name === this.state.sel); }
+
+  renderVals() {
+    const s = this.state, d = s.d, isPhone = !!this.props.isPhone, f = s.f, a = s.a || {};
+    const k = this.selSkill(), ready = (d && d.ready) || {};
+    const tone = { ok:['rgba(111,207,151,0.12)', '#CDEBD9'], bad:['rgba(255,84,112,0.12)', '#FFB3C0'], warn:['rgba(255,181,71,0.12)', '#FFD9A0'] }[s.tone];
+    const warnings = [];
+    if (d && k && k.engine === 'builtin') {
+      if (!ready.ffmpeg) warnings.push('FFmpeg is missing on this computer.');
+      if (!ready.node) warnings.push('Node.js is missing on this computer.');
+      if (!ready.chrome) warnings.push('Chrome or Chromium is missing (needed to draw the frames).');
+      if (!ready.soundbox) warnings.push(ready.mac_voice ? 'Soundbox app is closed: the Mac voice will be used. Open Soundbox for the nicer free voice.' : 'No voice: open the Soundbox app.');
+    }
+    if (d && !ready.ai) warnings.push('No AI model is available right now.');
+    const fileOf = (r, ext) => (r.title || 'reel').replace(/[^\p{L}\p{N} -]+/gu, '').trim().replace(/\s+/g, '-').slice(0, 60) + ext;
+    const view = r => { const b = BADGE[r.status] || BADGE.ready, text = (r.caption || '') + (r.hashtags && r.hashtags.length ? '\n\n' + r.hashtags.map(h => '#' + h).join(' ') : '');
+      const busy = r.status === 'queued' || r.status === 'making';
+      return { title:r.title, caption:text, badge:(r.auto ? '⏱ ' : '') + b[0], badgeBg:b[1], badgeFg:b[2], note:r.note || '',
+        meta:[r.seconds ? r.seconds + 's' : '', r.language, r.level ? r.level.charAt(0).toUpperCase() + r.level.slice(1) + ' level' : '', r.voice, D.ago(r.created, false)].filter(Boolean).join(' · '),
+        hasVideo:!!r.video_url, noVideo:!r.video_url, video:r.video_url, poster:r.poster_url, file:fileOf(r, '.mp4'),
+        hasSrt:!!r.srt_url, srt:r.srt_url, srtFile:fileOf(r, '.srt'), showBar:busy, pct:Math.round((r.progress || 0) * 100) + '%',
+        placeText: r.status === 'failed' ? 'This one failed: ' + (r.error || 'unknown problem') : (r.message || 'Waiting to start…'),
+        placeFg: r.status === 'failed' ? '#FFB3C0' : '#93A1B0', canStop: busy && r.engine === 'builtin', canDelete: !busy || r.engine === 'agent',
+        copy:() => { if (copyText(text)) { this.setState({ copied:r.id }); clearTimeout(this._ct); this._ct = setTimeout(() => !this._dead && this.setState({ copied:'' }), 2000); } else this.say('Select the caption and copy it by hand.', 'warn'); },
+        copyLabel: s.copied === r.id ? 'Copied ✓' : 'Copy caption',
+        stop:() => this.act('reelskills-cancel', { id:r.id }, 'Stopping…'),
+        del:() => { if (confirm('Delete “' + r.title + '”?')) this.act('reelskills-delete', { id:r.id }, 'Deleted.'); },
+        again:() => { this.setState({ f:{ ...this.state.f, topic:r.topic || r.title || '', language:r.language || 'Hindi', level:r.level || this.state.f.level } }); this.say('Topic copied into “Make a reel”. Change it if you like, then press Make the reel.'); } }; };
+    const isBusy = m => m.status === 'queued' || m.status === 'making';
+    const busyOf = x => (x.made || []).filter(isBusy);
+    const all = (d && d.skills) || [], q = (s.sq || '').trim().toLowerCase();
+    const list = all.filter(x => (s.filt === 'making' ? busyOf(x).length : s.filt === 'auto' ? x.schedule && x.schedule.on : true)
+      && (!q || (x.label + ' ' + x.good_for + ' ' + x.name).toLowerCase().includes(q)));
+    const busyNow = k ? busyOf(k) : [], doneNow = ((k && k.made) || []).filter(m => !isBusy(m));
+    const elapsed = r => { const t = Date.parse(r.started || r.created || ''); if (!t) return ''; const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+      return m < 1 ? 'just now' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+    const showDetail = !isPhone || s.detail || s.add;
+    const sched = (k && k.schedule) || {};
+    const next = sched.next ? new Date(sched.next) : null;
+    return {
+      switchOn:() => D.api('/modules/rescan', { method:'POST' }).then(() => { this.setState({ off:false }); this.refresh(); this.say('Skills is switched on.'); }, e => this.fail(e)),
+      isOff:s.off, isOn:!s.off, msg:s.msg, msgBg:tone[0], msgFg:tone[1], hasWarnings:warnings.length > 0, warnings, vidRef:this.vidRef,
+      skillMin: isPhone ? '100%' : '220px', cardMin: isPhone ? '100%' : '240px', twoCols: isPhone ? '1fr' : '1fr 1fr',
+      sq:s.sq, onSq:e => this.setState({ sq:e.target.value }),
+      sideFilters: [['all', 'All', all.length], ['making', 'Making', all.filter(x => busyOf(x).length).length], ['auto', 'Automatic', all.filter(x => x.schedule && x.schedule.on).length]]
+        .map(([v, l, n]) => ({ ...pill(s.filt === v, l, () => this.setState({ filt:v })), count:n })),
+      showSide: !isPhone || !showDetail, showDetail, sideFlex: isPhone ? '1 1 100%' : '0 0 340px', listMaxH: isPhone ? 'none' : 'calc(100vh - 300px)',
+      back:() => this.setState({ detail:false, add:false }),
+      noSkills: !!d && !list.length, noSkillsText: all.length ? 'No skill matches.' : 'No skills yet. Press + Add a skill.',
+      skills: list.map(x => { const on = x.name === s.sel && !s.add, nb = busyOf(x).length, ready = (x.made || []).filter(m => m.status === 'ready').length;
+        return { icon:x.icon, label:x.label, good_for:x.good_for, pick:() => this.pick(x.name),
+          engine: x.engine === 'builtin' ? 'Free' : 'Claude Code', engFg: x.engine === 'builtin' ? '#A8E6C1' : '#CDBEFF',
+          counts: (x.examples || []).length + ' ex · ' + ready + ' made',
+          busy: nb > 0, busyLabel: nb + ' making',
+          autoOn: !!(x.schedule && x.schedule.on), fw: on ? 750 : 600,
+          bg: on ? 'rgba(255,123,92,0.10)' : 'transparent', edge: on ? '#FF7B5C' : (nb ? '#7FB2FF' : 'transparent') }; }),
+      hasSel: !!k, showSkill: !!k && !s.add, hasBusy: busyNow.length > 0, busyCount: busyNow.length,
+      busyList: busyNow.map(r => ({ ...view(r), since: elapsed(r) })), sel: k || {}, hasExamples: !!k && (k.examples || []).length > 0, examples: ((k && k.examples) || []).map(view),
+      f, set:{ topic:e => this.setF('topic', e.target.value), notes:e => this.setF('notes', e.target.value) },
+      langOpts: ((d && d.langs) || ['Hindi', 'English']).map(l => pill(f.language === l, l === 'Hindi' ? 'Hindi (Hinglish)' : l, () => this.setF('language', l))),
+      hasLevels: !!(k && (k.levels || []).length),
+      levelOpts: ((k && k.levels) || []).map(l => pill(this.levelOf(k, f.level) === l.id, l.label, () => this.setF('level', l.id))),
+      levelHint: (((k && k.levels) || []).find(l => l.id === this.levelOf(k, f.level)) || {}).hint || '',
+      aLevelOpts: ((k && k.levels) || []).map(l => pill(this.levelOf(k, a.level) === l.id, l.label, () => this.setA('level', l.id))),
+      aLevelHint: (((k && k.levels) || []).find(l => l.id === this.levelOf(k, a.level)) || {}).hint || '',
+      make:this.make, makeLabel:'Make the reel',
+      makeHint: k && k.engine === 'builtin' ? 'Free. About 5 minutes.' : 'Claude Code makes it: 15 to 40 minutes, uses your Claude plan.',
+      a, aset:{ theme:e => this.setA('theme', e.target.value), topics:e => this.setA('topics', e.target.value) },
+      autoTrack: a.on ? '#6FCF97' : 'rgba(255,255,255,0.08)', autoKnob: a.on ? '24px' : '3px', autoBd: a.on ? 'rgba(111,207,151,0.35)' : 'rgba(255,255,255,0.06)',
+      toggleAuto:() => this.setA('on', !a.on),
+      autoText: a.on ? 'On: a new reel is made by itself and waits below for you to watch. Nothing is posted for you.' : 'Off. Switch on, pick how often, give a theme or topics, then press Save.',
+      everyOpts: [['daily', 'Every day'], ['weekly', 'Every week']].map(([v, l]) => pill(a.every === v, l, () => this.setA('every', v))),
+      hourOpts: HOURS.map(h => pill(Number(a.hour) === h, hourLabel(h), () => this.setA('hour', h))),
+      aLangOpts: ['Hindi', 'English'].map(l => pill(a.language === l, l, () => this.setA('language', l))),
+      saveAuto:() => this.saveAuto(),
+      nextText: sched.on && next ? 'Next one: ' + next.toLocaleString([], { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) + ((sched.topics || []).length ? ' · ' + sched.topics.length + ' topics waiting' : '') : '',
+      made: doneNow.map(view), madeCount: doneNow.length, noMade: !!k && !doneNow.length,
+      hasOther: !!d && (d.other || []).length > 0, showOther:s.showOther, other: ((d && d.other) || []).map(o => ({ ...o, use:() => this.useSkill(o.name) })),
+      otherLabel: (s.showOther ? '▾ ' : '▸ ') + 'Other video skills (' + ((d && d.other) || []).length + ')',
+      toggleOther:() => this.setState({ showOther: !s.showOther }),
+      toggleAdd:() => { this.setState({ add: !s.add, detail: !s.add || s.detail });
+        if (!s.add && d && d.installed === undefined && !this._rescanned) { this._rescanned = true; D.api('/modules/rescan', { method:'POST' }).then(() => this.refresh(), () => {}); } }, showAdd: s.add, addBtnLabel: s.add ? 'Close' : '+ Add a skill',
+      addBtnBg: s.add ? 'transparent' : '#FF7B5C', addBtnFg: s.add ? '#C2CDD8' : '#1A0A05',
+      addModes: [['paste', 'Paste text'], ['file', 'Upload a file'], ['ai', '✨ Create with AI'], ['mine', 'From this computer']].map(([m, l]) => pill(s.mode === m, l, () => this.setState({ mode:m }))),
+      modeAi: s.mode === 'ai', modeFile: s.mode === 'file', modeMine: s.mode === 'mine', showText: s.mode === 'paste' || s.mode === 'ai', showSave: s.mode !== 'mine',
+      textLabel: s.mode === 'ai' ? 'The skill (written by the AI, or pasted from another AI). You can edit it.' : 'Paste the skill: the whole SKILL.md, or any guide that explains how to make the reel style',
+      g: s.g, gset:{ idea:e => this.setG('idea', e.target.value), content:e => this.setG('content', e.target.value), name:e => this.setG('name', e.target.value) },
+      pickFile:this.pickFile, fileName: s.file ? s.file.name : '', draft:this.draft, draftLabel: s.drafting ? 'Writing…' : 'Write the skill',
+      copyPrompt:() => { const t = ((d && d.skill_prompt) || '').replace('<describe the reel style you want here>', (s.g.idea || '').trim() || '<describe the reel style you want here>');
+        if (copyText(t)) { this.setState({ copied:'prompt' }); clearTimeout(this._ct); this._ct = setTimeout(() => !this._dead && this.setState({ copied:'' }), 2000); } else this.say('Copying didn’t work in this browser.', 'warn'); },
+      copyPromptLabel: s.copied === 'prompt' ? 'Copied ✓' : 'Copy a prompt for another AI',
+      saveSkill:this.saveSkill, saveLabel: s.saving ? 'Adding…' : 'Save skill',
+      q: s.q || '', setQ:e => this.setState({ q:e.target.value }),
+      mine: ((d && d.installed) || []).filter(o => !(s.q || '').trim() || (o.name + ' ' + o.description).toLowerCase().includes(s.q.trim().toLowerCase())).slice(0, 80).map(o => ({ name:o.name, description:o.description, use:() => this.useSkill(o.name) })),
+      selWarn: (k && k.warning) || '', selCustom: !!(k && k.custom),
+      removeSkill:() => { if (!k) return; if (!confirm('Take “' + k.label + '” off the reel list?' + (k.source !== 'installed' ? ' Its file is moved to a “skills-removed” folder, not deleted.' : ''))) return;
+        this.raw('reelskills-skill-remove', { name:k.name }).then(r => { this.setState({ sel:'', a:null }); this.load(r); this.say('Taken off the list.'); }, e => this.fail(e)); },
+    };
+  }
+}
+</script>
+</body>
+</html>
