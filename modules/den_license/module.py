@@ -14,7 +14,8 @@ check in. Owner commands:
 On a GIVEN-AWAY Den (an install): it stores its licence, checks in on a schedule, and if the licence is
 missing / revoked / on another machine / offline too long it LOCKS - it pauses all work (queue_paused)
 and records why, so the dashboard can explain it. It never deletes anything. Install commands:
-    den-license-install  {token, public_key, server_url}   paste what the owner gave you
+    den-license-install  {key} or {token, public_key, server_url}   paste what the owner gave you
+                         (den-license-create now also returns `key`: one DEN1.… string to hand over)
     den-license-state                                       am I licensed? which tools? why locked?
     den-license-checkin                                     check in now
 
@@ -25,6 +26,7 @@ the allowed-tools list in the `den_license` setting. Enforcing the tool list ins
 licence gate at startup, are a core change (a restart) and are done separately.
 """
 
+import base64
 import json
 import os
 import socket
@@ -56,6 +58,27 @@ def _catalog() -> list[str]:
         return ids or lic.DEFAULT_CATALOG
     except (OSError, ValueError, AttributeError):
         return lic.DEFAULT_CATALOG
+
+
+KEY_PREFIX = "DEN1."
+
+
+def pack_key(token: str, public_key: str, server_url: str) -> str:
+    """One copy-paste licence key: everything an install needs (token, owner's public key, where to check in)."""
+    raw = json.dumps({"t": token, "p": public_key, "s": server_url}, separators=(",", ":")).encode()
+    return KEY_PREFIX + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def unpack_key(key: str) -> dict[str, str]:
+    key = "".join(str(key or "").split())
+    if not key.startswith(KEY_PREFIX):
+        raise LicenseError("That licence key doesn't look right. It should start with DEN1.")
+    body = key[len(KEY_PREFIX):]
+    try:
+        d = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode())
+        return {"token": str(d["t"]), "public_key": str(d["p"]), "server_url": str(d.get("s") or "")}
+    except (ValueError, KeyError, TypeError):
+        raise LicenseError("That licence key is damaged. Please copy it again, all of it.")
 
 
 def _arg(text: str) -> dict[str, Any]:
@@ -146,7 +169,8 @@ class Module:
                                             server_url=(url[0] if url else ""))
         self._serve()                                         # start the server now there's a licence
         return {"license": {k: record.get(k) for k in ("id", "name", "tools", "expires_at", "max_offline_days")},
-                "token": token, "public_key": lic.public_key_b64(), "server_url": url[0] if url else ""}
+                "token": token, "public_key": lic.public_key_b64(), "server_url": url[0] if url else "",
+                "key": pack_key(token, lic.public_key_b64(), url[0] if url else "")}
 
     def list_(self, _a=""):
         return {"licenses": self.manager.public(), "public_key": lic.public_key_b64(),
@@ -169,6 +193,8 @@ class Module:
     # ------------------------------------------------------------ install
     def install(self, arg_text):
         a = _arg(arg_text)
+        if a.get("key"):                                      # the single DEN1.... key is enough
+            a = {**a, **unpack_key(str(a["key"]))}
         state = self.client.install(str(a.get("token") or ""), str(a.get("public_key") or ""), str(a.get("server_url") or ""))
         self._checkin()
         return self.client.state()

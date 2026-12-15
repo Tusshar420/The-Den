@@ -9,6 +9,13 @@
 #   -Network     let other computers on your network reach this Den (needed for sharing); default is this computer only
 #   -NoOpen      don't open the browser at the end
 # For unattended runs: DEN_LOGIN_USER and DEN_LOGIN_PASSWORD set the first login; DEN_INSTALL_YES=1 stops all questions.
+# Used by the setup wizard (Setup-The-Den.exe / The Den Installer.app), all optional:
+#   DEN_LICENSE_KEY=DEN1....   the licence key from the owner; it is activated once The Den is running
+#   DEN_SKIP_CLAUDE=1          don't install Git and Claude Code (they were deselected in the wizard)
+#   DEN_NO_AUTOSTART=1         don't start The Den at sign-in
+#   DEN_NO_SHORTCUTS=1         no Desktop / Start menu shortcuts
+#   DEN_NETWORK=1, DEN_PORT=N  same as -Network and -Port
+#   DEN_STATUS_FILE=path       progress lines are written here ("STEP n/7: text"), then DONE or ERROR: text
 
 param(
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'TheDen\app'),
@@ -21,6 +28,10 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'      # makes downloads much faster in Windows PowerShell
 $TaskName = 'The Den'
 $TotalSteps = 7
+if ($env:DEN_NETWORK -eq '1') { $Network = [switch]$true }
+if ($env:DEN_PORT -match '^\d+$') { $Port = [int]$env:DEN_PORT }
+$StatusFile = $env:DEN_STATUS_FILE
+function Report([string]$Line) { if ($StatusFile) { try { [System.IO.File]::AppendAllText($StatusFile, $Line + "`r`n") } catch { } } }
 $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)        # installer\windows -> the unzipped folder
 $LogDir = Join-Path $env:LOCALAPPDATA 'TheDen\logs'
 $LogFile = Join-Path $LogDir 'install.log'
@@ -36,7 +47,7 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 Add-Content -Path $LogFile -Value ("`n=== Install started " + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + " ===")
 
 function Say([string]$Text) { Write-Host $Text }
-function Step([int]$N, [string]$Text) { Write-Host ''; Write-Host "Step $N of ${TotalSteps}: $Text" -ForegroundColor Cyan }
+function Step([int]$N, [string]$Text) { Write-Host ''; Write-Host "Step $N of ${TotalSteps}: $Text" -ForegroundColor Cyan; Report "STEP $N/${TotalSteps}: $Text" }
 function Good([string]$Text) { Write-Host "  OK  $Text" -ForegroundColor Green }
 function Note([string]$Text) { Write-Host "      $Text" }
 function Warn([string]$Text) { Write-Host "  !   $Text" -ForegroundColor Yellow }
@@ -46,6 +57,7 @@ function Fail([string]$Text) {
     Write-Host "  The install stopped: $Text" -ForegroundColor Red
     Write-Host "  Nothing is broken - you can run Install-The-Den.bat again once this is fixed." -ForegroundColor Red
     Write-Host "  A detailed log is here: $LogFile"
+    Report "ERROR: $Text"
     exit 1
 }
 
@@ -193,7 +205,9 @@ function Find-GitBash {
     return $null
 }
 $GitBash = Find-GitBash
-if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not $GitBash) {
+$SkipClaude = ($env:DEN_SKIP_CLAUDE -eq '1')
+if ($SkipClaude) { Note 'Skipped: you turned off Claude Code in the setup wizard (Git is only needed for it).' }
+elseif (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not $GitBash) {
     Note 'Git for Windows was not found.'
     if (Have-Winget) {
         Note 'Installing Git for you (Windows may ask you to allow it)...'
@@ -202,10 +216,10 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not $GitBash) {
         $GitBash = Find-GitBash
     }
 }
-if (-not $GitBash) {
+if (-not $GitBash -and -not $SkipClaude) {
     Fail 'Git for Windows is needed and I could not install it myself. Please install it from https://git-scm.com/download/win (the default choices are fine), then run Install-The-Den.bat again.'
 }
-Good 'Git is ready'
+if (-not $SkipClaude) { Good 'Git is ready' }
 
 # ------------------------------------------------------------------ 3. Claude Code
 Step 3 'Checking for Claude Code (the AI that does the work)'
@@ -216,23 +230,24 @@ function Find-Claude {
     return $null
 }
 $Claude = Find-Claude
-if (-not $Claude) {
+if ($SkipClaude) { Note 'Skipped: Claude Code was turned off in the setup wizard. You can install it later from claude.ai/download.' }
+elseif (-not $Claude) {
     Note 'Claude Code was not found. Installing it with its official installer...'
     $env:CLAUDE_CODE_GIT_BASH_PATH = $GitBash
     $r = Run 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 'irm https://claude.ai/install.ps1 | iex')
     Refresh-Path
     $Claude = Find-Claude
 }
-if (-not $Claude) {
+if (-not $Claude -and -not $SkipClaude) {
     Fail 'Claude Code could not be installed automatically. Open https://claude.ai/download (or https://docs.claude.com/en/docs/claude-code/setup), follow the Windows steps there, then run Install-The-Den.bat again.'
 }
-Good "Claude Code is ready ($Claude)"
+if ($Claude) { Good "Claude Code is ready ($Claude)" }
 $ClaudeSignedIn = $false
-try {
+if ($Claude) { try {
     $env:CLAUDE_CODE_GIT_BASH_PATH = $GitBash
     $r = Run $Claude @('auth', 'status')
     $ClaudeSignedIn = ($r.Code -eq 0 -and $r.Out -match '"loggedIn"\s*:\s*true')
-} catch { }
+} catch { } }
 if ($ClaudeSignedIn) { Good 'You are already signed in to Claude' }
 else { Note 'You are not signed in to Claude yet (this is asked again at the end).' }
 
@@ -282,8 +297,8 @@ elseif (-not $settings['HOST']) {
     $settings['HOST'] = if (Ask-YesNo '  Let other computers connect?' $false) { '0.0.0.0' } else { '127.0.0.1' }
 }
 $settings['PORT'] = "$Port"
-$settings['CLAUDE_BIN'] = $Claude
-$settings['CLAUDE_CODE_GIT_BASH_PATH'] = $GitBash
+if ($Claude) { $settings['CLAUDE_BIN'] = $Claude }
+if ($GitBash) { $settings['CLAUDE_CODE_GIT_BASH_PATH'] = $GitBash }
 $settings['PYTHONUTF8'] = '1'
 Write-EnvFile $EnvPath $settings
 if ($settings['HOST'] -eq '127.0.0.1') { Good 'The Den will only be reachable from this computer' }
@@ -294,8 +309,10 @@ Step 7 'Starting The Den and making shortcuts'
 $me = "$env:USERDOMAIN\$env:USERNAME"
 $service = Join-Path $InstallDir 'den_service.py'
 $registered = $false
-try {
-    $action = New-ScheduledTaskAction -Execute $VenvPyw -Argument ('"' + $service + '"') -WorkingDirectory $InstallDir
+if ($env:DEN_NO_AUTOSTART -eq '1') {
+    Note 'Skipped: starting at sign-in was turned off. Use the "The Den" shortcut to start it after a restart.'
+    Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
+} else { try { = New-ScheduledTaskAction -Execute $VenvPyw -Argument ('"' + $service + '"') -WorkingDirectory $InstallDir
     $trigger = New-ScheduledTaskTrigger -AtLogOn -User $me
     $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
         -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -MultipleInstances IgnoreNew -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1)
@@ -317,7 +334,7 @@ try {
         $lnk.Save()
         Good 'Used a Startup shortcut instead, so it still starts when you sign in'
     } catch { Warn 'Could not set up starting at sign-in. You can start The Den from the "The Den" shortcut.' }
-}
+} }
 Remove-Item (Join-Path $InstallDir '.den-stop') -ErrorAction SilentlyContinue
 if ($registered) { Start-ScheduledTask -TaskName $TaskName }
 else { Start-Process -FilePath $VenvPyw -ArgumentList ('"' + $service + '"') -WorkingDirectory $InstallDir -WindowStyle Hidden }
@@ -331,10 +348,13 @@ $url = "http://127.0.0.1:$Port/dashboard"
 $shortcutText = "[InternetShortcut]`r`nURL=$url`r`n"
 $desktop = [Environment]::GetFolderPath('Desktop')
 $startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-foreach ($dir in @($desktop, $startMenu)) {
+$linkDirs = @($desktop, $startMenu)
+if ($env:DEN_NO_SHORTCUTS -eq '1') { $linkDirs = @() }
+elseif ($env:DEN_NO_DESKTOP_ICON -eq '1') { $linkDirs = @($startMenu) }
+foreach ($dir in $linkDirs) {
     try { [System.IO.File]::WriteAllText((Join-Path $dir 'The Den.url'), $shortcutText) } catch { Warn "Could not make a shortcut in $dir" }
 }
-Good 'Shortcuts named "The Den" are on your Desktop and in the Start menu'
+if ($linkDirs.Count -gt 0) { Good 'Shortcuts named "The Den" are made' }
 
 # Keep a copy of the uninstaller outside the program folder, so it can remove that folder.
 $home2 = Split-Path -Parent $InstallDir
@@ -375,8 +395,31 @@ if ($needLogin) {
     $plain = $null
 }
 
+# Activate the licence the owner gave out (one DEN1.... key). The Den checks in with the owner's Den.
+$licenseOk = $null
+$licenseNote = ''
+if ($env:DEN_LICENSE_KEY) {
+    Say ''
+    Say '  Activating your licence...'
+    try {
+        $arg = @{ key = $env:DEN_LICENSE_KEY } | ConvertTo-Json -Compress
+        $body = @{ arg = $arg } | ConvertTo-Json -Compress
+        $res = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$Port/modules/commands/den-license-install" -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 60
+        $st = if ($res.result) { $res.result } else { $res }
+        if ($st.status -eq 'ok') { $licenseOk = $true; Good "Licence active for $($st.name)" }
+        else { $licenseOk = $false; $licenseNote = [string]$st.reason; Warn "Licence saved, but not active yet: $licenseNote" }
+    } catch {
+        $licenseOk = $false
+        $licenseNote = 'The licence key was not accepted.'
+        try { $licenseNote = ($_.ErrorDetails.Message | ConvertFrom-Json).detail } catch { }
+        Warn "Could not activate the licence: $licenseNote"
+    }
+    $env:DEN_LICENSE_KEY = $null
+}
+Report ("LICENSE: " + $(if ($licenseOk -eq $true) { 'ok' } elseif ($licenseOk -eq $false) { "problem $licenseNote" } else { 'none' }))
+
 # Sign in to Claude if that is still to do
-if (-not $ClaudeSignedIn -and $Interactive) {
+if (-not $ClaudeSignedIn -and $Interactive -and $Claude) {
     Say ''
     if (Ask-YesNo '  Sign in to Claude now? (a browser window opens)' $true) {
         try { $env:CLAUDE_CODE_GIT_BASH_PATH = $GitBash; Start-Process -FilePath $Claude -ArgumentList 'auth login' -Wait -NoNewWindow } catch { Warn 'That did not start. The steps below show another way.' }
@@ -403,4 +446,5 @@ Say "  Its files:  $InstallDir"
 Say "  Its logs:   $LogDir"
 Say "  To remove it later, double-click Uninstall-The-Den.bat in $home2"
 Say ''
+Report 'DONE'
 if (-not $NoOpen) { Start-Process $url }

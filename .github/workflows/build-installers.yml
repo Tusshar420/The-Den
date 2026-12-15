@@ -1,0 +1,49 @@
+# Builds the two setup wizards (Windows .exe, Mac .dmg) and attaches them to a GitHub release.
+# Run it by pushing a tag like v2.1.0, or by hand from the Actions tab.
+name: Build installers
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build the wizard
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\wizard\windows\TheDen.iss
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-wizard, path: dist/Setup-The-Den-*.exe }
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the wizard
+        run: bash installer/wizard/mac/build-mac.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-wizard, path: dist/The-Den-Installer-*.dmg }
+
+  release:
+    needs: [windows, mac]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - name: Attach to the release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "The Den $GITHUB_REF_NAME" \
+                 --notes "Download **Setup-The-Den** for Windows or **The-Den-Installer** (.dmg) for Mac. You need the licence key you were given."
+          gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber

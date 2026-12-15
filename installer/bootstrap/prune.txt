@@ -1,0 +1,17 @@
+# Things in the GitHub download that a colleague's Den doesn't need. The setup wizard deletes these
+# from the fresh download before installing. One path per line, relative to the project folder; a path
+# ending in / is a folder. Keep this in step with EXCLUDE in installer/build.py.
+tests/
+data/
+prompts/
+server/
+design_handoff_tushars_workspace/
+modules/hello/
+modules/colleagues/
+docs/DEN_UI_HANDOVER.html
+docs/DEN_UI_HANDOVER.pdf
+setup/com.tushar.claudequeue.plist
+Tushars-Workspace-Overview.pdf
+CLAUDE.md
+.gitignore
+.github/

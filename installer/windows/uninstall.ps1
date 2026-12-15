@@ -57,7 +57,8 @@ Say '  Step 3 of 4: your data'
 Say '  Your data is everything you made in The Den: tasks, projects, notes, files and logins.'
 $deleteData = $false
 if (Test-Path $InstallDir) {
-    $deleteData = Ask-YesNo '  Delete your data too? (Choose No to keep it, for example to install The Den again later.)' $false
+    if ($env:DEN_DELETE_DATA -eq '1') { $deleteData = $true }      # the uninstall wizard already asked
+    else { $deleteData = Ask-YesNo '  Delete your data too? (Choose No to keep it, for example to install The Den again later.)' $false }
 }
 
 Say ''

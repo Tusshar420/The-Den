@@ -15,6 +15,11 @@
 #   --dry-run      only try it out: copy files and write the background-job file inside --prefix,
 #                  but install no packages, register nothing with macOS and start nothing
 # For unattended runs: DEN_LOGIN_USER and DEN_LOGIN_PASSWORD set the first login; DEN_INSTALL_YES=1 stops all questions.
+# Used by the setup wizard (The Den Installer.app), all optional:
+#   DEN_LICENSE_KEY=DEN1....   the licence key from the owner; it is activated once The Den is running
+#   DEN_SKIP_CLAUDE=1          don't install Claude Code (it was deselected in the wizard)
+#   DEN_NETWORK=1, DEN_PORT=N  same as --network and --port
+#   DEN_STATUS_FILE=path       progress lines are written here ("STEP n/7: text"), then DONE or ERROR: text
 
 set -u
 
@@ -45,10 +50,13 @@ if [ "$DRY" = 1 ]; then       # a dry run touches nothing outside the --prefix f
     PLIST_DIR="$APP/launchd"
 fi
 PLIST="$PLIST_DIR/$LABEL.plist"
+[ "${DEN_NETWORK:-}" = 1 ] && NETWORK=1
+case "${DEN_PORT:-}" in ''|*[!0-9]*) ;; *) PORT="$DEN_PORT" ;; esac
+report() { [ -n "${DEN_STATUS_FILE:-}" ] && echo "$1" >> "$DEN_STATUS_FILE"; return 0; }
 INTERACTIVE=0
 if [ -t 0 ] && [ -z "${DEN_INSTALL_YES:-}" ]; then INTERACTIVE=1; fi
 
-step() { echo; echo "Step $1 of $TOTAL: $2"; }
+step() { echo; echo "Step $1 of $TOTAL: $2"; report "STEP $1/$TOTAL: $2"; }
 good() { echo "  OK  $1"; }
 note() { echo "      $1"; }
 warn() { echo "  !   $1"; }
@@ -56,6 +64,7 @@ fail() {
     echo
     echo "  The install stopped: $1"
     echo "  Nothing is broken - you can run it again once this is fixed."
+    report "ERROR: $1"
     exit 1
 }
 ask_yes_no() {      # ask_yes_no "question" default(y/n)
@@ -101,7 +110,9 @@ find_claude() {
     done
 }
 CLAUDE="$(find_claude)"
-if [ -z "$CLAUDE" ]; then
+if [ "${DEN_SKIP_CLAUDE:-}" = 1 ]; then
+    note "Skipped: Claude Code was turned off in the setup wizard. You can install it later from claude.ai/download."
+elif [ -z "$CLAUDE" ]; then
     if [ "$DRY" = 1 ]; then
         note "(dry run) Claude Code is not installed; the real install would run Anthropic's installer here."
     else
@@ -134,6 +145,10 @@ rsync -a \
     --exclude '/mcp-config.local.json' \
     "$SRC/" "$APP/" || fail "Copying the files failed."
 good "Files are in place"
+# Keep an uninstaller next to the program, so a wizard install can be removed later without the download.
+if [ "$DRY" = 0 ] && [ -f "$SRC/installer/mac/uninstall.sh" ]; then
+    cp "$SRC/installer/mac/uninstall.sh" "$APP/Uninstall The Den.command" 2>/dev/null && chmod +x "$APP/Uninstall The Den.command"
+fi
 
 # ---------------------------------------------------------------- 4. Packages
 step 4 "Setting up The Den (installing its Python packages; this is the slow part)"
@@ -276,6 +291,35 @@ PY
     else
         MADE_LOGIN=1; good "You already have a login"
     fi
+    LICENSE_STATE=none
+    if [ -n "${DEN_LICENSE_KEY:-}" ]; then
+        echo
+        echo "  Activating your licence..."
+        LICENSE_OUT="$(DEN_K="$DEN_LICENSE_KEY" "$APP/.venv/bin/python3" - "$PORT" "$API_KEY" <<'PY'
+import json, os, sys, urllib.error, urllib.request
+arg = json.dumps({"key": os.environ["DEN_K"]})
+req = urllib.request.Request(f"http://127.0.0.1:{sys.argv[1]}/modules/commands/den-license-install",
+                             data=json.dumps({"arg": arg}).encode(), method="POST",
+                             headers={"X-API-Key": sys.argv[2], "Content-Type": "application/json"})
+try:
+    st = json.load(urllib.request.urlopen(req, timeout=60)).get("result", {})
+    print("ok|" + str(st.get("name", "")) if st.get("status") == "ok" else "problem|" + str(st.get("reason") or "not active yet"))
+except urllib.error.HTTPError as e:
+    try:
+        print("problem|" + str(json.loads(e.read()).get("detail", "the key was not accepted")))
+    except Exception:
+        print("problem|the key was not accepted")
+except Exception as e:
+    print("problem|" + str(e))
+PY
+)"
+        case "$LICENSE_OUT" in
+            ok\|*) LICENSE_STATE=ok; good "Licence active for ${LICENSE_OUT#ok|}" ;;
+            *) LICENSE_STATE="problem ${LICENSE_OUT#problem|}"; warn "Licence not active yet: ${LICENSE_OUT#problem|}" ;;
+        esac
+        DEN_LICENSE_KEY=""
+    fi
+    report "LICENSE: $LICENSE_STATE"
     if [ "$CLAUDE_SIGNED_IN" = 0 ] && [ "$INTERACTIVE" = 1 ] && [ -n "$CLAUDE" ]; then
         echo
         if ask_yes_no "  Sign in to Claude now? (a browser window opens)" y; then
@@ -308,5 +352,6 @@ echo "  Its files:  $APP"
 echo "  Its logs:   $LOGS"
 echo "  To remove it later, double-click \"Uninstall The Den.command\" (in the folder you unzipped)."
 echo
+report DONE
 if [ "$DRY" = 0 ] && [ "$OPEN" = 1 ]; then open "http://127.0.0.1:$PORT/dashboard"; fi
 exit 0
