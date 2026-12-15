@@ -1,0 +1,50 @@
+# One-click setup for the central sign-up server on Render (https://render.com).
+# Render reads this file from GitHub. Steps: docs/DEPLOY_SERVER.md
+services:
+  - type: web
+    name: the-den-central
+    runtime: python
+    plan: starter            # a paid plan is needed: the free one has no disk, and the licence list must survive restarts
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /v1/health
+    disk:
+      name: den-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      - key: DEN_HOST
+        value: 0.0.0.0
+      - key: DEN_PORT
+        value: "10000"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: DEN_DB_PATH
+        value: /var/data/den_central.db
+      - key: REQUIRE_APPROVAL
+        value: "1"
+      - key: MAIL_MODE
+        value: smtp
+      - key: DEN_SIGNING_KEY      # the owner's licence key: tools/export_key.py prints it
+        sync: false
+      - key: ADMIN_KEY            # make a long random one; also pasted into the Den's Users page
+        sync: false
+      - key: DEN_PUBLIC_URL       # the address Render gives, e.g. https://the-den-central.onrender.com
+        sync: false
+      - key: OWNER_NAME
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_SECURITY
+        value: ssl
+      - key: MAIL_FROM
+        sync: false
