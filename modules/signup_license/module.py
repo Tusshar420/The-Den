@@ -17,8 +17,9 @@ Commands (POST /modules/commands/<name>, body {"arg": "<json>"}). Every reply is
     den-signup        {name, email}  -> sign up and switch on
     den-signup-paste  {token}        -> backup path: the licence key from the email
     den-signup-activate              -> retry switching on with a licence already received
+    den-signup-check                 -> waiting for the owner: ask the server if the request was approved
 
-State (`ctx.get_state("signup")`): {status: needed|sent|done, name, email, signed_up_at,
+State (`ctx.get_state("signup")`): {status: needed|waiting|sent|rejected|done, request_id (only while waiting), name, email, signed_up_at,
 last_error, pending_token}. `pending_token` only exists between "the server sent a licence" and
 "it was switched on", so a failed activation can be retried without signing up again.
 
@@ -70,6 +71,9 @@ MSG = {
     "machine": "This licence is already in use on another computer. Ask {owner} to move it to this one.",
     "revoked": "This licence has been switched off. Ask {owner} for help.",
     "nothing_pending": "There's no licence waiting to be switched on. Please sign up or paste your key.",
+    "waiting": "Thanks, {first}! Your request is with {owner}. The Den switches on by itself as soon as it's approved.",
+    "rejected": "This sign-up wasn't approved. Please contact {owner}.",
+    "lost_request": "We can't find your waiting request any more. If you got a licence email, paste the key from it.",
     "done": "You're all set, {first}! The Den is ready.",
     "already_done": "The Den is already switched on. You don't need to sign up again.",
 }
@@ -161,9 +165,35 @@ class Module:
                 ("den-signup", self.signup, "Sign-up: send name and email, receive the licence, switch on"),
                 ("den-signup-paste", self.paste, "Sign-up: switch on with the licence key from the email"),
                 ("den-signup-activate", self.activate, "Sign-up: retry switching on with the licence received"),
+                ("den-signup-check", self.check, "Sign-up: has the owner approved the waiting request yet?"),
             ]
         for name, fn, desc in cmds:
             ctx.register_command(name, fn, desc)
+
+    def start(self):
+        self._stop = threading.Event()
+        self._thread = None
+        if self.kind == "install":
+            self._thread = threading.Thread(target=self._watch, name="den-signup-watch", daemon=True)
+            self._thread.start()
+
+    def stop(self):
+        stop = getattr(self, "_stop", None)
+        if stop:
+            stop.set()
+        t = getattr(self, "_thread", None)
+        if t:
+            t.join(timeout=5)
+
+    def _watch(self):
+        """While a request is waiting, ask the server now and then, so the Den switches on even if the
+        sign-up screen was closed."""
+        while not self._stop.wait(30):
+            try:
+                if self._get().get("status") == "waiting":
+                    self.check()
+            except Exception as e:   # noqa: BLE001
+                self.ctx.log.info("sign-up watch: %s", type(e).__name__)
 
     # ------------------------------------------------------------ helpers
     def _owner(self) -> str:
@@ -270,6 +300,15 @@ class Module:
             self._put(st)                                 # licence received and kept before we try it
             return self._activate(st, token, central, key, auto=True)
 
+        if code == 202:
+            rid = body.get("request_id")
+            if isinstance(rid, str) and 10 <= len(rid) <= 100:
+                st["request_id"] = rid
+            st.update(status="waiting", signed_up_at=st.get("signed_up_at") or _now_iso(), last_error="")
+            self._put(st)
+            return {"ok": True, "code": "pending", "next": "approval", "status": "waiting",
+                    "message": MSG["waiting"].format(first=self._first(st), owner=self._owner())}
+
         if code == 200 and body.get("status") == "exists":
             st.update(status="sent", signed_up_at=st.get("signed_up_at") or _now_iso(), last_error="")
             self._put(st)
@@ -285,6 +324,47 @@ class Module:
                               field="email" if code == 403 else "")
         self.ctx.log.warning("sign-up: server answered %s", code)
         return self._fail(st, "server_error", "retry", MSG["failed"])
+
+    # ------------------------------------------------------------ waiting for the owner
+    def check(self, _arg_text: str = "") -> dict[str, Any]:
+        """Ask the server whether the owner has decided. On approval, switch on with the licence."""
+        st = self._get()
+        if self.kind != "install":
+            return self._fail(st, "owner_den", "done", MSG["owner_den"], save=False)
+        if st.get("status") == "done":
+            return {"ok": True, "code": "already_done", "next": "done", "message": MSG["already_done"], "status": "done"}
+        central, key = self._config()
+        if not (central and key):
+            return self._fail(st, "not_configured", "fix", MSG["not_configured"].format(owner=self._owner()))
+        rid = st.get("request_id")
+        if not rid:
+            return self._fail(st, "lost_request", "paste", MSG["lost_request"], save=False)
+        if not self._busy.acquire(blocking=False):
+            return self._fail(st, "busy", "wait", MSG["busy"], save=False)
+        try:
+            code, body = self._post(central + "/v1/signup/status", {"request_id": rid})
+            wait = {"ok": True, "code": "pending", "next": "approval", "status": "waiting",
+                    "message": MSG["waiting"].format(first=self._first(st), owner=self._owner())}
+            if code != 200:
+                return wait                                # offline or a hiccup: keep waiting quietly
+            answer = body.get("status")
+            if answer == "approved":
+                lic = body.get("licence") if isinstance(body.get("licence"), dict) else {}
+                token = clean_token(lic.get("token"))
+                if not token or len(token) > MAX_TOKEN:
+                    return wait
+                st.update(pending_token=token, status="sent")
+                self._put(st)
+                return self._activate(st, token, central, key, auto=True)
+            if answer == "rejected":
+                st.update(status="rejected", last_error=MSG["rejected"].format(owner=self._owner()))
+                self._put(st)
+                return self._fail(st, "rejected", "rejected", MSG["rejected"].format(owner=self._owner()))
+            if answer == "unknown":
+                return self._fail(st, "lost_request", "paste", MSG["lost_request"], save=False)
+            return wait
+        finally:
+            self._busy.release()
 
     # ------------------------------------------------------------ switch on
     def paste(self, arg_text: str = "") -> dict[str, Any]:
@@ -348,6 +428,7 @@ class Module:
                 return self._fail(st, "revoked", "fix", MSG["revoked"].format(owner=owner), field="token")
             return self._fail(st, "token_bad", "fix", MSG["token_bad"], field="token")
         st.pop("pending_token", None)
+        st.pop("request_id", None)
         st.update(status="done", last_error="", signed_up_at=st.get("signed_up_at") or _now_iso(),
                   activated_at=_now_iso())
         if not st.get("name") and result.get("name"):

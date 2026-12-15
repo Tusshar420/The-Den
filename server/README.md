@@ -60,6 +60,8 @@ server/
 ```
 
 
+Sign-ups wait for the owner's approval (setting `REQUIRE_APPROVAL`, on by default). The owner approves in the Den's **Colleagues** page, and chooses per person which modules and updates they get. Details: `docs/API_CONTRACT.md` section 8.
+
 ## Endpoints (summary)
 
 Full detail: `docs/API_CONTRACT.md`.
@@ -72,6 +74,8 @@ Full detail: `docs/API_CONTRACT.md`.
 | `GET /v1/admin/users` | Owner's page | admin key |
 | `GET /v1/admin/users/{id}` | Owner's page (person drawer) | admin key |
 | `GET /v1/admin/users/{id}/features` | Owner's page | admin key |
+| `POST /v1/signup/status` | A Den waiting for approval (holds a secret) | its `request_id` |
+| `POST /v1/admin/users/{id}/approve`, `/reject`, `/access` | Owner's Colleagues page in the Den | admin key |
 | `POST /v1/admin/users/{id}/revoke` | Owner's page | admin key |
 | `POST /v1/admin/users/{id}/reset-computer` | Owner's page | admin key |
 | `GET /v1/admin/email-failures` | Owner's page | admin key |

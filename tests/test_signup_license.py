@@ -140,6 +140,61 @@ class SignupLicense(unittest.TestCase):
                                    "licence": {"token": token or make_token(), "public_key": "IGNORED",
                                                "server_url": "https://evil.example"}})
 
+    # -------------------------------------------------------------- waiting for the owner
+    def test_signup_waits_then_switches_on_when_approved(self):
+        self.server.reply = (202, {"status": "pending", "request_id": "r" * 30, "message": "x"})
+        r = self.run_cmd("den-signup", {"name": "Priya Shah", "email": "priya@example.com"})
+        self.assertEqual((r["ok"], r["next"], r["status"]), (True, "approval", "waiting"))
+        self.assertTrue(self.run_cmd("den-signup-state")["show"])
+        self.assertEqual(self.dep.installed, [])
+        # still pending
+        self.server.reply = (200, {"status": "pending"})
+        self.assertEqual(self.run_cmd("den-signup-check")["next"], "approval")
+        self.assertEqual(self.server.requests[-1], ("/v1/signup/status", {"request_id": "r" * 30}))
+        # approved: the licence is switched on with the baked key
+        self.server.reply = (200, {"status": "approved", "licence": {"token": make_token(), "public_key": "IGNORED",
+                                                                      "server_url": "https://evil.example"}})
+        done = self.run_cmd("den-signup-check")
+        self.assertEqual(done["next"], "done", done)
+        self.assertEqual(self.dep.installed[0]["public_key"], OWNER_PUB)
+        self.assertEqual(self.dep.installed[0]["server_url"], self.server.url)
+        saved = self.ctx.state["signup"]
+        self.assertEqual(saved["status"], "done")
+        self.assertNotIn("request_id", saved)
+
+    def test_rejected_request(self):
+        self.server.reply = (202, {"status": "pending", "request_id": "r" * 30})
+        self.run_cmd("den-signup", {"name": "Priya Shah", "email": "priya@example.com"})
+        self.server.reply = (200, {"status": "rejected"})
+        r = self.run_cmd("den-signup-check")
+        self.assertEqual((r["ok"], r["next"]), (False, "rejected"))
+        self.assertEqual(self.ctx.state["signup"]["status"], "rejected")
+        self.assertEqual(self.dep.installed, [])
+
+    def test_offline_while_waiting_keeps_waiting(self):
+        self.server.reply = (202, {"status": "pending", "request_id": "r" * 30})
+        self.run_cmd("den-signup", {"name": "Priya Shah", "email": "priya@example.com"})
+        self.server.reply = (500, {})
+        self.assertEqual(self.run_cmd("den-signup-check")["next"], "approval")
+        self.assertEqual(self.ctx.state["signup"]["status"], "waiting")
+
+    def test_check_without_a_waiting_request(self):
+        r = self.run_cmd("den-signup-check")
+        self.assertEqual((r["ok"], r["code"], r["next"]), (False, "lost_request", "paste"))
+
+    def test_checkin_keeps_the_owners_access_rules(self):
+        store = {}
+        client = lic.CheckinClient(store.get, store.__setitem__)
+        client.install(make_token(), OWNER_PUB, "http://127.0.0.1:9")
+        st = store["license"]
+        st["last_result"] = {"valid": True, "revoked": False, "tools": "*", "modules": ["crm"],
+                             "updates": {"mode": "upto", "upto": "2.1.0"}}
+        st["last_checkin"] = lic._iso(lic._now())
+        store["license"] = st
+        state = client.state()
+        self.assertEqual((state["status"], state["modules"], state["updates"]),
+                         ("ok", ["crm"], {"mode": "upto", "upto": "2.1.0"}))
+
     # -------------------------------------------------------------- happy path
     def test_fresh_install_shows_the_screen(self):
         st = self.run_cmd("den-signup-state")

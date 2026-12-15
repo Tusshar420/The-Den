@@ -1,0 +1,15 @@
+{
+  "name": "colleagues",
+  "version": "1.0.0",
+  "description": "Owner's Colleagues page: approve or turn down sign-ups from the central server, and choose per person which modules they can use and which updates they can take. Shows usage counts only, never work content.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {"den_updates": ">=1.0"},
+  "config": {
+    "timeout_seconds": {"type": "integer", "default": 20}
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

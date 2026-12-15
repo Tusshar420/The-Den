@@ -43,8 +43,10 @@ def _now() -> str:
 
 class Updater:
     def __init__(self, root: Path, get: Callable[[str, Any], Any], put: Callable[[str, Any], None],
-                 restart: Callable[[], Any], under_launcher: Callable[[], bool] = lambda: os.environ.get("DEN_LAUNCHER") == "1"):
+                 restart: Callable[[], Any], under_launcher: Callable[[], bool] = lambda: os.environ.get("DEN_LAUNCHER") == "1",
+                 policy: Optional[Callable[[], dict]] = None):
         self.root, self.get, self.put, self.restart = root, get, put, restart
+        self.policy = policy or (lambda: {"mode": "all", "upto": ""})   # the owner's per-person update rule
         self.under_launcher = under_launcher
         self.paths = launcher.Paths(root)
         self.state, self.error = "idle", ""
@@ -72,19 +74,38 @@ class Updater:
         self.put("latest", None)
         return self.status()
 
+    # ------------------------------------------------------------ the owner's update rule for this person
+    def blocked_reason(self, version: str) -> str:
+        """Why this version may not be installed here ("" = fine). The rule comes with the licence check-in."""
+        try:
+            rule = self.policy() or {}
+        except Exception:   # noqa: BLE001 - a broken rule lookup must never block the person's own work
+            return ""
+        mode = rule.get("mode", "all")
+        if mode == "none":
+            return "The owner has switched updates off for this Den."
+        if mode == "upto" and rule.get("upto"):
+            try:
+                if common.vtuple(version) > common.vtuple(str(rule["upto"])):
+                    return f"The owner hasn't released version {version} to you yet (you can update up to {rule['upto']})."
+            except Exception:   # noqa: BLE001
+                return ""
+        return ""
+
     # ------------------------------------------------------------ status
     def status(self) -> dict[str, Any]:
         src = self.source()
         latest = self.get("latest", None)
         current = common.read_version(self.root)
         newer = bool(latest and common.vtuple(latest["version"]) > common.vtuple(current))
+        blocked = self.blocked_reason(latest["version"]) if newer else ""
         hist = launcher._read(self.paths.history, [])
         state = self.state
         if state == "idle" and self.paths.pending.exists():
             state = "ready"
         return {"configured": bool(src.get("url") and src.get("key") and src.get("public_key")),
                 "source_url": src.get("url", ""), "version": current, "last_checked": self.get("last_checked", None),
-                "latest": latest, "update_available": newer, "state": state, "error": self.error,
+                "latest": latest, "update_available": newer and not blocked, "update_blocked": blocked, "state": state, "error": self.error,
                 "can_install": common.kind(self.root) == "install" and self.under_launcher(),
                 "history": list(reversed(hist if isinstance(hist, list) else []))[:10]}
 
@@ -137,6 +158,8 @@ class Updater:
             self.error = ""
             status = self.check()
             m = status["latest"]
+            if status["update_blocked"]:
+                raise UpdateError(status["update_blocked"])
             if not status["update_available"]:
                 raise UpdateError(f"This Den is already up to date ({status['version']})")
             self.state = "downloading"

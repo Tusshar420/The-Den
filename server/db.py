@@ -8,6 +8,7 @@ is simpler and safer than a pool.
 """
 
 import json
+import secrets
 import sqlite3
 import threading
 from pathlib import Path
@@ -53,7 +54,24 @@ class Database:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.executescript(SCHEMA)
+            self._migrate()
             self._conn.commit()
+
+    # Columns added after the first release. Existing people stay 'approved' with full access.
+    NEW_USER_COLUMNS = (
+        ("status", "TEXT NOT NULL DEFAULT 'approved'"),   # pending | approved | rejected
+        ("approved_at", "TEXT"),
+        ("pickup", "TEXT"),                                # sha256 of the secret the waiting Den holds
+        ("modules", "TEXT NOT NULL DEFAULT '*'"),          # '*' or a JSON list of module names
+        ("updates_mode", "TEXT NOT NULL DEFAULT 'all'"),   # all | none | upto
+        ("updates_upto", "TEXT NOT NULL DEFAULT ''"),      # highest version allowed when mode = upto
+    )
+
+    def _migrate(self) -> None:
+        have = {r["name"] for r in self._conn.execute("PRAGMA table_info(users)")}
+        for name, ddl in self.NEW_USER_COLUMNS:
+            if name not in have:
+                self._conn.execute(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
 
     def close(self) -> None:
         with self._lock:
@@ -101,6 +119,31 @@ class Database:
                                      (name, email, joined_at, licence_id))
             self._conn.commit()
             return int(cur.lastrowid)
+
+    def add_pending_user(self, name: str, email: str, joined_at: str, pickup_hash: str) -> int:
+        """A sign-up waiting for the owner. No licence exists yet, so a placeholder id holds the slot."""
+        with self._lock:
+            cur = self._conn.execute(
+                "INSERT INTO users (name, email, joined_at, licence_id, status, pickup) VALUES (?,?,?,?,?,?)",
+                (name, email, joined_at, "pending-" + secrets.token_hex(8), "pending", pickup_hash))
+            self._conn.commit()
+            return int(cur.lastrowid)
+
+    def user_by_pickup(self, pickup_hash: str) -> Optional[sqlite3.Row]:
+        with self._lock:
+            return self._conn.execute("SELECT * FROM users WHERE pickup = ?", (pickup_hash,)).fetchone()
+
+    def set_status(self, user_id: int, status: str, approved_at: Optional[str] = None) -> None:
+        with self._lock:
+            self._conn.execute("UPDATE users SET status = ?, approved_at = COALESCE(?, approved_at) WHERE id = ?",
+                               (status, approved_at, user_id))
+            self._conn.commit()
+
+    def set_access(self, user_id: int, modules: Any, updates_mode: str, updates_upto: str) -> None:
+        with self._lock:
+            self._conn.execute("UPDATE users SET modules = ?, updates_mode = ?, updates_upto = ? WHERE id = ?",
+                               ("*" if modules == "*" else json.dumps(modules, separators=(",", ":")), updates_mode, updates_upto, user_id))
+            self._conn.commit()
 
     def set_licence(self, user_id: int, licence_id: str) -> None:
         with self._lock:
@@ -161,3 +204,15 @@ class Database:
                 "SELECT f.id, f.user_id, u.name, u.email, f.kind, f.reason, f.attempts, f.failed_at, f.resolved_at "
                 "FROM mail_failures f JOIN users u ON u.id = f.user_id "
                 "ORDER BY f.failed_at DESC, f.id DESC LIMIT ?", (limit,)).fetchall()
+
+
+def modules_of(row: Any) -> Any:
+    """A person's allowed modules: "*" (all) or a list of names."""
+    raw = row["modules"] if row is not None else "*"
+    if raw in ("*", None, ""):
+        return "*"
+    try:
+        v = json.loads(raw)
+    except ValueError:
+        return "*"
+    return v if isinstance(v, list) else "*"

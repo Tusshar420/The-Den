@@ -303,6 +303,7 @@ def evaluate(state: dict[str, Any], now: Optional[datetime] = None) -> dict[str,
                           "Connect to the owner's network so it can check in."}
     tools = last.get("tools", data.get("tools", "*"))
     return {"status": "ok", "reason": "", "tools": tools, "name": data.get("name"),
+            "modules": last.get("modules", "*"), "updates": last.get("updates") or {"mode": "all", "upto": ""},
             "offline_days": offline_days, "max_offline_days": max_off, "expires_at": data.get("expires_at")}
 
 
@@ -344,6 +345,14 @@ class CheckinClient:
             st["last_result"] = {"revoked": result.get("revoked", not result.get("valid", True)),
                                  "reason": result.get("reason", ""), "tools": result.get("tools", "*"),
                                  "valid": result.get("valid", False)}
+            if result.get("valid"):
+                # The owner's per-person rules (which modules, which updates). Older servers send neither.
+                mods = result.get("modules", "*")
+                up = result.get("updates")
+                st["last_result"]["modules"] = mods if mods == "*" or (
+                    isinstance(mods, list) and all(isinstance(m, str) for m in mods)) else "*"
+                st["last_result"]["updates"] = ({"mode": str(up.get("mode") or "all"), "upto": str(up.get("upto") or "")}
+                                                if isinstance(up, dict) else {"mode": "all", "upto": ""})
             if result.get("valid"):
                 st["last_checkin"] = _iso(_now())
             self.put("license", st)

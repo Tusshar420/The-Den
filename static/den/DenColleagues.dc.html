@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:16px; padding:{{ pad }}; box-sizing:border-box; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:48px 20px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.07);">
+      <div style="font-size:18px; font-weight:750;">Users is for the owner's Den</div>
+      <div style="font-size:13.5px; line-height:1.6; color:#93A1B0; max-width:420px;">This page lets the owner approve sign-ups and choose what each person can use. It isn't part of your copy of The Den. If you are the owner, switch the colleagues module on under Settings, Modules.</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isOn }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+      <div style="flex:1 1 300px; min-width:0;">
+        <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.14em; color:#6B7A8A;">USERS</div>
+        <div style="font-size:{{ titleSize }}; font-weight:800; letter-spacing:-.02em; margin-top:4px;">People using your Den</div>
+        <div style="font-size:13px; color:#93A1B0; margin-top:4px; line-height:1.5;">{{ subtitle }}</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button onClick="{{ refresh }}" style="height:36px; padding:0 14px; border-radius:11px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px; font-weight:650;">{{ refreshLabel }}</button>
+        <button onClick="{{ togSetup }}" style="height:36px; padding:0 14px; border-radius:11px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px; font-weight:650;">Server settings</button>
+      </div>
+    </div>
+
+    <sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:10px 14px; border-radius:12px; background:{{ msgBg }}; font-size:13px; color:{{ msgFg }};">{{ msg }}</div></sc-if>
+
+    <!-- Server address and admin key -->
+    <sc-if value="{{ showSetup }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; flex-direction:column; gap:12px; padding:16px; border-radius:16px; background:rgba(20,28,38,0.5); border:1px solid rgba(255,181,71,0.3);">
+        <div style="font-size:14px; font-weight:750;">Connect to your central server</div>
+        <div style="font-size:12.5px; line-height:1.55; color:#93A1B0;">This is the small server that takes sign-ups and sends licences. Paste its address and your admin key. The key stays on this computer.</div>
+        <div style="display:grid; grid-template-columns:{{ setupCols }}; gap:10px;">
+          <div>
+            <label style="display:block; margin-bottom:5px; font-size:12px; font-weight:650; color:#C2CDD8;">Server address</label>
+            <input value="{{ url }}" onInput="{{ onUrl }}" placeholder="https://den.example.com" autoComplete="off" spellCheck="false" style="width:100%; height:40px; padding:0 12px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none; box-sizing:border-box;">
+          </div>
+          <div>
+            <label style="display:block; margin-bottom:5px; font-size:12px; font-weight:650; color:#C2CDD8;">Admin key {{ keyHint }}</label>
+            <input type="password" value="{{ key }}" onInput="{{ onKey }}" placeholder="{{ keyPlaceholder }}" autoComplete="off" spellCheck="false" style="width:100%; height:40px; padding:0 12px; border-radius:11px; border:1px solid rgba(255,255,255,0.12); background:rgba(0,0,0,0.25); color:#E8EEF3; font-family:inherit; font-size:13px; outline:none; box-sizing:border-box;">
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button onClick="{{ saveSetup }}" style="height:36px; padding:0 16px; border-radius:10px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750;">Save and connect</button>
+          <sc-if value="{{ canClose }}" hint-placeholder-val="{{ false }}"><button onClick="{{ togSetup }}" style="height:36px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:13px;">Close</button></sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- Tabs -->
+    <sc-if value="{{ hasData }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button onClick="{{ t.go }}" style="height:34px; padding:0 14px; border-radius:999px; border:1px solid {{ t.bd }}; background:{{ t.bg }}; color:{{ t.fg }}; cursor:pointer; font-family:inherit; font-size:13px; font-weight:650;">{{ t.label }}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding:34px 20px; text-align:center; font-size:13.5px; line-height:1.6; color:#93A1B0; border-radius:16px; background:rgba(20,28,38,0.35); border:1px dashed rgba(255,255,255,0.1);">{{ noneText }}</div></sc-if>
+    </sc-if>
+
+    <!-- People -->
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <sc-for list="{{ people }}" as="p" hint-placeholder-count="3">
+        <div style="display:flex; flex-direction:column; gap:12px; padding:16px; border-radius:16px; background:rgba(20,28,38,0.5); border:1px solid {{ p.bd }};">
+          <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+            <div style="flex:1 1 220px; min-width:0;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:16px; font-weight:750; overflow-wrap:anywhere;">{{ p.name }}</span>
+                <span style="padding:2px 9px; border-radius:7px; background:{{ p.badgeBg }}; color:{{ p.badgeFg }}; font-size:11px; font-weight:700;">{{ p.badge }}</span>
+              </div>
+              <div style="font-size:12.5px; color:#93A1B0; margin-top:3px; overflow-wrap:anywhere;">{{ p.email }}</div>
+              <div style="font-size:12px; color:#6B7A8A; margin-top:3px;">{{ p.when }}</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <sc-if value="{{ p.canApprove }}" hint-placeholder-val="{{ false }}"><button onClick="{{ p.approve }}" disabled="{{ p.busy }}" style="height:34px; padding:0 16px; border-radius:10px; border:0; background:#45E0C8; color:#04201B; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750;">{{ p.approveLabel }}</button></sc-if>
+              <sc-if value="{{ p.canReject }}" hint-placeholder-val="{{ false }}"><button onClick="{{ p.reject }}" disabled="{{ p.busy }}" style="height:34px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,84,112,0.4); background:transparent; color:#FF8FA2; cursor:pointer; font-family:inherit; font-size:13px; font-weight:650;">Turn down</button></sc-if>
+              <sc-if value="{{ p.isApproved }}" hint-placeholder-val="{{ false }}"><button onClick="{{ p.copyKey }}" title="Copy the licence key to give this person yourself" style="height:34px; padding:0 14px; border-radius:10px; border:1px solid rgba(69,224,200,0.4); background:transparent; color:#45E0C8; cursor:pointer; font-family:inherit; font-size:13px; font-weight:650;">{{ p.keyLabel }}</button></sc-if>
+              <sc-if value="{{ p.isApproved }}" hint-placeholder-val="{{ false }}"><button onClick="{{ p.toggleOpen }}" style="height:34px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,123,92,0.5); background:{{ p.openBg }}; color:#FFB3A0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:650;">{{ p.openLabel }}</button></sc-if>
+            </div>
+          </div>
+
+          <sc-if value="{{ p.isApproved }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <span style="font-size:12px; color:#6B7A8A;">Uses most:</span>
+              <sc-if value="{{ p.noUse }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px; color:#93A1B0;">nothing yet</span></sc-if>
+              <sc-for list="{{ p.top }}" as="f" hint-placeholder-count="3"><span style="padding:3px 9px; border-radius:7px; background:rgba(127,178,255,0.12); color:#9CC3FF; font-size:11.5px; font-weight:650;">{{ f.label }} · {{ f.uses }}</span></sc-for>
+              <span style="margin-left:auto; font-size:12px; color:#6B7A8A;">{{ p.summary }}</span>
+            </div>
+          </sc-if>
+
+          <!-- Access panel -->
+          <sc-if value="{{ p.open }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; gap:14px; padding:14px; border-radius:12px; background:rgba(6,9,13,0.45); border:1px solid rgba(255,255,255,0.07);">
+              <div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div style="font-size:13.5px; font-weight:750;">Modules {{ p.name }} can use</div>
+                  <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; color:#C2CDD8; cursor:pointer; margin-left:auto;"><input type="checkbox" checked="{{ p.allMods }}" onChange="{{ p.togAll }}"> Everything</label>
+                </div>
+                <div style="font-size:12px; color:#6B7A8A; margin-top:3px;">Tick the ones this person may use. The rest are switched off on their Den within about 10 minutes.</div>
+                <sc-if value="{{ p.showMods }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:grid; grid-template-columns:{{ p.modCols }}; gap:6px; margin-top:10px;">
+                    <sc-for list="{{ p.mods }}" as="m" hint-placeholder-count="6">
+                      <label title="{{ m.desc }}" style="display:flex; align-items:flex-start; gap:8px; padding:8px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); cursor:pointer; min-width:0;">
+                        <input type="checkbox" checked="{{ m.checked }}" onChange="{{ m.tog }}" style="margin-top:2px;">
+                        <span style="min-width:0;"><span style="display:block; font-size:12.5px; font-weight:650;">{{ m.label }}</span><span style="display:block; font-size:11px; line-height:1.4; color:#6B7A8A;">{{ m.desc }}</span></span>
+                      </label>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+
+              <div>
+                <div style="font-size:13.5px; font-weight:750;">Updates</div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
+                  <sc-for list="{{ p.modes }}" as="o" hint-placeholder-count="3">
+                    <button onClick="{{ o.go }}" style="height:32px; padding:0 13px; border-radius:999px; border:1px solid {{ o.bd }}; background:{{ o.bg }}; color:{{ o.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:650;">{{ o.label }}</button>
+                  </sc-for>
+                  <sc-if value="{{ p.showUpto }}" hint-placeholder-val="{{ false }}">
+                    <select ref="{{ p.fixSel }}" data-v="{{ p.upto }}" value="{{ p.upto }}" onChange="{{ p.onUpto }}" style="height:32px; padding:0 8px; border-radius:9px; border:1px solid rgba(255,255,255,0.12); background:#141B24; color:#E8EEF3; font-family:inherit; font-size:12.5px; color-scheme:dark;"><sc-for list="{{ p.versionOpts }}" as="v" hint-placeholder-count="3"><option value="{{ v.v }}">{{ v.l }}</option></sc-for></select>
+                  </sc-if>
+                </div>
+                <div style="font-size:12px; color:#6B7A8A; margin-top:6px;">{{ p.modeHelp }}</div>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <button onClick="{{ p.save }}" disabled="{{ p.busy }}" style="height:36px; padding:0 18px; border-radius:10px; border:0; background:#FF7B5C; color:#1A0A05; cursor:pointer; font-family:inherit; font-size:13px; font-weight:750;">{{ p.saveLabel }}</button>
+                <span style="flex:1;"></span>
+                <sc-if value="{{ p.hasComputer }}" hint-placeholder-val="{{ false }}"><button onClick="{{ p.resetPc }}" title="Lets the person use their licence on a different computer" style="height:32px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Allow a new computer</button></sc-if>
+                <button onClick="{{ p.toggleLicence }}" style="height:32px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,84,112,0.35); background:transparent; color:#FF8FA2; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ p.licenceLabel }}</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ hasData }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex; gap:8px; align-items:flex-start; font-size:12px; line-height:1.5; color:#6B7A8A;"><span aria-hidden="true">🔒</span><span>You only see names, emails and how often each feature was used. Nobody's work, files or chats ever reach the server.</span></div>
+    </sc-if>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1000,&quot;height&quot;:900},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onReady&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;()=&gt;void&quot;}}">
+// Colleagues: the owner approves sign-ups and picks, for each person, the modules and updates they get.
+// Talks to the colleagues module (colleagues-* commands), which talks to the central server.
+const D = window.Den;
+const MODES = [
+  { id:'all', label:'All updates', help:'This person can install every new version you publish.' },
+  { id:'upto', label:'Up to a version', help:'This person can update, but not past the version you pick. Good for holding back something unfinished.' },
+  { id:'none', label:'No updates', help:'This person stays on the version they have now.' }
+];
+function ago(iso) {
+  if (!iso) return 'not used yet';
+  const t = Date.parse(iso); if (isNaN(t)) return '';
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 2) return 'just now'; if (m < 60) return m + ' minutes ago';
+  const h = Math.round(m / 60); if (h < 24) return h + ' hours ago';
+  const d = Math.round(h / 24); return d + (d === 1 ? ' day ago' : ' days ago');
+}
+function day(iso) { const t = Date.parse(iso || ''); return isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }); }
+
+class Component extends DCLogic {
+  state = { cfg:null, data:null, cat:{ modules:[], versions:[] }, off:false, tab:'waiting', openId:0, draft:null, busy:0, loading:false, msg:'', ok:true,
+    setup:false, url:'', key:'', copiedId:0 };
+  componentDidMount() { D.use && D.use(this); this.props.onReady && this.props.onReady(); this.start(); }
+  componentWillUnmount() { this._dead = true; clearTimeout(this._mt); clearInterval(this._pt); }
+  fixSel = el => { if (el) requestAnimationFrame(() => { const v = el.getAttribute('data-v'); if (v != null && el.value !== v) el.value = v; }); };
+
+  cmd(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => (r && r.result !== undefined ? r.result : r) || {}); }
+  say(t, ok) { this.setState({ msg:t, ok:ok !== false }); clearTimeout(this._mt); this._mt = setTimeout(() => !this._dead && this.setState({ msg:'' }), 9000); }
+  fail(e) { if (e && e.status === 404) return this.setState({ off:true }); this.say((e && (e.detail || e.message)) || 'That did not work', false); }
+
+  start() {
+    this.cmd('colleagues-config').then(cfg => {
+      if (this._dead) return;
+      this.setState({ cfg, setup: !cfg.configured, url: cfg.url || '' });
+      this.cmd('colleagues-catalog').then(cat => !this._dead && this.setState({ cat }), () => {});
+      if (cfg.configured) this.refresh(true);
+      this._pt = setInterval(() => { if (!this._dead && this.state.cfg && this.state.cfg.configured && !this.state.busy) this.refresh(true); }, 60000);
+    }, e => !this._dead && this.fail(e));
+  }
+  refresh(quiet) {
+    if (this.state.loading) return;
+    this.setState({ loading:true });
+    this.cmd('colleagues-list').then(r => {
+      if (this._dead) return;
+      this.setState({ loading:false });
+      if (!r.ok) { if (r.setup) return this.setState({ setup:true }); return quiet ? null : this.say(r.error || 'Could not load the list.', false); }
+      const first = !this.state.data;
+      this.setState(s => ({ data:r, tab: first && !r.pending ? 'approved' : s.tab }));
+    }, e => { this.setState({ loading:false }); this.fail(e); });
+  }
+  saveSetup() {
+    const s = this.state, a = { url:s.url.trim() };
+    if (s.key.trim()) a.key = s.key.trim();
+    this.cmd('colleagues-config', a).then(r => {
+      if (!r.ok) return this.say(r.error, false);
+      this.setState({ cfg:r, key:'', setup:false });
+      this.say('Saved. Connecting…');
+      this.refresh(false);
+    }, e => this.fail(e));
+  }
+
+  /* Run one action on one person, then reload the list. */
+  act(user, name, payload, okText) {
+    this.setState({ busy:user.id });
+    return this.cmd(name, Object.assign({ id:user.id }, payload || {})).then(r => {
+      this.setState({ busy:0 });
+      if (!r.ok) { this.say(r.error || 'That did not work.', false); return null; }
+      if (okText) this.say(typeof okText === 'function' ? okText(r) : okText);
+      this.refresh(true);
+      return r;
+    }, e => { this.setState({ busy:0 }); this.fail(e); return null; });
+  }
+  copyKey(u) {
+    this.cmd('colleagues-key', { id:u.id }).then(r => {
+      if (!r.ok) return this.say(r.error || 'Could not get the key.', false);
+      const done = () => { this.setState({ copiedId:u.id }); this.say('Licence key for ' + u.name + ' copied. Send it to them: they paste it into their Den.'); clearTimeout(this._ck); this._ck = setTimeout(() => !this._dead && this.setState({ copiedId:0 }), 3000); };
+      try { navigator.clipboard.writeText(r.token).then(done, () => this.say('Could not copy. Your browser blocked it.', false)); } catch (e) { this.say('Could not copy. Your browser blocked it.', false); }
+    }, e => this.fail(e));
+  }
+  approve(u) {
+    this.act(u, 'colleagues-approve', null, r => r.email_sent === false
+      ? u.name + ' is approved, but the licence email could not be sent. Try again from their card later, or send the key yourself.'
+      : u.name + ' is approved. Their licence is on its way by email and their Den switches on by itself.');
+  }
+  open(u) {
+    if (this.state.openId === u.id) return this.setState({ openId:0, draft:null });
+    const up = u.updates || { mode:'all', upto:'' };
+    const versions = (this.state.cat.versions || []);
+    this.setState({ openId:u.id, draft:{ modules: u.modules === '*' ? '*' : (u.modules || []).slice(), mode: up.mode || 'all', upto: up.upto || versions[0] || '' } });
+  }
+  togMod(name) {
+    this.setState(s => {
+      const d = s.draft; if (!d) return null;
+      const cur = d.modules === '*' ? [] : d.modules.slice();
+      const i = cur.indexOf(name); if (i >= 0) cur.splice(i, 1); else cur.push(name);
+      return { draft:Object.assign({}, d, { modules:cur }) };
+    });
+  }
+  togAll() {
+    this.setState(s => {
+      const d = s.draft; if (!d) return null;
+      return { draft:Object.assign({}, d, { modules: d.modules === '*' ? (s.cat.modules || []).map(m => m.name) : '*' }) };
+    });
+  }
+  save(u) {
+    const d = this.state.draft; if (!d) return;
+    const updates = d.mode === 'upto' ? { mode:'upto', upto:d.upto } : { mode:d.mode };
+    if (d.mode === 'upto' && !d.upto) return this.say('Pick the highest version this person may update to.', false);
+    this.act(u, 'colleagues-access', { modules:d.modules, updates }, 'Saved. ' + u.name + "'s Den picks this up at its next check (within about 10 minutes).")
+      .then(r => { if (r) this.setState({ openId:0, draft:null }); });
+  }
+
+  renderVals() {
+    const s = this.state, d = s.data, isPhone = !!this.props.isPhone;
+    const users = (d && d.users) || [];
+    const waiting = users.filter(u => u.status === 'pending');
+    const approved = users.filter(u => u.status === 'approved');
+    const turned = users.filter(u => u.status === 'rejected');
+    const TABS = [{ id:'waiting', label:'Waiting (' + waiting.length + ')', list:waiting }, { id:'approved', label:'Approved (' + approved.length + ')', list:approved }, { id:'all', label:'Everyone (' + users.length + ')', list:users }];
+    if (turned.length) TABS.splice(2, 0, { id:'rejected', label:'Turned down (' + turned.length + ')', list:turned });
+    const tab = TABS.find(t => t.id === s.tab) || TABS[0];
+    const tabs = TABS.map(t => ({ label:t.label, bd: tab.id === t.id ? '#FF7B5C' : 'rgba(255,255,255,0.1)', bg: tab.id === t.id ? 'rgba(255,123,92,0.16)' : 'transparent', fg: tab.id === t.id ? '#FFB3A0' : '#C2CDD8', go:() => this.setState({ tab:t.id }) }));
+    const cat = s.cat || { modules:[], versions:[] };
+    const versionOpts = (cat.versions || []).map(v => ({ v, l:'Version ' + v }));
+    const draft = s.draft;
+
+    const people = tab.list.map(u => {
+      const isOpen = s.openId === u.id && !!draft;
+      const busy = s.busy === u.id;
+      const badge = { pending:['Waiting', 'rgba(255,181,71,0.14)', '#FFB547'], rejected:['Turned down', 'rgba(255,84,112,0.12)', '#FF8FA2'],
+        revoked:['Switched off', 'rgba(255,84,112,0.12)', '#FF8FA2'], active:['Active', 'rgba(111,207,151,0.14)', '#6FCF97'],
+        not_activated:['Not switched on yet', 'rgba(127,178,255,0.12)', '#9CC3FF'] }[u.licence_status] || ['Approved', 'rgba(111,207,151,0.14)', '#6FCF97'];
+      const mods = draft && isOpen ? (cat.modules || []).map(m => ({ label:m.label, desc:m.description, checked: draft.modules === '*' || draft.modules.indexOf(m.name) >= 0, tog:() => draft.modules === '*' ? null : this.togMod(m.name) })) : [];
+      const allMods = !!draft && draft.modules === '*';
+      const modeNow = draft ? draft.mode : 'all';
+      const nMods = u.modules === '*' ? 'every module' : (u.modules || []).length + ' modules';
+      const upNow = u.updates || {};
+      const upText = upNow.mode === 'none' ? 'no updates' : upNow.mode === 'upto' ? 'updates up to ' + upNow.upto : 'all updates';
+      return { fixSel:this.fixSel, versionOpts, modCols: isPhone ? '1fr' : 'repeat(auto-fill, minmax(230px, 1fr))', name:u.name, email:u.email, bd: u.status === 'pending' ? 'rgba(255,181,71,0.4)' : 'rgba(255,255,255,0.07)', busy,
+        badge:badge[0], badgeBg:badge[1], badgeFg:badge[2],
+        when: u.status === 'pending' ? 'Asked on ' + day(u.joined_at) : 'Joined ' + day(u.joined_at) + ' · last used ' + ago(u.last_used),
+        canApprove: u.status !== 'approved', approveLabel: busy ? 'Working…' : u.status === 'rejected' ? 'Approve anyway' : 'Approve',
+        canReject: u.status === 'pending', approve:() => !busy && this.approve(u), reject:() => !busy && this.act(u, 'colleagues-reject', null, u.name + ' was turned down.'),
+        isApproved: u.status === 'approved', copyKey:() => this.copyKey(u), keyLabel: s.copiedId === u.id ? 'Copied ✓' : 'Copy licence key', toggleOpen:() => this.open(u), open:isOpen, openLabel: isOpen ? 'Close' : 'Modules & updates', openBg: isOpen ? 'rgba(255,123,92,0.16)' : 'transparent',
+        top:(u.top_features || []).map(f => ({ label:f.label, uses:f.uses })), noUse: !(u.top_features || []).length,
+        summary: nMods + ', ' + upText,
+        allMods, togAll:() => this.togAll(), mods, showMods: !allMods,
+        modes: MODES.map(o => ({ label:o.label, bd: modeNow === o.id ? '#FF7B5C' : 'rgba(255,255,255,0.1)', bg: modeNow === o.id ? 'rgba(255,123,92,0.16)' : 'transparent', fg: modeNow === o.id ? '#FFB3A0' : '#C2CDD8',
+          go:() => this.setState(st => ({ draft:Object.assign({}, st.draft, { mode:o.id, upto: st.draft.upto || (cat.versions || [])[0] || '' }) })) })),
+        showUpto: modeNow === 'upto', upto: draft ? draft.upto : '', onUpto:e => { const v = e.target.value; this.setState(st => ({ draft:Object.assign({}, st.draft, { upto:v }) })); },
+        modeHelp: (MODES.find(o => o.id === modeNow) || MODES[0]).help,
+        save:() => !busy && this.save(u), saveLabel: busy ? 'Saving…' : 'Save for ' + u.name.split(' ')[0],
+        hasComputer: !!u.computer, resetPc:() => this.act(u, 'colleagues-reset-computer', null, u.name + ' can now use their licence on a new computer.'),
+        licenceLabel: u.licence_status === 'revoked' ? 'Switch licence back on' : 'Switch licence off',
+        toggleLicence:() => this.act(u, 'colleagues-revoke', { revoked: u.licence_status !== 'revoked' }, u.licence_status === 'revoked' ? u.name + "'s licence is on again." : u.name + "'s Den will stop working at its next check.") };
+    });
+
+    const configured = !!(s.cfg && s.cfg.configured);
+    const emptyText = !configured ? 'Connect your server above to see who has signed up.'
+      : tab.id === 'waiting' ? 'Nobody is waiting. New sign-ups appear here for you to approve.'
+      : 'Nobody here yet.';
+    return { pad: isPhone ? '4px 0 40px' : '4px 0 48px', titleSize: isPhone ? '22px' : '26px', isOff:s.off, isOn:!s.off,
+      subtitle: d ? (d.pending ? d.pending + (d.pending === 1 ? ' person is' : ' people are') + ' waiting for your approval.' : 'Everyone who asked has been answered.') : (configured ? 'Loading…' : 'Connect your central server to get started.'),
+      refresh:() => this.refresh(false), refreshLabel: s.loading ? 'Loading…' : 'Refresh',
+      msg:s.msg, msgBg: s.ok ? 'rgba(111,207,151,0.12)' : 'rgba(255,84,112,0.12)', msgFg: s.ok ? '#A8EBC4' : '#FFB3C0',
+      showSetup:s.setup, togSetup:() => this.setState(st => ({ setup:!st.setup })), canClose: configured, setupCols: isPhone ? '1fr' : '1.4fr 1fr',
+      url:s.url, key:s.key, onUrl:e => this.setState({ url:e.target.value }), onKey:e => this.setState({ key:e.target.value }),
+      keyHint: s.cfg && s.cfg.has_key ? '(saved - leave empty to keep it)' : '', keyPlaceholder: s.cfg && s.cfg.has_key ? '••••••••' : 'Paste the admin key',
+      saveSetup:() => this.saveSetup(), hasData: !!d, tabs, none: !!d && !people.length, noneText:emptyText, people,
+    };
+  }
+}
+</script>
+</body>
+</html>

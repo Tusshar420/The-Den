@@ -3,7 +3,8 @@ import sqlite3
 from tests.helpers import ServerTest
 
 EXPECTED = {
-    "users": ["id", "name", "email", "joined_at", "licence_id"],
+    "users": ["id", "name", "email", "joined_at", "licence_id", "status", "approved_at", "pickup", "modules",
+              "updates_mode", "updates_upto"],
     "usage": ["user_id", "feature", "uses", "last_used"],
     "mail_failures": ["id", "user_id", "kind", "reason", "attempts", "failed_at", "resolved_at"],
     "kv": ["key", "value"],

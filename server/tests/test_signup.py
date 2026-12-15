@@ -15,7 +15,7 @@ class SignupTest(ServerTest):
         engine.verify_token(lic["public_key"], data)          # signed by our key
         self.assertEqual(data["name"], "Priya Shah")
         self.assertEqual(data["tools"], "*")
-        self.assertEqual(data["max_offline_days"], 30)
+        self.assertEqual(data["max_offline_days"], 365)
         self.assertIsNone(data["expires_at"])
         self.assertEqual(data["server_url"], "https://den.example.com")
 

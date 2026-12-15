@@ -1,11 +1,11 @@
 {
   "name": "den_updates",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Den versions: publish a version from the owner's Den, and update a given-away Den when its person presses Update.",
   "enabled": true,
   "entry": "module.py",
   "requires": {},
-  "optional": {},
+  "optional": {"den_license": ">=1.1"},
   "config": {
     "serve": {"type": "boolean", "default": true},
     "serve_host": {"type": "string", "default": "0.0.0.0"},

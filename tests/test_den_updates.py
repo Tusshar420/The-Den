@@ -367,5 +367,31 @@ class LauncherRunTest(unittest.TestCase):
         self.assertIn("1.1.0", hist[-1]["detail"])
 
 
+class OwnersUpdateRule(unittest.TestCase):
+    """The owner's per-person rule (all / none / up to a version) decides which version may be installed."""
+
+    def up(self, rule):
+        return updater.Updater(Path(tempfile.mkdtemp()), lambda k, d=None: d, lambda k, v: None, lambda: None,
+                               policy=lambda: rule)
+
+    def test_all_allows_everything(self):
+        self.assertEqual(self.up({"mode": "all", "upto": ""}).blocked_reason("9.0.0"), "")
+
+    def test_none_blocks_everything(self):
+        self.assertIn("switched updates off", self.up({"mode": "none", "upto": ""}).blocked_reason("2.2.0"))
+
+    def test_upto_blocks_only_newer_versions(self):
+        u = self.up({"mode": "upto", "upto": "2.1.0"})
+        self.assertEqual(u.blocked_reason("2.1.0"), "")
+        self.assertEqual(u.blocked_reason("2.0.5"), "")
+        self.assertIn("2.1.0", u.blocked_reason("2.2.0"))
+
+    def test_a_broken_rule_never_blocks(self):
+        def boom():
+            raise RuntimeError("x")
+        u = updater.Updater(Path(tempfile.mkdtemp()), lambda k, d=None: d, lambda k, v: None, lambda: None, policy=boom)
+        self.assertEqual(u.blocked_reason("3.0.0"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

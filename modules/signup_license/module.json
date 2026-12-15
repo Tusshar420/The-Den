@@ -1,6 +1,6 @@
 {
   "name": "signup_license",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "First-open sign-up on a colleague's Den: sends name and email to the central server, receives the licence, and switches the Den on through den_license. Remembers whether sign-up is done.",
   "enabled": true,
   "entry": "module.py",

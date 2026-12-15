@@ -46,6 +46,7 @@ class Settings:
     mail_from: str
     mail_reply_to: str
     owner_name: str
+    require_approval: bool = True
 
 
 def load_env_file(path: Path, env: Optional[dict] = None) -> None:
@@ -125,4 +126,5 @@ def from_env(env: Optional[Mapping[str, str]] = None) -> Settings:
         mail_from=get("MAIL_FROM", "The Den <den@localhost>"),
         mail_reply_to=get("MAIL_REPLY_TO"),
         owner_name=get("OWNER_NAME", "the person who shared The Den with you"),
+        require_approval=get("REQUIRE_APPROVAL", "1").lower() not in ("0", "false", "no", "off"),
     )

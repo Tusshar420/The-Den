@@ -50,7 +50,7 @@ Replies:
 Behaviour:
 - The user row and licence are saved **before** the email is tried. If the mail service fails, the reply is still `201`/`200` with `"email_sent": false`, and the Den uses the licence in the reply (201) or the paste box (200). A failed email is logged on the server (no addresses in the log line) and recorded for the owner (4.6).
 - Temporary mail failures are retried, but all tries stop within 20 seconds, so the reply comes well inside the sign-up screen's 30-second limit.
-- Licence: `LicenseManager.create(name, tools="*", expires_days=None, max_offline_days=30, server_url=<DEN_PUBLIC_URL>)`.
+- Licence: `LicenseManager.create(name, tools="*", expires_days=None, max_offline_days=365, server_url=<DEN_PUBLIC_URL>)`.
 - On `200 exists` the server rebuilds the same token from the stored licence record (signing is deterministic) and emails it. It never returns it.
 - Two emails go out on `201`: **welcome** and **licence** (may be one message with both parts; see `server/README.md`).
 - `licence.public_key` is informational. The Den uses the public key **baked into the install**, never the one in the reply.
@@ -207,13 +207,13 @@ No new licence system. The server uses `modules/den_license/license.py` **unchan
 **Made (at sign-up):**
 1. The server holds the owner's licence signing key (Ed25519) as a secret setting, `DEN_SIGNING_KEY` (the 64-character hex of the raw private key, the same value the Den keeps in the Keychain under `den-license-signing-key`). The key is moved over once by the owner. A **new** key would make every licence already handed out stop working.
 2. `LicenseManager(get, put, key_fn=<loads DEN_SIGNING_KEY>)` is built with `get`/`put` reading and writing the `kv` table (key `"licenses"`). `key_fn` exists in the engine for exactly this swap.
-3. `manager.create(name, tools="*", max_offline_days=30, server_url=DEN_PUBLIC_URL)` makes a random licence id, signs the fields `id, name, tools, issued_at, expires_at, max_offline_days, server_url, nonce` and returns the token: one base64 text holding those fields and the signature.
+3. `manager.create(name, tools="*", max_offline_days=365, server_url=DEN_PUBLIC_URL)` makes a random licence id, signs the fields `id, name, tools, issued_at, expires_at, max_offline_days, server_url, nonce` and returns the token: one base64 text holding those fields and the signature.
 4. The licence is linked to the person by `users.licence_id`.
 
 **Checked:**
 - **On the Den (`CheckinClient.install`)**: reads the token, verifies the signature with the **public key baked into the installer**, saves it. A fake server cannot make a licence the Den accepts. Then `CheckinClient.checkin` calls `POST /den-license/v1/check` straight away and every 6 hours.
 - **On the server (`/den-license/v1/check`, `/v1/usage`)**: reads the token, verifies the signature with the server's own public key, finds the licence id in the store, rejects revoked ones, and locks to or compares the computer id (first computer wins).
-- **If the server cannot be reached**, the Den keeps working for `max_offline_days` (30), then pauses. It never deletes anything (existing behaviour of `evaluate`).
+- **If the server cannot be reached**, the Den keeps working for `max_offline_days` (365, so a user works for a year without reaching the server), then pauses. It never deletes anything (existing behaviour of `evaluate`).
 
 The server keeps its own copy of `license.py`. A test checks the copy is byte-for-byte equal to `modules/den_license/license.py`, so the two cannot drift apart.
 
@@ -221,3 +221,25 @@ The server keeps its own copy of `license.py`. A test checks the copy is byte-fo
 
 - Adding an optional **response** field is allowed without telling anyone. Adding or renaming a **request** field, or changing a code, needs this file changed first.
 - Breaking changes go under a new path prefix (`/v2/...`). The Dens already installed keep calling `/v1`.
+
+## 8. Approval and per-person access (added 2026-12-15)
+
+Sign-ups can wait for the owner. Setting `REQUIRE_APPROVAL=1` (the default) turns it on; `0` brings back the instant licence of section 1.
+
+**`POST /v1/signup` when approval is on.** A new person gets `202 {"status":"pending","request_id":"<secret>","message":"..."}`. No licence is made and no email goes out yet. `request_id` is a secret only that Den holds. A repeat sign-up while waiting also gets `202`, without a `request_id`. A person the owner turned down gets `403 not_approved`.
+
+**`POST /v1/signup/status`** `{"request_id":"..."}` (no key; the secret is the proof; 120 per IP per hour)
+- `{"status":"pending"}`, `{"status":"rejected","message":"..."}`, `{"status":"unknown"}` (secret not found)
+- `{"status":"approved","licence":{"token","public_key","server_url"}}` once approved. The Den uses its own baked public key, as in section 1.
+
+**Admin (key needed):**
+| Call | Does |
+|---|---|
+| `POST /v1/admin/users/{id}/approve` | Makes the licence, emails it, sets status `approved`. Safe to repeat (`{"ok":true,"already":true}`). Also works on a turned-down person. |
+| `POST /v1/admin/users/{id}/reject` | Waiting request becomes `rejected`. Only for `pending`. |
+| `POST /v1/admin/users/{id}/access` | Body: `modules` (`"*"` or a list of names) and/or `updates` (`{"mode":"all"\|"none"\|"upto","upto":"2.1.0"}`). |
+
+`GET /v1/admin/users` rows gain: `status` (pending/approved/rejected), `approved_at`, `modules`, `updates`, `computer` (a computer is locked to the licence). `licence_status` shows `pending` or `rejected` for those people.
+
+**Licence check-in answer** gains `modules` and `updates` for a person who signed up through the server, for example `{"valid":true,...,"modules":["crm","notes"],"updates":{"mode":"upto","upto":"2.1.0"}}`. Older Dens ignore both. The Den keeps them from the last good check-in. `access_control` (modules) and `den_updates` (updates) act on them.
+

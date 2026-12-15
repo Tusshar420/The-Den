@@ -25,7 +25,7 @@ class Licensing:
     # ------------------------------------------------------------ make
     def create(self, name: str) -> tuple:
         """(record, token) for a new person. Same call the owner's Den makes."""
-        return self.manager.create(name, tools="*", expires_days=None, max_offline_days=30,
+        return self.manager.create(name, tools="*", expires_days=None, max_offline_days=365,
                                    server_url=self.public_url)
 
     def remove(self, licence_id: str) -> None:

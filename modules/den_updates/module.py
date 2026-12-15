@@ -54,7 +54,7 @@ class Module:
         self.kind = common.kind(self.root)
         self.publisher = releases.Publisher(self.root, self.root / "releases")
         self.installs = releases.Installs(ctx.get_state, ctx.set_state)
-        self.updater = updater.Updater(self.root, ctx.get_state, ctx.set_state, self._restart)
+        self.updater = updater.Updater(self.root, ctx.get_state, ctx.set_state, self._restart, policy=self._policy)
         self.server = None
         self.auto = updater.AutoCheck(self.updater, float(ctx.config["check_hours"]), ctx.log)
         for name, fn, desc in (
@@ -70,6 +70,14 @@ class Module:
             ("den-install-remove", self.install_remove, "Owner: stop a Den getting updates"),
         ):
             ctx.register_command(name, fn, desc)
+
+    def _policy(self) -> dict[str, Any]:
+        """The owner's update rule for this person, from their licence (den_license). Owner's Den: none."""
+        dep = self.ctx.dependency("den_license")
+        if dep is None or self.kind != "install":
+            return {"mode": "all", "upto": ""}
+        up = dep.client.state().get("updates")
+        return up if isinstance(up, dict) else {"mode": "all", "upto": ""}
 
     def start(self):
         self._serve()

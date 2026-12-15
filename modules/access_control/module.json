@@ -1,0 +1,15 @@
+{
+  "name": "access_control",
+  "version": "1.0.0",
+  "description": "On a colleague's Den: switches modules off or on to match what the owner allows for that person (the rule arrives with the licence check-in).",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {"den_license": ">=1.1"},
+  "config": {
+    "check_minutes": {"type": "integer", "default": 10}
+  },
+  "secrets": ["API_KEY"],
+  "capabilities": [],
+  "hot_reload": true
+}

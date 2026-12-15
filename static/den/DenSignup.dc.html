@@ -87,6 +87,15 @@ input::placeholder,textarea::placeholder{color:#6B7A8A;}
       </div>
     </sc-if>
 
+    <!-- waiting for the owner to approve -->
+    <sc-if value="{{ isWaiting }}" hint-placeholder-val="{{ false }}">
+      <div role="status" aria-live="polite" style="margin-top:16px; padding:12px 14px; border-radius:14px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); font-size:13px; line-height:1.55; color:#93A1B0; text-align:left;">You will also get an email with your licence key. This page checks by itself every few seconds.</div>
+      <div style="display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:18px;">
+        <button type="button" onClick="{{ onCheckNow }}" disabled="{{ busy }}" style-hover="background:#FFA48C;" style-focus-visible="outline:2px solid #FFA48C; outline-offset:3px;" style="width:100%; height:46px; display:flex; align-items:center; justify-content:center; border:0; border-radius:12px; background:#FF7B5C; color:#1A0A05; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;">{{ checkLabel }}</button>
+        <button type="button" onClick="{{ toPaste }}" style-hover="color:#FFA48C;" style-focus-visible="outline:2px solid #FF7B5C; outline-offset:2px;" style="border:0; background:none; padding:10px 4px 4px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:650; color:#FF7B5C;">Already have the email? Paste your licence key</button>
+      </div>
+    </sc-if>
+
     <!-- 8: paste the licence key -->
     <sc-if value="{{ isPaste }}" hint-placeholder-val="{{ false }}">
       <form onSubmit="{{ onPasteSubmit }}" noValidate="{{ true }}" style="margin:24px 0 0;">
@@ -197,7 +206,7 @@ class Component extends DCLogic {
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('online', this.onOnline);
     window.removeEventListener('offline', this.onOffline);
-    clearTimeout(this.slowT); clearTimeout(this.danceT); clearTimeout(this.waitT); clearTimeout(this.focusT);
+    clearTimeout(this.slowT); clearTimeout(this.danceT); clearTimeout(this.waitT); clearTimeout(this.focusT); clearTimeout(this.pollT);
     this.gone = true;
   }
   set(patch, cb) { if (!this.gone) this.setState(patch, cb); }
@@ -211,6 +220,8 @@ class Component extends DCLogic {
         this.set({ ...base, view:'done', doneName: st.name || '', doneEmail: st.email || '' });
         return;
       }
+      if (st.status === 'waiting') { this.set({ ...base, view:'waiting' }, () => this.focusTitle()); this.poll(); return; }
+      if (st.status === 'rejected') { this.set({ ...base, view:'rejected', note: st.last_error || '' }); return; }
       if (st.status === 'sent' && st.pending) { this.set(base); this.activate(); return; }
       if (st.status === 'sent') { this.set({ ...base, view:'email', exists:false }); return; }
       this.set({ ...base, view:'form' }, () => this.focusName());
@@ -256,6 +267,8 @@ class Component extends DCLogic {
   handle(r, step) {
     const nx = r.next;
     if (nx === 'done') return this.toDone(r);
+    if (nx === 'approval') { this.set({ view:'waiting', banner:null }, () => this.focusTitle()); return this.poll(); }
+    if (nx === 'rejected') return this.set({ view:'rejected', note: r.message || '', banner:null }, () => this.focusTitle());
     if (nx === 'check_email') return this.set({ view:'email', exists: r.code === 'exists', banner:null }, () => this.focusTitle());
     if (nx === 'paste') return this.set({ view:'paste', pasteFrom:'email', autoNote:true, banner:null }, () => this.focusEl('keyEl'));
     if (nx === 'retry') {
@@ -272,10 +285,29 @@ class Component extends DCLogic {
     return this.showBanner('failed', r.code || step);
   }
 
+  /* Waiting for the owner: ask every 20 seconds (the Den also asks on its own, so this just makes the screen quick). */
+  poll() {
+    clearTimeout(this.pollT);
+    this.pollT = setTimeout(() => {
+      if (this.gone || this.state.view !== 'waiting') return;
+      this.checkNow(true);
+    }, 20000);
+  }
+  checkNow(quiet) {
+    if (this.state.busy) return;
+    if (!quiet) this.set({ busy:true });
+    cmd('den-signup-check').then(r => {
+      this.set({ busy:false });
+      if (r.next === 'approval') return this.poll();
+      this.handle(r, 'check');
+    }).catch(() => { this.set({ busy:false }); this.poll(); });
+  }
+
   /* No answer in time: the Den may still have finished. Read the saved progress before saying it failed. */
   recover() {
     cmd('den-signup-state').then(st => {
       if (!st.show || st.status === 'done') return this.toDone({ name: st.name, email: st.email });
+      if (st.status === 'waiting') { this.set({ view:'waiting', banner:null, email: st.email || this.state.email }); return this.poll(); }
       if (st.status === 'sent' && st.pending) return this.activate();
       if (st.status === 'sent') return this.set({ view:'email', exists:false, banner:null, email: st.email || this.state.email });
       this.showBanner('failed', 'timeout');
@@ -346,6 +378,8 @@ class Component extends DCLogic {
       form: { title:"Let's get you set up", a:"Tell us your name and email. We'll email you a free licence, and The Den switches on by itself.", em:'', b:'' },
       email: s.exists ? { title:"You've signed up before", a:"So we've emailed your licence to ", em:shownEmail, b:' again.' }
         : { title:'Check your email', a:"We've sent your licence to ", em:shownEmail, b:'. It should arrive in a few minutes.' },
+      waiting: { title:'Waiting for approval', a:'Thanks, ' + firstName(s.name) + '! Your request is with ' + owner + '. The Den switches on by itself as soon as it is approved. You can close this window and come back later.', em:'', b:'' },
+      rejected: { title:"This sign-up wasn't approved", a: s.note || ('Please contact ' + owner + '.'), em:'', b:'' },
       paste: { title:'Paste your licence key', a:'Open the email from The Den, copy the long key, and paste it here.', em:'', b:'' },
       done: { title:"You're all set, " + firstName(s.doneName || s.name) + '!', a: (s.doneEmail || s.email) ? "The Den is ready. We've also emailed a copy of your licence to " : 'The Den is ready.', em: s.doneEmail || s.email, b: (s.doneEmail || s.email) ? ". Keep that email: you'll need it if you ever reinstall." : '' }
     }[v] || { title:'', a:'', em:'', b:'' };
@@ -354,11 +388,12 @@ class Component extends DCLogic {
       octoSize: narrow ? 60 : 72, octoPx: (narrow ? 60 : 72) + 'px',
       titleSize: narrow ? '26px' : '30px',
       titleGap: v === 'form' || v === 'loading' ? '6px' : '14px',
-      showOcto: v !== 'email', showMail: v === 'email', showTick: v === 'done',
+      showOcto: v !== 'email' && v !== 'waiting', showMail: v === 'email' || v === 'waiting', showTick: v === 'done',
       showEyebrow: v === 'form' || v === 'loading',
       octoMood: s.dance ? 'dance' : 'idle',
       title: words.title, bodyA: words.a, bodyEmail: words.em, bodyB: words.b,
-      isLoading: v === 'loading', isForm: v === 'form', isEmail: v === 'email', isPaste: v === 'paste', isDone: v === 'done',
+      isLoading: v === 'loading', isForm: v === 'form', isEmail: v === 'email', isPaste: v === 'paste', isDone: v === 'done', isWaiting: v === 'waiting', isRejected: v === 'rejected',
+      checkLabel: s.busy ? 'Checking…' : 'Check now', onCheckNow: () => this.checkNow(false),
       name: s.name, email: s.email, key: s.key,
       onName: setF('name'), onEmail: setF('email'), onKey: setF('key'),
       focusName: () => this.setState({ focus:'name' }), focusEmail: () => this.setState({ focus:'email' }), focusKey: () => this.setState({ focus:'key' }),
@@ -381,9 +416,9 @@ class Component extends DCLogic {
       onPasteSubmit: e => { e.preventDefault(); this.pasteSubmit(); },
       keyEnter: enter(() => this.pasteSubmit()),
       autoNote: !!s.autoNote,
-      toPaste: () => this.set({ view:'paste', pasteFrom:'email', autoNote:false, banner:null, errs:{} }, () => this.focusEl('keyEl')),
+      toPaste: () => this.set({ view:'paste', pasteFrom: s.view === 'waiting' ? 'waiting' : 'email', autoNote:false, banner:null, errs:{} }, () => this.focusEl('keyEl')),
       backToForm: () => this.set({ view:'form', banner:null, errs:{}, exists:false }, () => this.focusEl('emailEl')),
-      pasteBack: () => this.set({ view: s.pasteFrom === 'email' ? 'email' : 'form', banner:null, errs:{} }, () => this.focusTitle()),
+      pasteBack: () => this.set({ view: s.pasteFrom === 'waiting' ? 'waiting' : s.pasteFrom === 'email' ? 'email' : 'form', banner:null, errs:{} }, () => this.focusTitle()),
       openDen: () => { if (this.props.onDone) this.props.onDone('done'); else location.href = '/dashboard'; },
       nameRef: this.nameRef, emailRef: this.emailRef, keyRef: this.keyRef, openRef: this.openRef, titleRef: this.titleRef,
       footer: 'The Den' + (s.version ? ' · version ' + s.version : '')

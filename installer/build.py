@@ -15,6 +15,8 @@ Stdlib only. Safe to run again: it replaces the two zip files each time.
 """
 
 import argparse
+import os
+import json
 import fnmatch
 import plistlib
 import re
@@ -45,6 +47,7 @@ EXCLUDE = [
     (".git/", "git history"), (".gitignore", "git settings"), (".claude/", "editor settings"),
     (".scratch*/", "scratch folders"), ("__pycache__/", "compiled caches"), ("*.pyc", "compiled caches"), (".DS_Store", "Mac clutter"),
     ("*.log", "logs"), ("modules/hello/", "example module for developers"),
+    ("modules/colleagues/", "owner-only page: approving colleagues"),
     ("tests/", "tests"), ("data/", "design prototypes"), ("design_handoff*/", "design files"), ("prompts/", "the owner's prompts"),
     ("docs/DEN_UI_HANDOVER.*", "design files"), ("Tushars-Workspace-Overview.pdf", "the owner's overview"),
     ("setup/*.plist", "the owner's launchd file (holds his key)"), ("CLAUDE.md", "the owner's coding rules"),
@@ -161,7 +164,19 @@ If something goes wrong, send the files in  ~/Library/Logs/TheDen  to whoever ga
 """
 
 
-def build_one(system: str, files: list[str], root: Path, secrets: list[str]) -> dict:
+def bake_signup(payload: dict, central_url: str, public_key: str, owner_name: str) -> None:
+    """Write the sign-up server address, the owner's PUBLIC licence key and the owner's name into the
+    sign-up module's defaults, so a colleague's Den knows where to sign up. Only public values go in."""
+    name = "modules/signup_license/module.json"
+    if name not in payload:
+        raise SystemExit("modules/signup_license/module.json is not in the build, so sign-up can't be set up.")
+    manifest = json.loads(payload[name].decode())
+    for key, value in (("central_url", central_url), ("public_key", public_key), ("owner_name", owner_name)):
+        manifest["config"][key]["default"] = value
+    payload[name] = (json.dumps(manifest, indent=2) + "\n").encode()
+
+
+def build_one(system: str, files: list[str], root: Path, secrets: list[str], signup: Optional[tuple] = None) -> dict:
     """Pack one zip. Returns a report; raises SystemExit if a secret was found."""
     folder, readme = ("windows", README_WINDOWS) if system == "windows" else ("mac", README_MAC)
     version = (root / "VERSION").read_text().strip() if (root / "VERSION").exists() else "?"
@@ -183,6 +198,9 @@ def build_one(system: str, files: list[str], root: Path, secrets: list[str]) -> 
             payload[top] = mac_stub(target)
             modes[top] = 0o755
         payload["README-FIRST.txt"] = readme.format(version=version).encode("ascii")
+
+    if signup:
+        bake_signup(payload, *signup)
 
     # Windows PowerShell 5 reads a script without a byte-order mark as the old code page: keep them plain ASCII.
     for name, data in payload.items():
@@ -216,7 +234,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Build the Windows and Mac download zips.")
     ap.add_argument("--only", choices=["windows", "mac"], help="build just one")
     ap.add_argument("--exclude", action="append", default=[], metavar="PATTERN", help="leave one more file or folder/ out")
+    ap.add_argument("--central-url", default=os.environ.get("DEN_CENTRAL_URL", ""),
+                    help="address of the central sign-up server (https://...); baked into the sign-up screen")
+    ap.add_argument("--public-key", default=os.environ.get("DEN_PUBLIC_KEY", ""),
+                    help="the owner's PUBLIC licence key (base64); the same server signs licences with the matching private key")
+    ap.add_argument("--owner-name", default=os.environ.get("DEN_OWNER_NAME", ""), help="name shown in sign-up messages")
     args = ap.parse_args(argv)
+    signup = None
+    if args.central_url or args.public_key:
+        if not (args.central_url and args.public_key):
+            raise SystemExit("Give both --central-url and --public-key (or neither, for a build without sign-up).")
+        signup = (args.central_url.strip().rstrip("/"), args.public_key.strip(), args.owner_name.strip())
 
     rules = EXCLUDE + [(p, "left out with --exclude") for p in args.exclude]
     included, left_out = [], {}
@@ -235,8 +263,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     secrets = known_secrets()
     for system in ([args.only] if args.only else ["windows", "mac"]):
-        r = build_one(system, included, ROOT, secrets)
+        r = build_one(system, included, ROOT, secrets, signup)
         print(f"Built {r['zip'].relative_to(ROOT)}: {r['files']} files, {r['bytes'] / 1_000_000:.1f} MB")
+    print("Sign-up server baked in: " + (signup[0] if signup else "NO - these zips will say sign-up isn't set up. Use --central-url and --public-key."))
     print("Checked every file for keys and tokens: none found.")
     return 0
 

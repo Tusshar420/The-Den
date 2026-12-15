@@ -28,6 +28,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import features
 from config import HERE, VERSION, Settings
 from db import Database
+from db import modules_of as db_modules
 from licensing import LicenseError, Licensing
 import mail
 from mail import Mailer
@@ -43,6 +44,9 @@ _EMAIL_RE = re.compile(r"^[^@\s<>()\[\]\\,;:\"]{1,64}@[^@\s<>()\[\]\\,;:\"]+\.[^
 MAX_USES = 10_000_000
 MAX_ROWS = 200
 
+WAITING = "Thanks! Your request has been sent. You'll get your licence by email as soon as it's approved."
+_MODULE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
+_VERSION_RE = re.compile(r"^\d{1,4}(\.\d{1,4}){0,3}$")
 SIGNUP_BAD = "Please enter your name and a valid email address."
 TOO_MANY = "Too many tries. Please wait a few minutes."
 SERVER_FAULT = "Something went wrong on our side. Please try again in a few minutes."
@@ -239,6 +243,7 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
     usage_ip = RateLimit(300, 600)          # generous: a whole office can share one IP
     usage_licence = RateLimit(20, 3600)     # one Den sends about every 6 hours
     admin_fails = Lockout(10, 600, 600)     # contract: 10 wrong keys per IP in 10 minutes
+    status_ip = RateLimit(120, 3600)        # a waiting Den asks about every 20 seconds, so this is generous
     signup_lock = threading.Lock()
 
     app = FastAPI(title="The Den central server", version=VERSION, docs_url=None, redoc_url=None, openapi_url=None)
@@ -267,10 +272,28 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
         return response
 
     # ------------------------------------------------------------ 1. sign-up
+    def sha(text: str) -> str:
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    def issue_licence(user_id: int, name: str) -> str:
+        """Make the person's licence now (at sign-up, or when the owner approves) and file it."""
+        record, token = lic.create(name)
+        db.set_licence(user_id, record["id"])
+        return token
+
     def do_signup(name: str, email: str) -> tuple:
-        """('created' | 'exists', user id, stored name, token). Never makes a second user for one email."""
+        """('created' | 'exists' | 'pending' | 'rejected', user id, stored name, token or pickup secret).
+        Never makes a second user for one email."""
         with signup_lock:
             user = db.user_by_email(email)
+            if user and user["status"] == "pending":
+                return "pending", user["id"], user["name"], ""
+            if user and user["status"] == "rejected":
+                return "rejected", user["id"], user["name"], ""
+            if not user and settings.require_approval:
+                pickup = secrets.token_urlsafe(24)
+                user_id = db.add_pending_user(name, email, now_iso(), sha(pickup))
+                return "pending_new", user_id, name, pickup
             if user:
                 token = lic.token_for(user["licence_id"])
                 if token is None:                      # licence record gone: issue a fresh one
@@ -322,6 +345,13 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
             return error(403, "domain_not_allowed", f"Sign-up is only open to {listed} email addresses.")
 
         status, user_id, stored_name, token = await run_in_threadpool(do_signup, name, email)
+        if status in ("pending", "pending_new"):
+            body = {"status": "pending", "message": WAITING}
+            if status == "pending_new":
+                body["request_id"] = token
+            return reply(202, body)
+        if status == "rejected":
+            return error(403, "not_approved", "This sign-up wasn't approved. Please contact the owner.")
         if status == "exists":
             if resend_email.hit(hashlib.sha256(email.encode()).hexdigest()):
                 return error(429, "rate_limited", TOO_MANY)
@@ -333,6 +363,30 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
                            "licence": {"token": token, "public_key": lic.public_key,
                                        "server_url": settings.public_url},
                            "email_sent": sent})
+
+    @app.post("/v1/signup/status")
+    async def signup_status(request: Request):
+        """The waiting Den asks: has the owner decided? Only the Den that signed up holds the secret."""
+        ip = client_ip(request)
+        if status_ip.hit(ip):
+            return error(429, "rate_limited", TOO_MANY)
+        try:
+            body = await read_json(request)
+        except (TooLarge, BadBody):
+            return error(400, "bad_input", SIGNUP_BAD)
+        rid = body.get("request_id") if exact(body, {"request_id"}) else None
+        if not isinstance(rid, str) or not 10 <= len(rid) <= 100:
+            return error(400, "bad_input", SIGNUP_BAD)
+        user = await run_in_threadpool(db.user_by_pickup, sha(rid))
+        if user is None:
+            return reply(200, {"status": "unknown"})
+        if user["status"] == "pending":
+            return reply(200, {"status": "pending", "message": WAITING})
+        if user["status"] == "rejected":
+            return reply(200, {"status": "rejected", "message": "This sign-up wasn't approved. Please contact the owner."})
+        token = await run_in_threadpool(lic.token_for, user["licence_id"])
+        return reply(200, {"status": "approved",
+                           "licence": {"token": token, "public_key": lic.public_key, "server_url": settings.public_url}})
 
     # ------------------------------------------------------------ 2. licence check-in
     @app.post("/den-license/v1/check")
@@ -361,6 +415,11 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
             check_fails.fail(ip)
             return reply(400, {"valid": False, "reason": "bad_request"})
         result = await run_in_threadpool(lic.check, data, body["machine"], body["version"])
+        if result.get("valid"):
+            user = db.user_by_licence(data["id"])
+            if user is not None:            # the owner's per-person rules ride along on the check-in
+                result["modules"] = db_modules(user)
+                result["updates"] = {"mode": user["updates_mode"], "upto": user["updates_upto"]}
         return reply(200, result)
 
     # ------------------------------------------------------------ 3. usage counts
@@ -443,7 +502,10 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
                for f in all_features if f["feature"] != "app_open"][:3]
         return {"id": u["id"], "name": u["name"], "email": u["email"], "joined_at": u["joined_at"],
                 "last_used": max((r["last_used"] for r in rows), default=None),
-                "licence_status": Licensing.status(rec), "top_features": top,
+                "status": u["status"], "approved_at": u["approved_at"],
+                "licence_status": u["status"] if u["status"] != "approved" else Licensing.status(rec),
+                "modules": db_modules(u), "updates": {"mode": u["updates_mode"], "upto": u["updates_upto"]},
+                "computer": bool(rec and rec.get("machine_id")), "top_features": top,
                 "feature_count": len([f for f in all_features if f["feature"] != "app_open"]),
                 "total_uses": sum(f["uses"] for f in all_features if f["feature"] != "app_open")}
 
@@ -529,6 +591,99 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
         if not await run_in_threadpool(lic.reset_computer, u["licence_id"]):
             return no_user()
         return reply(200, {"ok": True})
+
+    @app.post("/v1/admin/users/{user_id}/approve")
+    async def admin_approve(user_id: str, request: Request):
+        refused = admin_refusal(request)
+        if refused:
+            return refused
+        u = find_user(user_id)
+        if not u:
+            return no_user()
+
+        def approve() -> tuple:
+            with signup_lock:
+                fresh = db.user_by_id(u["id"])
+                if fresh["status"] == "approved":
+                    return False, None
+                token = issue_licence(fresh["id"], fresh["name"])
+                db.set_status(fresh["id"], "approved", now_iso())
+                return True, token
+
+        changed, token = await run_in_threadpool(approve)
+        if not changed:
+            return reply(200, {"ok": True, "already": True})
+        sent = await run_in_threadpool(send_licence, u["id"], u["name"], u["email"], token, False)
+        return reply(200, {"ok": True, "email_sent": sent})
+
+    @app.get("/v1/admin/users/{user_id}/licence")
+    async def admin_licence(user_id: str, request: Request):
+        """The approved person's licence key, so the owner can hand it over by hand as well as by email."""
+        refused = admin_refusal(request)
+        if refused:
+            return refused
+        u = find_user(user_id)
+        if not u:
+            return no_user()
+        if u["status"] != "approved":
+            return error(400, "bad_input", "This person has no licence yet. Approve them first.")
+        token = await run_in_threadpool(lic.token_for, u["licence_id"])
+        if token is None:
+            return no_user()
+        return reply(200, {"token": token})
+
+    @app.post("/v1/admin/users/{user_id}/reject")
+    async def admin_reject(user_id: str, request: Request):
+        refused = admin_refusal(request)
+        if refused:
+            return refused
+        u = find_user(user_id)
+        if not u:
+            return no_user()
+        if u["status"] != "pending":
+            return error(400, "bad_input", "Only a waiting request can be turned down. Use switch off for someone already approved.")
+        await run_in_threadpool(db.set_status, u["id"], "rejected")
+        return reply(200, {"ok": True})
+
+    @app.post("/v1/admin/users/{user_id}/access")
+    async def admin_access(user_id: str, request: Request):
+        """Which modules this person may use and which updates they may take. Rides on their next check-in."""
+        refused = admin_refusal(request)
+        if refused:
+            return refused
+        u = find_user(user_id)
+        if not u:
+            return no_user()
+        try:
+            body = await read_json(request)
+        except TooLarge:
+            return error(413, "too_large", "That was too much to send.")
+        except BadBody:
+            body = None
+        bad = error(400, "bad_input", "Send modules (\"*\" or a list of names) and/or updates ({mode: all|none|upto, upto: \"2.1.0\"}).")
+        if not isinstance(body, dict) or not body or not set(body) <= {"modules", "updates"}:
+            return bad
+        modules, mode, upto = db_modules(u), u["updates_mode"], u["updates_upto"]
+        if "modules" in body:
+            m = body["modules"]
+            if m != "*":
+                if not isinstance(m, list) or len(m) > 300 or not all(isinstance(x, str) and _MODULE_RE.match(x) for x in m):
+                    return bad
+                m = sorted(set(m))
+            modules = m
+        if "updates" in body:
+            up = body["updates"]
+            if not exact(up, {"mode", "upto"}) and not exact(up, {"mode"}):
+                return bad
+            if up["mode"] not in ("all", "none", "upto"):
+                return bad
+            mode, upto = up["mode"], str(up.get("upto") or "")
+            if mode == "upto" and not _VERSION_RE.match(upto):
+                return bad
+            if mode != "upto":
+                upto = ""
+        await run_in_threadpool(db.set_access, u["id"], modules, mode, upto)
+        return reply(200, {"ok": True, "modules": modules, "updates": {"mode": mode, "upto": upto}})
 
     @app.get("/v1/admin/email-failures")
     async def admin_email_failures(request: Request):

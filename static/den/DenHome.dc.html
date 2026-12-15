@@ -439,6 +439,9 @@ html.den-nomotion *{animation:none!important;transition:none!important;}
         <sc-if value="{{ pg.agents }}" hint-placeholder-val="{{ false }}">
           <div style="display:{{ pgDisp }};"><dc-import name="DenAgents" is-phone="{{ isPhone }}" say="{{ sayFn }}" open-chat="{{ openChatFn }}" on-ready="{{ readyFn }}" hint-size="100%,0px"></dc-import></div>
         </sc-if>
+        <sc-if value="{{ pg.colleagues }}" hint-placeholder-val="{{ false }}">
+          <div style="display:{{ pgDisp }};"><dc-import name="DenColleagues" is-phone="{{ isPhone }}" say="{{ sayFn }}" on-ready="{{ readyFn }}" hint-size="100%,0px"></dc-import></div>
+        </sc-if>
         <sc-if value="{{ pg.analytics }}" hint-placeholder-val="{{ false }}">
           <div style="display:{{ pgDisp }};"><dc-import name="DenAnalytics" is-phone="{{ isPhone }}" on-ready="{{ readyFn }}" hint-size="100%,0px"></dc-import></div>
         </sc-if>
@@ -1705,6 +1708,7 @@ const NAV = [
     { id:'projects', label:'Projects', icon:I.folder, key:'2' },
     { id:'messages', label:'Message center', icon:I.chat },
     { id:'sharing', label:'Sharing', icon:'M16 8a3 3 0 1 0-2.8-4M8 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M16 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M8.5 14.5l2.7-3.7M15.5 14.5l-2.7-3.7M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6' },
+    { id:'colleagues', label:'Users', icon:'M16 11a3 3 0 1 0-2.4-4.8M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M17 14a4 4 0 0 1 4 4v2' },
     { id:'clients', label:'Clients', icon:I.users },
     { id:'contacts', label:'Contacts', icon:'M4 4h16v16H4zM9 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0M7 16c.6-1.5 2-2.5 4-2.5s3.4 1 4 2.5M16 8h2M16 12h2' },
     { id:'team', label:'Team', icon:'M17 20v-2a4 4 0 0 0-3-3.9M7 20v-2a4 4 0 0 1 4-4h2M9 7a3 3 0 1 0 6 0 3 3 0 0 0-6 0M20 20v-1.5a3 3 0 0 0-2-2.8M4 20v-1.5a3 3 0 0 1 2-2.8' },
@@ -1768,8 +1772,8 @@ const store = k => { try { return localStorage.getItem(k); } catch (e) { return 
 const keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
 const copy = t => { try { navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 // Pages with a component wired in below; the rest show the "next in line" card until they're built.
-const BUILT = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'crmx', 'review', 'hidden', 'calendar', 'briefing', 'accounts', 'notes', 'recipes', 'usage', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents'];
-const PAGE_IDS = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'briefing', 'calendar', 'crmx', 'review', 'hidden', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents'];
+const BUILT = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'crmx', 'review', 'hidden', 'calendar', 'briefing', 'accounts', 'notes', 'recipes', 'usage', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents', 'colleagues'];
+const PAGE_IDS = ['home', 'projects', 'activity', 'email', 'crm', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'devices', 'voice', 'settings', 'bin', 'messages', 'briefing', 'calendar', 'crmx', 'review', 'hidden', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents', 'colleagues'];
 
 class Component extends DCLogic {
   state = { w: typeof window !== 'undefined' ? window.innerWidth : 1400, scope:'All', tab:'next', collapsed:{}, railDesk:false, railTab:true, drawer:false, palette:false, q:'', cat:'All', sel:0, keysOpen:false, toast:null, now:Date.now(), active:'home', ask:'', mode:'Edits', model:'auto', projId:null };
@@ -3141,9 +3145,9 @@ class Component extends DCLogic {
       contentMax: wide ? '2400px' : '1480px', palPad: isPhone ? '12px' : '10vh 20px 20px',
       eyebrow: s.active === 'home' ? (isPhone ? "TUSHAR'S" : new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'short' }).replace(',', ' ·').toUpperCase()) : (NAV.find(g => g.items.some(i => i.id === s.active)) || { name:'Den' }).name.toUpperCase(),
       pageTitle: s.active === 'home' ? (isPhone ? 'Workspace' : 'Den Home') : (ALLNAV.find(x => x.id === s.active) || VAULT_PAGES.find(x => x.id === s.active) || { label:'' }).label,
-      pgHome: s.active === 'home', pgProjects: s.active === 'projects', pgActivity: s.active === 'activity', pg: Object.fromEntries(['devices', 'email', 'crm', 'crmx', 'review', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'voice', 'settings', 'bin', 'briefing', 'calendar', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents'].map(k => [k, s.active === k]).concat([['hidden', s.active === 'hidden' && !!this._vTok]])),
+      pgHome: s.active === 'home', pgProjects: s.active === 'projects', pgActivity: s.active === 'activity', pg: Object.fromEntries(['devices', 'email', 'crm', 'crmx', 'review', 'clients', 'contacts', 'team', 'notes', 'recipes', 'usage', 'accounts', 'providers', 'routing', 'connections', 'voice', 'settings', 'bin', 'briefing', 'calendar', 'about', 'setup', 'guides', 'updates', 'analytics', 'sharing', 'reels', 'agents', 'colleagues'].map(k => [k, s.active === k]).concat([['hidden', s.active === 'hidden' && !!this._vTok]])),
       route: s.route || [], routeId: (s.route || [])[0] || '', routeArg: (s.route || [])[1] || '', routeChat: (s.route || [])[2] || '',
-      ...(() => { const known = s.active !== 'home' && BUILT.includes(s.active); const KIND = { devices:'cards', messages:'split', email:'split', notes:'split', bin:'split', clients:'split', contacts:'split', team:'split', crm:'board', projects:'cards', usage:'cards', accounts:'cards', providers:'cards', connections:'cards', voice:'cards', activity:'list', recipes:'list', routing:'list', settings:'list', briefing:'list', calendar:'list', about:'cards', setup:'list', guides:'cards', updates:'list', analytics:'cards', sharing:'cards', reels:'cards', agents:'cards' }; const k = KIND[s.active] || 'cards'; const rdy = !!(s.ready || {})[s.active];
+      ...(() => { const known = s.active !== 'home' && BUILT.includes(s.active); const KIND = { devices:'cards', messages:'split', email:'split', notes:'split', bin:'split', clients:'split', contacts:'split', team:'split', crm:'board', projects:'cards', usage:'cards', accounts:'cards', providers:'cards', connections:'cards', voice:'cards', activity:'list', recipes:'list', routing:'list', settings:'list', briefing:'list', calendar:'list', about:'cards', setup:'list', guides:'cards', updates:'list', analytics:'cards', sharing:'cards', reels:'cards', agents:'cards', colleagues:'list' }; const k = KIND[s.active] || 'cards'; const rdy = !!(s.ready || {})[s.active];
         return { showSkel: known && !rdy && !s.pageCrash, pgDisp: rdy && !s.pageCrash ? 'block' : 'none', readyFn:this.readyFn, skel:{ cards:k === 'cards', split:k === 'split', board:k === 'board', list:k === 'list' } }; })(),
       pgMessages: s.active === 'messages', msgInitial: s.msgInitial || '', frameWidth: s.w, msgCollapse:this.msgCollapse,
       pgSoon: !BUILT.includes(s.active),

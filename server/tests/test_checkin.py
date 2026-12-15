@@ -20,7 +20,8 @@ class CheckinTest(ServerTest):
         token = self.new_user()["token"]
         r = self.check(token)
         self.assertEqual(r.status, 200)
-        self.assertEqual(r.json(), {"valid": True, "revoked": False, "tools": "*", "name": "Priya Shah"})
+        self.assertEqual(r.json(), {"valid": True, "revoked": False, "tools": "*", "name": "Priya Shah",
+                                  "modules": "*", "updates": {"mode": "all", "upto": ""}})
         r = self.check(token, MACHINE_B)
         self.assertEqual(r.json(), {"valid": False, "reason": "machine", "name": "Priya Shah"})
         self.assertTrue(self.check(token, MACHINE_A).json()["valid"])

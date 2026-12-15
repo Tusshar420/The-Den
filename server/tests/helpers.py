@@ -116,7 +116,7 @@ class ServerTest(unittest.TestCase):
         self.key_hex = throwaway_key()
         env = {"DEN_SIGNING_KEY": self.key_hex, "ADMIN_KEY": ADMIN_KEY,
                "DEN_DB_PATH": str(self.tmp / "den.db"), "DEN_PUBLIC_URL": "https://den.example.com",
-               "MAIL_MODE": "file", "MAIL_OUTBOX": str(self.tmp / "outbox")}
+               "REQUIRE_APPROVAL": "0", "MAIL_MODE": "file", "MAIL_OUTBOX": str(self.tmp / "outbox")}
         env.update(self.env)
         self.settings = config.from_env(env)
         self.mailer = None if self.use_real_mailer else FakeMailer()

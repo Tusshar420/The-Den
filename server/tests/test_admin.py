@@ -90,7 +90,8 @@ class AdminTest(ServerTest):
             {"feature": "notes", "label": "Notes", "uses": 7},
         ])
         self.assertEqual(set(priya), {"id", "name", "email", "joined_at", "last_used", "licence_status",
-                                      "top_features", "feature_count", "total_uses"})
+                                      "top_features", "feature_count", "total_uses", "status", "approved_at",
+                                      "modules", "updates", "computer"})
         self.assertEqual(priya["feature_count"], 5)
         self.assertEqual(r.json()["feature_totals"][0], {"feature": "projects", "label": "Projects", "uses": 42})
         self.assertNotIn("app_open", [f["feature"] for f in r.json()["feature_totals"]])
