@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TIDELINE — a coastal hotel you can walk through</title>
+<meta name="description" content="Walk into a room at TIDELINE, a fictional boutique hotel above the sea: scroll through the door, past the bed, out to the view. Compare rooms and plan a demo stay. Concept project by Kodeaura7.">
+<meta property="og:title" content="TIDELINE"><meta property="og:description" content="What will I wake up to here? Scroll to find out.">
+<meta name="theme-color" content="#f3ede1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#plannerBtn">Skip the tour to the stay planner</a>
+<header class="top">
+  <a class="mark" href="#" aria-label="TIDELINE home">TIDE<i></i>LINE</a>
+  <nav class="main" aria-label="Main">
+    <button id="navRooms" class="lnk">Explore rooms</button>
+    <button id="navDates" class="lnk">Check dates</button>
+    <button id="navMap" class="lnk">Property map</button>
+  </nav>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Time of day"><button id="tMorn" aria-pressed="true">Morning</button><button id="tDusk" aria-pressed="false">Dusk</button></div>
+    <button id="btnSkip" class="pill">Skip tour</button>
+  </div>
+</header>
+
+<div class="poster" id="poster"><div class="pt">TIDELINE</div><p>What will I wake up to here?</p></div>
+<canvas id="gl" role="img" aria-label="A walkable 3D view of the hotel"></canvas>
+<img id="still" alt="" hidden>
+<div class="fade" id="fade"></div>
+
+<div id="labels"></div>
+<section class="caption" id="caption" aria-live="polite"><div class="eyebrow" id="capEye"></div><h1 id="capTitle"></h1><p id="capText"></p></section>
+
+<section class="keybox" id="keybox" hidden aria-label="Choose your room key">
+  <p class="eyebrow">Pick up the key</p>
+  <div class="keys" id="keys"></div>
+  <p class="small">Or just keep scrolling into the Ocean Terrace Suite.</p>
+</section>
+
+<aside class="roomcard" id="roomcard" hidden aria-live="polite">
+  <div class="rn" id="rcNum"></div><h2 id="rcName"></h2>
+  <dl><div><dt>Size</dt><dd id="rcSize"></dd></div><div><dt>Sleeps</dt><dd id="rcOcc"></dd></div><div><dt>From</dt><dd id="rcRate"></dd></div></dl>
+  <p id="rcReveal"></p>
+  <div class="rcbtns"><button id="rcCompare" class="pill">Compare the view from bed</button><button id="rcEstimate" class="pill solid">See estimate</button></div>
+</aside>
+
+<aside class="plan" id="plan" aria-label="Floor plan"><svg id="planSvg" viewBox="0 0 200 140" role="img" aria-label="Floor plan with your position"></svg><div class="pv" id="planViews"></div></aside>
+
+<div class="lookbar" id="lookbar"><button id="lookL" class="pill" aria-label="Look left">◀ Look</button><button id="lookC" class="pill" aria-label="Recentre view">Centre</button><button id="lookR" class="pill" aria-label="Look right">Look ▶</button></div>
+
+<div class="dock" id="dock">
+  <button id="dockCorr" class="pill">Back to corridor</button>
+  <button id="plannerBtn" class="pill solid">Check dates</button>
+</div>
+
+<section class="sheet" id="compare" hidden aria-label="Compare the view from bed">
+  <div class="sh-head"><h2>The view from bed</h2><button class="x" data-close="compare" aria-label="Close">×</button></div>
+  <p class="small" id="cmpLead"></p>
+  <div class="cmp-tabs" id="cmpTabs" role="tablist"></div>
+  <div id="cmpBody"></div>
+</section>
+
+<section class="sheet wide" id="planner" hidden aria-label="Stay planner">
+  <div class="sh-head"><h2>Plan a stay</h2><button class="x" data-close="planner" aria-label="Close">×</button></div>
+  <p class="demo">Demonstration only: nothing is booked, no payment is taken and no personal details are collected. Fees shown are demo values.</p>
+  <div class="grid2">
+    <div>
+      <div class="field"><label for="ci">Arrive</label><input id="ci" type="date"></div>
+      <div class="field"><label for="co">Depart</label><input id="co" type="date"></div>
+      <div class="field"><label for="gu">Guests</label><input id="gu" type="number" min="1" max="4" inputmode="numeric"></div>
+      <p class="err" id="stayErr" role="alert"></p>
+      <h3>Rooms</h3><div id="roomsCmp" class="cmpgrid"></div>
+      <p class="small" id="diffLine" role="status"></p>
+    </div>
+    <div>
+      <h3>Extras</h3><div id="extras" class="extras"></div>
+      <h3>Your itinerary</h3><ul id="itin" class="itin"></ul>
+      <h3>Estimate</h3><table id="est" class="est"></table>
+      <div class="rcbtns"><button id="btnSaveStay" class="pill">Save summary</button><button id="btnDl" class="pill solid">Download summary</button></div>
+      <p class="small" id="planMsg" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<section class="sheet wide" id="map" hidden aria-label="Property map">
+  <div class="sh-head"><h2>The property</h2><button class="x" data-close="map" aria-label="Close">×</button></div>
+  <div class="grid2"><svg id="mapSvg" viewBox="0 0 400 300" role="img" aria-label="Hand-drawn map of the property"></svg><div><p class="small">Tap a place to add it to your itinerary.</p><div id="mapList" class="extras"></div></div></div>
+</section>
+
+<div id="scroller"></div>
+<noscript><p style="position:fixed;bottom:0;left:0;right:0;background:#222;color:#fff;padding:1rem">TIDELINE needs JavaScript for the walkthrough and the planner.</p></noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

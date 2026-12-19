@@ -1,0 +1,19 @@
+{
+  "name": "plan_logins",
+  "version": "1.1.0",
+  "description": "Sign in with your ChatGPT and Google (Gemini) plans so the Den uses them instead of paid API keys. More companies can be added later.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "side_jobs_model": {
+      "type": "string",
+      "default": "chatgpt-plan",
+      "description": "Which plan model does the small jobs (polishing text, naming tasks, summaries). Empty = the usual cheapest AI."
+    }
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

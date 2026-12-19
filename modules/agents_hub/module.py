@@ -8,6 +8,10 @@ Commands (POST /modules/commands/<name>, body {"arg": "<json>"}):
   agents-tried  {"name"}               remember the agent was tried (a counter only, never the prompt)
 
 Only names, descriptions and the agent files themselves are read. Nothing is sent anywhere.
+
+The Den pro team (den_team/*.md) is copied into ~/.claude/agents when the module starts, so
+Octopus's orchestrator (agents.json "octopus_orchestrator") can hand work to them on any computer.
+A file already there - or switched off in agents-off - is left alone, so your edits and switches stay.
 A module: after a change, POST /modules/agents_hub/reload - never a restart.
 """
 
@@ -21,6 +25,19 @@ BASE = Path.home() / ".claude"
 ON_DIR = BASE / "agents"
 OFF_DIR = BASE / "agents-off"
 NAME_RE = re.compile(r"[A-Za-z0-9_.-]+")
+TEAM_DIR = Path(__file__).resolve().parent / "den_team"
+
+
+def install_team(src: Path = TEAM_DIR, on_dir: Path = ON_DIR, off_dir: Path = OFF_DIR) -> list[str]:
+    """Copy the pro team's agent files in, never over an existing (or switched-off) one."""
+    added = []
+    for f in sorted(src.glob("*.md")) if src.is_dir() else []:
+        if (on_dir / f.name).exists() or (off_dir / f.name).exists():
+            continue
+        on_dir.mkdir(parents=True, exist_ok=True)
+        (on_dir / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+        added.append(f.stem)
+    return added
 
 
 def _front(path: Path) -> tuple[dict, str]:
@@ -78,6 +95,12 @@ def _args(arg) -> dict:
 class Module:
     def initialize(self, ctx):
         self.ctx = ctx
+        try:
+            added = install_team()
+            if added:
+                ctx.log.info("installed the Den pro team agents: %s", ", ".join(added))
+        except OSError as e:
+            ctx.log.warning("could not install the Den pro team agents: %s", e)
         ctx.register_command("agents-list", self.list, "List the Claude agents with plain-language use cases")
         ctx.register_command("agents-set", self.set_on, "Switch an agent off or on")
         ctx.register_command("agents-fav", self.fav, "Star or un-star an agent")

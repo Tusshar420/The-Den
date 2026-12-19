@@ -186,10 +186,10 @@ class AccountLanes(Base):
         self.assertEqual((s["claude_account"], s["claude_account_in_use"]), (A2, A2))
         self.assertEqual(self.tick(), [(a1["id"], A2)])
 
-    def test_a_task_pinned_to_an_account_runs_there_whatever_its_project_uses(self):
+    def test_a_task_pinned_to_another_account_still_runs_on_its_projects_account(self):
         t = db.add_task(self.a["id"], "pinned", claude_account=A2)
         self.assertEqual(db.get_task(t["id"])["pinned_account"], A2)
-        self.assertEqual(self.tick(), [(t["id"], A2)])
+        self.assertEqual(self.tick(), [(t["id"], A1)])   # project settings come first
 
     def test_low_priority_is_held_per_account(self):
         db.set_setting("hold_low_when_busy", True)
@@ -269,8 +269,8 @@ class OnlyAccount(Base):
     def test_changing_its_account_releases_it(self):
         t = db.add_task(self.a["id"], "x", 0, None, lane="agent", model_id="claude-code", only_account=A2)
         self.assertEqual(self.tick(), [])
-        db.set_only_account(t["id"], A2)
-        self.assertEqual(self.tick(), [(t["id"], A2)])
+        db.set_only_account(t["id"], A1)
+        self.assertEqual(self.tick(), [(t["id"], A1)])
 
     def test_todo_account_carries_onto_its_task_and_runs_there(self):
         todo = db.add_todo(self.a["id"], "do it")
@@ -279,8 +279,8 @@ class OnlyAccount(Base):
         task = db.get_task(db.get_todo(todo["id"])["task_id"])
         self.assertEqual(task["only_account"], A2)
         self.assertEqual(task["pinned_account"], A2)
-        # Its project is on A1, but it runs on the account picked for it rather than waiting.
-        self.assertEqual(self.tick(), [(task["id"], A2)])
+        # Its project is on A1 and project settings come first, so it waits rather than switching.
+        self.assertEqual(self.tick(), [])
 
 
 class PickAccountPerTask(Base):
@@ -293,7 +293,7 @@ class PickAccountPerTask(Base):
         out = api.edit_task(t["id"], api.TaskEditIn(claude_account=""))   # Auto: the project's own again
         self.assertIsNone(out["pinned_account"])
         api.edit_task(t["id"], api.TaskEditIn(claude_account=A2))
-        self.assertEqual(self.tick(), [(t["id"], A2)])
+        self.assertEqual(self.tick(), [(t["id"], A1)])   # still its project's account
 
     def test_an_edit_moves_a_lock_to_one_account_with_it(self):
         t = db.add_task(self.a["id"], "x", 0, None, lane="agent", model_id="claude-code", only_account=A2)
@@ -312,3 +312,25 @@ class PickAccountPerTask(Base):
         db.mark_done(root["id"], "ok")
         reply = api.create_task(self.a["id"], api.TaskIn(prompt="more", thread_id=root["id"], account=A2))
         self.assertEqual(reply["pinned_account"], A2)
+
+
+class ExcludedAccounts(Base):
+    def test_an_excluded_own_account_is_never_used(self):
+        db.update_project_settings(self.a["id"], excluded_accounts=[A1])
+        self.assertNotEqual(accounts.for_project(self.a["id"]), A1)
+
+    def test_an_excluded_default_is_replaced_by_one_that_is_not(self):
+        db.set_setting("claude_account", A2)
+        db.update_project_settings(self.a["id"], claude_account="", excluded_accounts=[A2])
+        self.assertNotEqual(accounts.for_project(self.a["id"]), A2)
+
+    def test_worker_skips_excluded_pinned_account(self):
+        db.update_project_settings(self.a["id"], claude_account="", excluded_accounts=[A2])
+        task = {"project_id": self.a["id"], "pinned_account": A2}
+        self.assertNotEqual(worker._task_account(task), A2)
+
+    def test_setting_round_trips_through_the_api(self):
+        out = api.update_project_settings(self.a["id"], api.ProjectSettingsIn(excluded_accounts=[A1]))
+        self.assertEqual(out["excluded_accounts"], [A1])
+        out = api.update_project_settings(self.a["id"], api.ProjectSettingsIn(excluded_accounts=[]))
+        self.assertEqual(out["excluded_accounts"], [])

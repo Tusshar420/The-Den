@@ -1,0 +1,16 @@
+{
+  "name": "error_log",
+  "version": "1.0.0",
+  "description": "Keeps a record of every error the Den hits (grouped, so one repeating error is one line). A fixer agent looks into each new error and fixes it if it is small. Big ones are flagged for the owner (Errors page, phone alert and email).",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "auto_fix": {"type": "boolean", "default": true},
+    "max_fixes_per_hour": {"type": "integer", "default": 3}
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>M5 — VELORA GT (BMW M5 Sedan concept, development rig)</title>
+<meta name="description" content="Independent interactive concept by Kodeaura7: scroll around, enter, start and drive. Development rig while the BMW M5 Sedan (G90) model is pending. Not affiliated with BMW AG.">
+  <script type="module" crossorigin src="./assets/m5-WvcPE0gW.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/path-BhdQuCoB.js">
+  <link rel="stylesheet" crossorigin href="./assets/m5-gvuslaeG.css">
+</head>
+<body>
+<a class="skip" href="#hud">Skip to controls</a>
+<canvas id="gl" tabindex="-1" aria-label="Interactive 3D scene"></canvas>
+<div id="scroller" aria-hidden="true"></div>
+
+<header class="top" id="top">
+  <div class="brand">VELORA <b>GT</b><span>/ 03 M5</span></div>
+  <nav class="chapters" id="chapters" aria-label="Chapters"></nav>
+  <div class="tools">
+    <button class="btn quiet" id="btnSkip" type="button">Skip tour</button>
+    <button class="btn quiet" id="btnSound" type="button" aria-pressed="false">Sound off</button>
+    <button class="btn" id="btnConfig" type="button">Configure</button>
+  </div>
+</header>
+
+<section class="hero" id="hero">
+  <p class="the">THE</p>
+  <h1 class="m5">M5</h1>
+  <p class="ident" id="ident">BMW M5 Sedan · M HYBRID</p>
+  <div class="cta">
+    <button class="btn primary" id="btnStart" type="button">Start engine · with sound</button>
+    <button class="btn" id="btnStartMuted" type="button">Start muted</button>
+    <button class="btn quiet" id="btnExplore" type="button">Explore exterior</button>
+  </div>
+</section>
+
+<div class="rig" id="rigNote" role="note"><b>Development rig.</b> <span id="rigText">The exact BMW M5 Sedan (G90) model is not installed yet, so a licensed stand-in body is used to test the controls. It is not the BMW. See ASSET-GAPS.md.</span></div>
+
+<aside class="caption" id="caption" aria-live="polite"><div class="n" id="capN"></div><h2 id="capH"></h2><p id="capP"></p></aside>
+
+<section class="dock" id="ext" hidden aria-label="Exterior views">
+  <div class="row"><span class="lab">View</span>
+    <button class="btn small" data-view="front" type="button">Front</button><button class="btn small" data-view="side" type="button">Side</button><button class="btn small" data-view="rear" type="button">Rear</button><button class="btn small" data-view="wheel" type="button">Wheel detail</button><button class="btn small quiet" data-view="tour" type="button">Return to tour</button></div>
+  <div class="row"><span class="lab">Steering</span><button class="btn small" id="stL" type="button">Steer left</button><button class="btn small" id="stC" type="button">Centre</button><button class="btn small" id="stR" type="button">Steer right</button>
+    <input id="stRange" type="range" min="-100" max="100" value="0" aria-label="Front wheel steering" ><button class="btn small" id="btnWheels" type="button">Change wheels</button><button class="btn small primary startdock" type="button">Start engine</button><button class="btn small" id="btnDoor" type="button">Open driver’s door</button></div>
+</section>
+
+<section class="seatbar" id="cabin" hidden aria-label="Cabin controls">
+  <div class="row"><button class="btn small primary startdock" type="button">Start engine</button><button class="btn small" id="btnFace" type="button">Face road</button><button class="btn small" data-look="mirror" type="button">Mirror</button><button class="btn small" data-look="console" type="button">Console</button><button class="btn small" data-look="pass" type="button">Passenger side</button><button class="btn small" data-look="foot" type="button">Footwell</button></div>
+  <div class="row"><span class="lab">M MODE</span><button class="chip" data-mm="ROAD" aria-pressed="true" type="button">ROAD</button><button class="chip" data-mm="SPORT" aria-pressed="false" type="button">SPORT</button>
+    <span class="lab">Chassis</span><button class="chip" data-ch="COMFORT" aria-pressed="true" type="button">COMFORT</button><button class="chip" data-ch="SPORT" aria-pressed="false" type="button">SPORT</button>
+    <span class="lab">M1 / M2</span><button class="chip m" data-preset="1" type="button" title="Recall preset 1 (hold to save current)">M1</button><button class="chip m" data-preset="2" type="button" title="Recall preset 2 (hold to save current)">M2</button></div>
+</section>
+
+<section class="hud" id="hud" aria-label="Drive controls" hidden>
+  <div class="gauge" aria-hidden="true"><div class="spd"><span id="hudSpd">0</span><small>km/h</small></div><div class="rpm"><i id="hudRpm"></i></div></div>
+  <div class="gearsel" role="group" aria-label="Gear selector">
+    <button class="gear" data-gear="P" aria-pressed="true" type="button">P</button><button class="gear" data-gear="R" aria-pressed="false" type="button">R</button><button class="gear" data-gear="N" aria-pressed="false" type="button">N</button><button class="gear" data-gear="D" aria-pressed="false" type="button">D</button>
+  </div>
+  <div class="status" id="hudStatus" role="status" aria-live="polite">Ready</div>
+  <div class="cams" role="group" aria-label="Camera"><button class="btn small" data-cam="driver" type="button">Driver</button><button class="btn small" data-cam="chase" type="button">Rear chase</button><button class="btn small" data-cam="front" type="button">Front tracking</button><button class="btn small" data-cam="wheel" type="button">Wheel close-up</button><button class="btn small quiet" id="btnBackDriver" type="button">Back to driver</button></div>
+  <div class="ctl">
+    <button class="btn small" id="btnAssist" type="button" aria-pressed="true">Route assist: on</button>
+    <button class="btn small" id="btnMuteHud" type="button">Mute</button>
+    <button class="btn small danger" id="btnPause" type="button">Pause</button>
+    <button class="btn small" id="btnExit" type="button">Exit drive</button>
+  </div>
+  <div class="touch" id="touch">
+    <div class="wheel" id="tWheel" role="slider" aria-label="Steering" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i></i></div>
+    <div class="pedals"><button class="pedal brake" id="pBrake" type="button" aria-label="Brake pedal (hold)">BRAKE</button><button class="pedal accel" id="pAccel" type="button" aria-label="Accelerator pedal (hold)">ACCEL</button></div>
+  </div>
+</section>
+
+<div class="seqbar" id="seq" hidden role="status"><span id="seqText">Starting…</span><button class="btn small" id="seqSkip" type="button">Skip entry</button><button class="btn small quiet" id="seqCancel" type="button">Cancel</button></div>
+<div class="pausecard" id="pauseCard" hidden role="dialog" aria-label="Paused"><h3>Paused</h3><div class="row"><button class="btn primary" id="btnResume" type="button">Resume</button><button class="btn" id="btnPauseExit" type="button">Exit drive</button></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="fade" id="fade"></div>
+
+<aside class="config" id="config" hidden aria-label="Configure">
+  <header><h3>Build your M5</h3><button class="x" id="cfgClose" type="button" aria-label="Close">×</button></header>
+  <p class="note small" id="cfgNote">Colours and leathers use BMW names. On the development rig they are applied to a stand-in body.</p>
+  <div class="grp"><h4>Paint</h4><div class="chips" id="paintChips"></div></div>
+  <div class="grp"><h4>Wheels</h4><div class="chips" id="wheelChips"></div><p class="small" id="wheelNote"></p></div>
+  <div class="grp"><h4>Merino leather</h4><div class="chips" id="leatherChips"></div></div>
+  <div class="grp"><h4>Ambient light</h4><div class="chips" id="ambChips"></div></div>
+  <div class="facts small" id="facts"></div>
+  <div class="foot">
+    <div class="row"><button class="btn small" id="btnWhole" type="button">See whole car</button><button class="btn small" id="btnUndo" type="button">Undo</button><button class="btn small" id="btnReset" type="button">Reset</button></div>
+    <div class="row"><button class="btn small" id="btnStudio" type="button">Studio light</button><button class="btn small" id="btnCompare" type="button" aria-pressed="false">Hold to compare</button><button class="btn small" id="btnSave" type="button">Save build</button></div>
+    <div class="row"><button class="btn small" id="btnCopy" type="button">Copy build link</button><button class="btn small" id="btnDownload" type="button">Download summary</button></div>
+    <div class="row"><button class="btn primary" id="btnDriveBuild" type="button">Drive this build</button></div>
+  </div>
+</aside>
+
+<footer class="legal" id="legal">Independent interactive concept by Kodeaura7. Not affiliated with or endorsed by BMW AG. <a href="./index.html">Original VELORA GT page</a> · <a href="https://github.com/" id="srcLink" hidden>Sources</a></footer>
+<div class="nogl" id="nogl" hidden><h2>3D is not available here</h2><p>This page needs WebGL. The original VELORA GT page has a still-image fallback: <a href="./index.html">open it</a>.</p></div>
+</body>
+</html>

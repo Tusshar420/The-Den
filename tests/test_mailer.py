@@ -113,3 +113,15 @@ class ProjectEvents(MailerCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Retries(MailerCase):
+    def test_failed_mail_is_tried_again_then_given_up(self):
+        with mock.patch.object(mailer, "_deliver", side_effect=[False, False, True]) as d, \
+                mock.patch.object(mailer.time, "sleep") as sleep:
+            self.assertTrue(mailer._deliver_with_retries("restart_needed", {"changed": "x"}))
+        self.assertEqual(d.call_count, 3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [60, 300])
+        with mock.patch.object(mailer, "_deliver", return_value=False) as d, mock.patch.object(mailer.time, "sleep"):
+            self.assertFalse(mailer._deliver_with_retries("restart_needed", {"changed": "x"}))
+        self.assertEqual(d.call_count, 1 + len(mailer.RETRY_DELAYS))

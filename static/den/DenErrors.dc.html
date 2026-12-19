@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<div style="max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:16px; padding:{{ pad }}; box-sizing:border-box; font-family:'Bricolage Grotesque', system-ui, sans-serif; color:#E8EEF3;">
+
+  <sc-if value="{{ isOff }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center; padding:48px 20px; border-radius:20px; background:rgba(20,28,38,0.45); border:1px solid rgba(255,255,255,0.07);">
+      <div style="font-size:18px; font-weight:750;">Errors isn't switched on</div>
+      <div style="font-size:13.5px; line-height:1.6; color:#93A1B0; max-width:420px;">The error_log module is off on this Den. Switch it on under Settings, Modules.</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isOn }}" hint-placeholder-val="{{ true }}">
+    <div>
+      <div style="font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.14em; color:#6B7A8A;">ERRORS</div>
+      <div style="font-size:{{ titleSize }}; font-weight:800; letter-spacing:-.02em; margin-top:4px;">Error log</div>
+      <div style="font-size:13px; color:#93A1B0; margin-top:4px; line-height:1.5;">{{ subtitle }}</div>
+    </div>
+    <sc-if value="{{ msg }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px; border-radius:12px; background:rgba(111,207,151,0.12); font-size:13px; color:#A8EBC4;">{{ msg }}</div></sc-if>
+
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+        <button onClick="{{ t.pick }}" style="height:32px; padding:0 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:{{ t.bg }}; color:{{ t.fg }}; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;">{{ t.label }}</button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding:30px; text-align:center; color:#93A1B0; font-size:13.5px; border-radius:16px; background:rgba(20,28,38,0.5); border:1px solid rgba(255,255,255,0.07);">Nothing here. That is good news.</div></sc-if>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <sc-for list="{{ rows }}" as="e" hint-placeholder-count="3">
+        <div style="display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:16px; background:rgba(20,28,38,0.5); border:1px solid {{ e.border }};">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="padding:2px 9px; border-radius:7px; background:{{ e.stBg }}; color:{{ e.stFg }}; font-size:11px; font-weight:750;">{{ e.state }}</span>
+            <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#93A1B0;">{{ e.meta }}</span>
+          </div>
+          <div style="font-size:14px; font-weight:700; line-height:1.4; overflow-wrap:anywhere;">{{ e.message }}</div>
+          <sc-if value="{{ e.summary }}" hint-placeholder-val="{{ true }}"><div style="font-size:13px; line-height:1.55; color:#C2CDD8;">{{ e.summary }}</div></sc-if>
+          <sc-if value="{{ e.open }}" hint-placeholder-val="{{ false }}"><pre style="margin:0; padding:10px; border-radius:10px; background:rgba(0,0,0,0.3); color:#C2CDD8; font-size:11px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto;">{{ e.trace }}</pre></sc-if>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button onClick="{{ e.toggle }}" style="height:30px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">{{ e.toggleLabel }}</button>
+            <button onClick="{{ e.retry }}" style="height:30px; padding:0 12px; border-radius:10px; border:0; background:#45E0C8; color:#06201B; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:750;">Ask the fixer again</button>
+            <button onClick="{{ e.resolve }}" style="height:30px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Mark done</button>
+            <button onClick="{{ e.ignore }}" style="height:30px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:transparent; color:#C2CDD8; cursor:pointer; font-family:inherit; font-size:12.5px;">Ignore</button>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:900},&quot;isPhone&quot;:{&quot;editor&quot;:&quot;bool&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;say&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;openChat&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onReady&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;()=&gt;void&quot;}}">
+// Errors: what went wrong inside the Den, grouped. The fixer agent handles small ones; "Needs you" are the big ones.
+// Talks to the error_log module (den-errors, den-error-action commands).
+const D = window.Den;
+
+class Component extends DCLogic {
+  state = { data:null, off:false, tab:'needs_owner', open:{}, msg:'' };
+  componentDidMount() { D.use && D.use(this); this.props.onReady && this.props.onReady(); this.refresh(); this._t = setInterval(() => this.refresh(), 20000); }
+  componentWillUnmount() { this._dead = true; clearInterval(this._t); clearTimeout(this._mt); }
+
+  cmd(name, payload) { return D.api('/modules/commands/' + name, { method:'POST', body:{ arg: JSON.stringify(payload || {}) } }).then(r => { const x = r && r.result !== undefined ? r.result : r; if (x && x.error) throw { detail:x.error }; return x; }); }
+  say(t) { this.setState({ msg:t }); clearTimeout(this._mt); this._mt = setTimeout(() => !this._dead && this.setState({ msg:'' }), 6000); }
+  load(d) { if (this._dead || !d || !d.errors) return; this.setState({ data:d, off:false }); }
+  refresh() { this.cmd('den-errors', { status:'all' }).then(d => this.load(d), e => { if (!this._dead && e && e.status === 404) this.setState({ off:true }); }); }
+  act(sig, action, text) { this.cmd('den-error-action', { sig, action }).then(d => { this.load(d); this.say(text); }, e => this.say((e && (e.detail || e.message)) || 'That did not work')); }
+
+  renderVals() {
+    const s = this.state, d = s.data, isPhone = !!this.props.isPhone;
+    const all = (d && d.errors) || [], counts = (d && d.counts) || {};
+    const NAMES = { new:'New', investigating:'Fixer is looking', needs_owner:'Needs you', fixed:'Fixed', ignored:'Ignored' };
+    const COL = { new:['rgba(255,196,87,0.14)', '#FFC457'], investigating:['rgba(69,224,200,0.12)', '#45E0C8'], needs_owner:['rgba(255,84,112,0.14)', '#FF8097'], fixed:['rgba(111,207,151,0.12)', '#6FCF97'], ignored:['rgba(255,255,255,0.06)', '#93A1B0'] };
+    const tabs = ['needs_owner', 'new', 'investigating', 'fixed', 'ignored', 'all'].map(k => ({ label:(k === 'all' ? 'All' : NAMES[k]) + (k === 'all' ? '' : ' (' + (counts[k] || 0) + ')'),
+      bg:s.tab === k ? '#E8EEF3' : 'transparent', fg:s.tab === k ? '#0B1117' : '#C2CDD8', pick:() => this.setState({ tab:k }) }));
+    const list = all.filter(e => s.tab === 'all' || e.status === s.tab);
+    const when = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return isNaN(m) ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+    const rows = list.map(e => { const c = COL[e.status] || COL.ignored, open = !!s.open[e.sig];
+      return { message:e.message, summary:e.summary, trace:e.trace || '(no stack)', open, state:NAMES[e.status] || e.status, stBg:c[0], stFg:c[1],
+        border: e.status === 'needs_owner' ? 'rgba(255,84,112,0.4)' : 'rgba(255,255,255,0.07)',
+        meta: e.where + ' · seen ' + e.count + 'x · last ' + when(e.last_at),
+        toggleLabel: open ? 'Hide details' : 'Show details', toggle:() => this.setState(st => ({ open:{ ...st.open, [e.sig]: !open } })),
+        retry:() => this.act(e.sig, 'retry', 'The fixer will look again soon.'), resolve:() => this.act(e.sig, 'resolve', 'Marked done.'), ignore:() => this.act(e.sig, 'ignore', 'Ignored.') }; });
+    return { pad: isPhone ? '4px 0 40px' : '4px 0 48px', titleSize: isPhone ? '22px' : '26px', isOff:s.off, isOn:!s.off,
+      subtitle: d ? ((counts.needs_owner || 0) + ' need you, ' + (counts.investigating || 0) + ' being looked at, ' + (counts.fixed || 0) + ' fixed. ' + (d.auto_fix ? 'The fixer agent fixes small errors by itself.' : 'The fixer agent is off.')) : 'Loading…',
+      msg:s.msg, tabs, rows, empty:!!d && rows.length === 0 };
+  }
+}
+</script>
+</body>
+</html>

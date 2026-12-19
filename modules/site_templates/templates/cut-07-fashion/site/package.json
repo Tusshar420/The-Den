@@ -1,0 +1,16 @@
+{
+  "name": "cut-07",
+  "version": "1.0.0",
+  "description": "CUT 07 - shoppable fashion editorial (concept project by Kodeaura7)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node --test tests/"
+  },
+  "type": "module",
+  "dependencies": {
+    "vite": "^8.4.2"
+  },
+  "private": true
+}

@@ -1,0 +1,14 @@
+{
+ "id": "cut-07-fashion",
+ "label": "Cut 07",
+ "tagline": "A shoppable fashion editorial with products, prices and a cart feel.",
+ "tags": [
+  "Fashion",
+  "Shop",
+  "Editorial"
+ ],
+ "skill": "",
+ "kind": "Fashion",
+ "mine": true,
+ "build_note": "Match the look, structure and scroll experience of the reference site 'Cut 07' but for the new business. Vite + vanilla JS. Keep it phone friendly and check it builds."
+}

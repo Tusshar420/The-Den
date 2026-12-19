@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VELORA GT — Four hundred horses. One quiet room.</title>
+<meta name="description" content="An interactive launch experience for a fictional performance car. Scroll to fly around it, step inside, then build your own. Concept project by Kodeaura7.">
+<meta property="og:title" content="VELORA GT"><meta property="og:description" content="Scroll to drive the camera: exterior, cockpit, seats, configurator.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="./assets/main-C5GPJHd1.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/path-BhdQuCoB.js">
+  <link rel="stylesheet" crossorigin href="./assets/main-q89AgU2l.css">
+</head>
+<body>
+<a class="skip" href="#config">Skip to configurator</a>
+<header class="top">
+  <a class="mark" href="#" aria-label="VELORA GT">VELORA<span>GT</span></a>
+  <nav class="chapters" aria-label="Chapters" id="chapterNav"></nav>
+  <div class="tools">
+    <button id="btnOrbit" class="ghost" aria-pressed="false" title="Free orbit (O)">Orbit</button>
+    <button id="btnSkip" class="ghost" title="Skip the tour">Skip tour</button>
+    <button id="btnConfig" class="solid">Configure</button>
+  </div>
+</header>
+
+<div class="poster" id="poster"><div class="poster-type">VELORA<br><em>GT</em></div><p>Scroll to wake the car</p></div>
+<canvas id="gl" aria-label="Interactive 3D view of the VELORA GT" role="img"></canvas>
+<div id="fallback" hidden></div>
+
+<div id="hotspots"></div>
+<aside class="caption" id="caption" aria-live="polite"><div class="num" id="capNum"></div><h2 id="capTitle"></h2><p id="capText"></p></aside>
+<div class="scrollhint" id="scrollHint" aria-hidden="true"><span></span>Scroll</div>
+
+<aside class="panel" id="hotspotCard" hidden><button class="x" aria-label="Close">×</button><h3></h3><p></p></aside>
+
+<section class="dock" id="cockpitDock" hidden aria-label="Drive mode">
+  <div class="seg" role="group" aria-label="Drive mode">
+    <button data-mode="comfort" aria-pressed="true">Comfort</button><button data-mode="sport" aria-pressed="false">Sport</button>
+  </div>
+  <button id="btnLive" class="ghost" aria-pressed="false">Start car</button>
+  <button id="btnScreen" class="ghost">Next screen</button>
+  <p class="small">You can also tap the steering wheel, display or console in the scene.</p>
+</section>
+
+<section class="dock" id="seatDock" hidden aria-label="Upholstery and lighting">
+  <div class="row"><span class="lab">Upholstery</span><div class="chips" id="upChips"></div></div>
+  <div class="row"><span class="lab">Ambient light</span><div class="chips" id="ambChips"></div></div>
+</section>
+
+<section class="config" id="config" hidden aria-label="Configurator">
+  <div class="cfg-head"><h2>Build your VELORA GT</h2><button class="x" id="cfgClose" aria-label="Hide configurator">×</button></div>
+  <div class="cfg-grid">
+    <div class="row"><span class="lab">Paint</span><div class="chips" id="paintChips"></div></div>
+    <div class="row"><span class="lab">Wheels</span><div class="chips" id="wheelChips"></div></div>
+    <div class="row"><span class="lab">Interior trim</span><div class="chips" id="trimChips"></div></div>
+    <div class="row"><span class="lab">Upholstery</span><div class="chips" id="upChips2"></div></div>
+    <div class="row"><span class="lab">Ambient</span><div class="chips" id="ambChips2"></div></div>
+  </div>
+  <div class="cfg-foot">
+    <div class="price"><small>Your build</small><strong id="price">—</strong><small id="priceDelta"></small></div>
+    <div class="actions">
+      <button id="btnWhole" class="ghost" hidden>See whole car</button>
+      <button id="btnUndo" class="ghost">Undo</button>
+      <button id="btnReset" class="ghost">Reset</button>
+      <button id="btnStudio" class="ghost" aria-pressed="false" title="Judge the same paint in two lighting setups">Studio light</button>
+      <button id="btnCompare" class="ghost" aria-pressed="false">Hold to view default</button>
+      <button id="btnSave" class="ghost">Save build</button>
+      <button id="btnShare" class="ghost">Copy share link</button>
+      <button id="btnDownload" class="solid">Download build summary</button>
+    </div>
+  </div>
+  <table class="cmp" id="cmp" aria-label="Your build compared with default"></table>
+  <p class="small" id="cfgMsg" role="status"></p>
+</section>
+
+<div id="scroller"></div>
+<noscript><p style="position:fixed;inset:auto 0 0 0;padding:1rem;background:#000;color:#fff">VELORA GT needs JavaScript to run the 3D launch experience.</p></noscript>
+</body>
+</html>

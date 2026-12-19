@@ -365,6 +365,14 @@ class ModuleManager:
             if isinstance(e, KeyboardInterrupt):
                 raise
             r.record(stage, e)
+            if stage == "start" and getattr(r.instance, "stop", None):
+                # start() may have opened threads or sockets before it failed: close them, or a retry runs two copies.
+                try:
+                    r.instance.stop()
+                except BaseException as e2:     # noqa: BLE001
+                    if isinstance(e2, KeyboardInterrupt):
+                        raise
+                    r.record("stop", e2)
             self._release(r)
             r.status, r.stage, r.detail = FAILED, stage, f"{stage} failed: {e.__class__.__name__}: {e}"
             return

@@ -1,0 +1,15 @@
+{
+ "id": "tideline-hotel",
+ "label": "Tideline Retreat",
+ "tagline": "A luxury coastal hotel you walk through as you scroll: entrance, lobby, corridor and room.",
+ "tags": [
+  "Hotel",
+  "3D",
+  "Scrolling",
+  "Luxury"
+ ],
+ "skill": "",
+ "kind": "Hotel",
+ "mine": true,
+ "build_note": "Match the look, structure and scroll experience of the reference site 'Tideline Retreat' but for the new business. Vite + vanilla JS. Keep it phone friendly and check it builds."
+}

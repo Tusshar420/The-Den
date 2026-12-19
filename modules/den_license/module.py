@@ -236,12 +236,13 @@ class Module:
             if self.client.state().get("configured") and now - last_checkin >= period:
                 try:
                     self.client.checkin(version=self._version())
+                    last_checkin = now
                 except Exception as e:
-                    self.ctx.log.info("check-in: %s", e)
-                last_checkin = now
+                    # last_checkin stays put, so the next pass (15 minutes) tries again instead of waiting a whole period.
+                    self.ctx.log.warning("licence check-in failed, will retry in 15 minutes: %s", e)
             try:
                 self._apply()                                 # re-decide (offline window may have passed)
             except Exception as e:
-                self.ctx.log.info("licence apply: %s", e)
+                self.ctx.log.warning("licence apply: %s", e)
             if self._stop.wait(900):                          # re-check every 15 minutes
                 return

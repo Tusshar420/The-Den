@@ -241,6 +241,13 @@ class SignupLicense(unittest.TestCase):
         self.assertEqual(self.dep.installed, [])
         self.assertTrue(self.run_cmd("den-signup-state")["show"])         # still needs the key
 
+    def test_exists_but_email_not_sent_does_not_claim_it_was(self):
+        self.server.reply = (200, {"status": "exists", "email_sent": False, "message": "x"})
+        r = self.run_cmd("den-signup", {"name": "Priya", "email": "p@x.com"})
+        self.assertFalse(r["ok"])
+        self.assertEqual((r["code"], r["next"]), ("email_failed", "retry"))
+        self.assertIn("couldn't send", r["message"])
+
     def test_paste_path_after_exists(self):
         self.server.reply = (200, {"status": "exists", "email_sent": True})
         self.run_cmd("den-signup", {"name": "Priya Shah", "email": "p@x.com"})

@@ -1,6 +1,12 @@
 # What's new in the Den
 
-Each version starts with a line like `## 2.1.0 — 2026-10-21 — A short title`, then one line per change.
+Each version starts with a line like `## 2.2.0 — 2026-12-17 — Reel Studio and more
+- Reel Studio: make cartoon reels with your own cast of characters and AI voices.
+- Higgsfield Studio, Agents hub, Plugins hub and a skill picker.
+- Error log and health check pages to help when something goes wrong.
+- A clearer sign-up screen and licence handling.
+
+## 2.1.0 — 2026-10-21 — A short title`, then one line per change.
 Write them in plain words: they are shown to people in the Den when they update.
 
 ## 2.1.0 — 2026-10-21 — The Den 2.1

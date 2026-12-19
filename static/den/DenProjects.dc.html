@@ -298,6 +298,7 @@
                 <button onClick="{{ threadDetails }}" title="View and edit details" style="max-width:100%; display:flex; align-items:center; gap:8px; padding:0; border:0; background:none; cursor:pointer; text-align:left; font-family:inherit; color:#E8EEF3;" style-hover="color:#FFFFFF;"><span style="min-width:0; font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-decoration:underline; text-decoration-color:rgba(255,255,255,0.15); text-underline-offset:4px;">{{ thread.title }}</span><sc-if value="{{ threadEditable }}" hint-placeholder-val="{{ true }}"><span style="flex:none; width:22px; height:22px; display:grid; place-items:center; border-radius:7px; background:rgba(255,255,255,0.05); color:#93A1B0;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:2; stroke-linecap:round; stroke-linejoin:round;"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></span></sc-if></button>
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11.5px; color:#93A1B0;"><sc-if value="{{ threadProj }}" hint-placeholder-val="{{ true }}"><span title="Project" style="display:inline-flex; align-items:center; gap:5px; max-width:220px; height:18px; padding:0 7px; border-radius:6px; background:rgba(255,123,92,0.1); color:#FFB39F; font-weight:650;"><span style="flex:none; width:6px; height:6px; border-radius:50%; background:{{ threadProjColor }};"></span><span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ threadProj }}</span></span><span style="color:#4A5866;">·</span></sc-if><span style="font-family:'JetBrains Mono', monospace; color:#6B7A8A;">{{ thread.id }}</span><span style="color:#4A5866;">·</span><span style="color:{{ thread.dot }};">{{ thread.status }}</span><span style="color:#4A5866;">·</span><span>{{ thread.lane }}</span></div>
               </div>
+              <sc-if value="{{ threadTok }}" hint-placeholder-val="{{ true }}"><div title="{{ threadTokTip }}" style="flex:none; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; height:34px; padding:0 11px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03);"><span style="font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:700; color:#DCE4EB; line-height:1.1;">{{ threadTok }}</span><span style="font-size:9.5px; font-weight:650; letter-spacing:0.06em; color:#6B7A8A; line-height:1.2;">TOKENS</span></div></sc-if>
               <button onClick="{{ toggleTs }}" title="Search in this chat" style="flex:none; width:34px; height:34px; display:grid; place-items:center; border-radius:10px; border:1px solid {{ tsBd }}; background:{{ tsBg }}; cursor:pointer; color:#C2CDD8;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="stroke-width:1.9; stroke-linecap:round;"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4"></path></svg></button>
               <sc-if value="{{ threadEditable }}" hint-placeholder-val="{{ true }}"><button onClick="{{ threadStar }}" title="{{ thread.starTip }}" style="flex:none; width:34px; height:34px; display:grid; place-items:center; border-radius:10px; border:1px solid {{ thread.starBd }}; background:{{ thread.starBg }}; cursor:pointer; color:{{ thread.starFg }};"><svg width="15" height="15" viewBox="0 0 24 24" fill="{{ thread.starFill }}" stroke="currentColor" style="stroke-width:1.8; stroke-linejoin:round;"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"></path></svg></button></sc-if>
               <sc-if value="{{ threadIsDraft }}" hint-placeholder-val="{{ false }}"><button onClick="{{ threadAction }}" style="height:34px; padding:0 13px; border-radius:10px; border:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.04); cursor:pointer; font-size:12.5px; font-weight:650; color:#DCE4EB;">{{ thread.action }}</button></sc-if>
@@ -1366,7 +1367,10 @@ class Component extends DCLogic {
       settingGroups:[
         { name:'DEFAULTS FOR NEW TASKS', rows:[{ label:'AI agent', hint: curModel === 'claude-code' ? 'Coding work runs in this folder' : 'Answers without touching the folder', ...sg(curModel, modelOpts, v => setPS({ default_model:v })) },
           { label:'Permission mode', hint:'What Octopus can do without asking', ...sg(ps.default_mode || 'acceptEdits', MODES3, v => setPS({ default_mode:v })) },
-          { label:'Account', hint:'Which Claude account runs it', ...sg(ps.claude_account || '', [...accs.map(a => [a.id, D.acctName(a)]), ['', accs.length > 1 ? 'Default' : 'Default account']], v => setPS({ claude_account:v })) }] },
+          { label:'Account', hint:'Which Claude account runs it', ...sg(ps.claude_account || '', [...accs.map(a => [a.id, D.acctName(a)]), ['', accs.length > 1 ? 'Default' : 'Default account']], v => setPS({ claude_account:v })) },
+          { label:'Never use', hint: (ps.excluded_accounts || []).length ? 'This project will not use the accounts marked here' : 'Tap an account to keep this project off it', isToggle:false, isSeg:true,
+            opts: accs.map(a => { const off = (ps.excluded_accounts || []).includes(a.id); return { label:(off ? '✕ ' : '') + D.acctName(a), pick:() => setPS({ excluded_accounts: off ? (ps.excluded_accounts || []).filter(x => x !== a.id) : [...(ps.excluded_accounts || []), a.id] }),
+              bg: off ? 'rgba(232,98,127,0.16)' : 'rgba(255,255,255,0.03)', fg: off ? '#FF8FA6' : '#C2CDD8', bd: off ? 'rgba(232,98,127,0.4)' : 'rgba(255,255,255,0.08)' }; }) }] },
         { name:'AUTOMATION', rows:[{ label:'Run tests after edits', hint:'Octopus runs the project’s tests before marking done', ...tog('run_tests') }, { label:'Auto-format changed files', hint:'prettier / eslint --fix / black — whatever the project uses', ...tog('auto_format') }, { label:'Nightly backlog run', hint:'Queue the backlog at 23:00 when idle', ...tog('nightly_backlog') }] }
       ],
       archive:() => this.deleteProject(curC, true),
@@ -1374,6 +1378,13 @@ class Component extends DCLogic {
       ...this.envVals(s, curC, tab),
       ...this.credVals(s, curC, tab), ...this.envVarVals(s, curC, tab), ...this.reportVals(s, curC, tab, cards), ...this.hostVals(s, curC, tab)
     };
+  }
+  tokVals(tasks) {
+    const n = k => tasks.reduce((a, t) => a + (Number(t[k]) || 0), 0);
+    const inp = n('input_tokens'), out = n('output_tokens'), tot = inp + out;
+    if (!tot) return { threadTok:'', threadTokTip:'' };
+    const f = v => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : String(v);
+    return { threadTok:f(tot), threadTokTip:'Tokens used in this chat: ' + tot.toLocaleString() + ' (' + inp.toLocaleString() + ' in, ' + out.toLocaleString() + ' out)' };
   }
   threadVals(selId, p) {
     const s = this.state; this._thrKey = null;
@@ -1383,11 +1394,11 @@ class Component extends DCLogic {
       const envs = this.envsOf(p.id); const runIn = envs.length ? (envs.find(e => e.id === (this.envRun(p.id).env_id || null)) || envs[0]).name : '';
       return { thread:{ id: col === 'backlog' ? 'Backlog' : 'New', title: s.draftTodo ? 'Backlog item' : 'New task in ' + p.name + (runIn ? ' · ' + runIn : ''), status: (col === 'backlog' ? 'Goes to the backlog' : 'Goes to Up next') + (runIn && !s.draftTodo ? ' · runs in ' + runIn : ''), dot: col === 'backlog' ? '#93A1B0' : C.blue, action: s.draftTodo ? 'Queue it' : col === 'backlog' ? 'Add to backlog' : 'Queue it', lane:'Claude Code',
           msgs:[{ you:false, bot:true, step:false, code:false, text: s.draftTodo ? 'This is on the backlog. Edit it below, then Queue it — or leave it parked.' : 'Describe what Octopus should do in ' + p.name + '. ' + (col === 'backlog' ? 'It waits on the backlog until you queue it.' : 'It goes straight to Up next.'), dot:'#93A1B0' }] },
-        threadAction:() => this.sendDraft(p), threadIsDraft:true, acts:[], hasActs:false, threadDetails:() => {}, threadEditable:false, sendChat:() => this.sendDraft(p) };
+        threadTok:'', threadTokTip:'', threadAction:() => this.sendDraft(p), threadIsDraft:true, acts:[], hasActs:false, threadDetails:() => {}, threadEditable:false, sendChat:() => this.sendDraft(p) };
     }
     const th = D.need('thread:' + selId, '/tasks/' + selId + '/thread', 4000);
     const tasks = (th && th.tasks) || [D.taskById(selId)].filter(Boolean);
-    if (!tasks.length) return { threadIsDraft:false, acts:[], hasActs:false, thread:{ id:'#' + selId, title:'Loading…', status:'', dot:'#93A1B0', action:'', lane:'', msgs:[] }, threadAction:() => {}, threadDetails:() => {}, threadEditable:false, sendChat:() => {} };
+    if (!tasks.length) return { threadTok:'', threadTokTip:'', threadIsDraft:false, acts:[], hasActs:false, thread:{ id:'#' + selId, title:'Loading…', status:'', dot:'#93A1B0', action:'', lane:'', msgs:[] }, threadAction:() => {}, threadDetails:() => {}, threadEditable:false, sendChat:() => {} };
     const root = tasks[0], last = tasks[tasks.length - 1]; const st = last.status; this._thrKey = root.id;
     const failed = st === 'error' || (st === 'needs_review' && last.error_message);
     const reload0 = ['thread:' + tasks[0].id, 'pchats:' + p.id, 'ptasks:' + p.id];
@@ -1417,7 +1428,7 @@ class Component extends DCLogic {
       tsCount: tq ? (shownMsgs.length === 1 ? '1 match' : shownMsgs.length + ' matches') : '', tsFocus:el => { if (el && !el._f) { el._f = 1; el.focus(); } },
       toggleTs:() => this.setState({ tsOpen:!this.state.tsOpen, tsQ:'' }), onTsQ:e => this.setState({ tsQ:e.target.value }), tsKey:e => { if (e.key === 'Escape') this.setState({ tsOpen:false, tsQ:'' }); } };
     const acts = D.threadActs ? D.threadActs(tasks) : [];   // same buttons as the Home panel and the Message center
-    return { ...tsx, threadIsDraft:false, acts, hasActs:acts.length > 0, lastMsg:last, thread:{ id:'#' + root.id, title:D.taskTitle(root), status:label, dot, action, lane:D.laneLabel(last), msgs: shownMsgs.map(m => ({ ...m, you:!!m.you, bot:!!m.bot, step:!!m.step, code:!!m.code, ask:!!m.ask, approve:m.approve, deny:m.deny, text:m.text, when:m.when || '', dot:m.dot || '#93A1B0' })),
+    return { ...tsx, ...this.tokVals(tasks), threadIsDraft:false, acts, hasActs:acts.length > 0, lastMsg:last, thread:{ id:'#' + root.id, title:D.taskTitle(root), status:label, dot, action, lane:D.laneLabel(last), msgs: shownMsgs.map(m => ({ ...m, you:!!m.you, bot:!!m.bot, step:!!m.step, code:!!m.code, ask:!!m.ask, approve:m.approve, deny:m.deny, text:m.text, when:m.when || '', dot:m.dot || '#93A1B0' })),
         starTip: star ? 'Important - click to unmark' : 'Mark this chat as important', starFill: star ? 'currentColor' : 'none', starFg: star ? C.amber : '#C2CDD8', starBg: star ? 'rgba(255,181,71,0.12)' : 'rgba(255,255,255,0.04)', starBd: star ? 'rgba(255,181,71,0.35)' : 'rgba(255,255,255,0.08)' },
       threadStar:() => D.act(() => D.api('/tasks/' + root.id + '/important?important=' + !star, { method:'POST', body:{} }), { ok: star ? ['No longer important', D.taskTitle(root), '#93A1B0'] : ['Marked important ★', D.taskTitle(root), C.amber], reload, core:false }),
       canStop:D.chatBusy(tasks), stopReply:() => D.stopChat(last, { reload:reload0 }).catch(() => {}),

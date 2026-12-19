@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frostline - demo</title>
+<style>
+html,body{margin:0;background:#9aa4ad;font-family:ui-monospace,Menlo,monospace;color:#eef3f6}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#tall{height:600vh}
+.c{position:fixed;font-size:12px;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#logo{top:24px;left:28px;font-weight:700;font-size:15px}
+#manifesto{bottom:28px;left:28px;max-width:300px;line-height:1.6;text-transform:none;letter-spacing:.02em}
+#cue{bottom:28px;right:28px}
+#label{top:24px;right:28px}
+#tag{left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(20px,4vw,44px);text-align:center;opacity:0;transition:opacity .6s}
+</style></head><body>
+<canvas id="c"></canvas><div id="tall"></div>
+<div class="c" id="logo">Frostline</div>
+<div class="c" id="label">01 / Shelter</div>
+<div class="c" id="manifesto">A demo of scroll-driven 3D scenes, made only from code.</div>
+<div class="c" id="cue">Scroll to discover ↓</div>
+<div class="c" id="tag"></div>
+<script type="module" src="/src/main.js"></script>
+</body></html>

@@ -290,6 +290,14 @@ def _epoch_iso(v: Any) -> Optional[str]:
         return None
 
 
+def _note_rate_limit(info: dict[str, Any], account_id: Optional[str]) -> None:
+    try:
+        record_claude_usage(info, account_id)
+        check_weekly_pace()
+    except Exception:
+        log.exception("Could not record Claude usage")
+
+
 def record_claude_usage(info: dict[str, Any], account_id: Optional[str] = None) -> None:
     """Keep the latest 5-hour / weekly utilization Claude Code reported
     (rate_limit_event) for the account the run was on - the dashboard's
@@ -774,8 +782,8 @@ async def run_claude_task(prompt: str, project_path: str, task_id: int,
                 db.set_current_step(task_id, "Thinking")
             elif kind == "rate_limit_event":
                 info = msg.get("rate_limit_info") or {}
-                record_claude_usage(info, account_id)
-                check_weekly_pace()
+                # off the event loop: these write the database and may call the phone-alert service
+                await asyncio.to_thread(_note_rate_limit, info, account_id)
                 if info.get("status") == "rejected" and info.get("resetsAt"):
                     iso = _epoch_iso(info["resetsAt"])
                     rejected_reset = _parse_iso(iso) if iso else None
@@ -1089,16 +1097,25 @@ async def _run_on_account(task: dict[str, Any], account_id: str) -> None:
 
 
 def _task_account(task: dict[str, Any], default: Optional[str] = None) -> str:
-    """The account a task runs on: the one the user pinned it to when queuing it, else its project's own / the default."""
+    """The account a task runs on: always its project's own account (project settings come first).
+    Only a project with no account of its own uses the task's pin, then the default."""
+    own = task.get("project_account", "?")
+    excluded = accounts.excluded_for(task["project_id"])
+    if own == "?":
+        own = db.get_project_settings(task["project_id"])["claude_account"]
+    if own and own not in excluded and accounts.exists(own):
+        return own
     pinned = task.get("pinned_account")
-    if pinned and accounts.exists(pinned):
+    if pinned and pinned not in excluded and accounts.exists(pinned):
         return pinned
-    return accounts.for_project(task["project_id"], task.get("project_account", "?"), default)
+    return accounts.for_project(task["project_id"], own, default, excluded)
 
 
 def _account_blocked(task: dict[str, Any], account: str) -> bool:
     """A task limited to one account (only_account) never starts on any other: it
     waits, untouched and unsent to Claude, until the user changes its account."""
+    if account in accounts.excluded_for(task["project_id"]):
+        return True   # every account is excluded for this project: wait, never use one
     only = task.get("only_account")
     return bool(only) and only != account
 
@@ -1649,20 +1666,31 @@ def fire_schedule(sc: dict[str, Any]) -> int:
 async def scheduler_loop(stop_event: asyncio.Event) -> None:
     log.info("Scheduler started (checking every %ss)", SCHEDULER_INTERVAL_SECONDS)
     while not stop_event.is_set():
+        # Each step has its own try: one that keeps failing must never stop the others (backups, reminders...).
+        steps = [
+            ("fire_due_reminders", fire_due_reminders, ()),
+            ("check_timeline_alerts", check_timeline_alerts, ()),
+            ("check_followup_reminders", check_followup_reminders, ()),
+            ("run_phase_autopilot", run_phase_autopilot, ()),
+            ("mailer.check_needs_restart", mailer.check_needs_restart, (_STARTED_TS, time.time())),
+            ("send_morning_briefing", send_morning_briefing, ()),    # may read Google Calendar
+            ("nightly_backlog", nightly_backlog, ()),                # routing may call the classifier model
+            ("den_recipes.tick", den_recipes.tick, ()),              # Den 2.0 recipes: schedules, events, approvals waited on
+            ("den_system.tick", den_system.tick, ()),                # Den 2.1: scheduled backups, Claude account auto-switch
+            ("den_work.wake_snoozed", den_work.wake_snoozed, ()),    # Den 2.1: snoozed chats come back on time
+            ("assistant_actions.expire_stale", assistant_actions.expire_stale, ()),
+        ]
         try:
             for sc in db.due_schedules():
-                await asyncio.to_thread(fire_schedule, sc)  # routing may call the classifier model
-            await asyncio.to_thread(fire_due_reminders)
-            await asyncio.to_thread(check_timeline_alerts)
-            await asyncio.to_thread(check_followup_reminders)
-            await asyncio.to_thread(run_phase_autopilot)
-            await asyncio.to_thread(mailer.check_needs_restart, _STARTED_TS, time.time())
-            await asyncio.to_thread(send_morning_briefing)    # may read Google Calendar
-            await asyncio.to_thread(nightly_backlog)          # routing may call the classifier model
-            await asyncio.to_thread(den_recipes.tick)         # Den 2.0 recipes: schedules, events, approvals waited on
-            await asyncio.to_thread(den_system.tick)          # Den 2.1: scheduled backups, Claude account auto-switch (off by default)
-            await asyncio.to_thread(den_work.wake_snoozed)    # Den 2.1: snoozed chats come back on time
-            await asyncio.to_thread(assistant_actions.expire_stale)
+                try:
+                    await asyncio.to_thread(fire_schedule, sc)  # routing may call the classifier model
+                except Exception:
+                    log.exception("Scheduler step failed: schedule %s", sc.get("id"))
         except Exception:
-            log.exception("Scheduler tick failed")
+            log.exception("Scheduler step failed: due_schedules")
+        for name, fn, args in steps:
+            try:
+                await asyncio.to_thread(fn, *args)
+            except Exception:
+                log.exception("Scheduler step failed: %s", name)
         await asyncio.sleep(SCHEDULER_INTERVAL_SECONDS)

@@ -162,6 +162,8 @@ CREATE TABLE IF NOT EXISTS project_settings (
     -- The Claude account (accounts.py id) this project's Claude Code tasks always
     -- run on. NULL = the default account (the claude_account setting).
     claude_account TEXT,
+    -- JSON list of Claude account ids this project must never run on.
+    excluded_accounts TEXT NOT NULL DEFAULT '[]',
     -- JSON list of {name, instructions}: the places the chat's Deploy button ships this project to.
     deploy_targets TEXT NOT NULL DEFAULT '[]'
 );
@@ -807,6 +809,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE project_settings ADD COLUMN autopilot TEXT NOT NULL DEFAULT 'manual'")
     if "autopilot_ceiling" not in ps_cols:
         conn.execute("ALTER TABLE project_settings ADD COLUMN autopilot_ceiling INTEGER NOT NULL DEFAULT 85")
+    if "excluded_accounts" not in ps_cols:
+        conn.execute("ALTER TABLE project_settings ADD COLUMN excluded_accounts TEXT NOT NULL DEFAULT '[]'")
     for name, decl in (("default_model", "TEXT"), ("default_mode", "TEXT"), ("run_tests", "INTEGER NOT NULL DEFAULT 0"),
                        ("auto_format", "INTEGER NOT NULL DEFAULT 0"), ("nightly_backlog", "INTEGER NOT NULL DEFAULT 0")):
         if name not in ps_cols:
@@ -915,11 +919,29 @@ def get_conn() -> sqlite3.Connection:
     global _conn
     with _lock:
         if _conn is None:
-            _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-            _conn.row_factory = sqlite3.Row
-            _conn.executescript(SCHEMA)
-            _conn.commit()
-            _migrate(_conn)
+            conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=30)
+            conn.row_factory = sqlite3.Row
+            _conn = conn          # published first: set-up helpers may call get_conn() themselves
+            try:
+                # WAL + NORMAL: every commit used to wait for the disk (and block readers), which froze the
+                # whole Den when many tasks were writing progress at once. Safe against crashes either way.
+                for pragma in ("PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL", "PRAGMA busy_timeout=30000"):
+                    try:
+                        conn.execute(pragma)
+                    except sqlite3.Error as e:
+                        logging.getLogger("the-den.db").warning("%s failed: %s", pragma, e)
+                conn.executescript(SCHEMA)
+                conn.commit()
+                _migrate(conn)
+            except BaseException:
+                # A half set-up database must not be handed out: forget it so the next call tries again, and say why.
+                _conn = None
+                try:
+                    conn.close()
+                except sqlite3.Error:
+                    pass
+                logging.getLogger("the-den.db").exception("Database set-up failed")
+                raise
         return _conn
 
 
@@ -3837,6 +3859,7 @@ PROJECT_SETTINGS_DEFAULTS: dict[str, Any] = {
     "budget_usd": 20.0,
     "auto_in_progress": True,
     "claude_account": None,   # None = the default account; "" when saving clears it back to that
+    "excluded_accounts": [],  # Claude account ids this project never runs on (accounts.for_project skips them)
     # Phase autopilot (phases.py): manual (only phases you start) | timeline (start each phase on its start date) |
     # capacity (work through the phases whenever the usage limit has room). The ceiling is
     # the weekly-usage percentage autopilot won't feed work past.
@@ -3861,12 +3884,13 @@ def get_project_settings(project_id: int) -> dict[str, Any]:
     with _lock:
         conn = get_conn()
         row = conn.execute("SELECT * FROM project_settings WHERE project_id = ?", (project_id,)).fetchone()
-        out = dict(PROJECT_SETTINGS_DEFAULTS, allow_commands=[], deploy_targets=[], shortcuts=[])
+        out = dict(PROJECT_SETTINGS_DEFAULTS, allow_commands=[], deploy_targets=[], shortcuts=[], excluded_accounts=[])
         if row:
             for k in PROJECT_SETTINGS_DEFAULTS:
                 out[k] = row[k]
             out["allow_commands"] = json.loads(row["allow_commands"] or "[]")
             out["deploy_targets"] = json.loads(row["deploy_targets"] or "[]")
+            out["excluded_accounts"] = json.loads(row["excluded_accounts"] or "[]")
             out["shortcuts"] = [t if isinstance(t, dict) else {"label": t[:40], "prompt": t}   # saved before labels existed
                                 for t in json.loads(row["shortcuts"] or "[]")]
             for k in _BOOL_SETTINGS:
@@ -3883,6 +3907,8 @@ def update_project_settings(project_id: int, **fields: Any) -> dict[str, Any]:
         for k, v in fields.items():
             if k == "allow_commands":
                 v = json.dumps([str(c).strip() for c in v if str(c).strip()])
+            elif k == "excluded_accounts":
+                v = json.dumps(sorted({str(a).strip() for a in v if str(a).strip()}))
             elif k == "shortcuts":
                 items = [t if isinstance(t, dict) else {"label": "", "prompt": t} for t in v]   # a bare string is just the prompt
                 v = json.dumps([{"label": (str(t.get("label") or "").strip() or str(t.get("prompt", "")).strip())[:40],

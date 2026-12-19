@@ -1,0 +1,14 @@
+{
+ "id": "court-and-void",
+ "label": "Court & Void",
+ "tagline": "A calm architecture studio site with SVG drawings and clean typography.",
+ "tags": [
+  "Architecture",
+  "Studio",
+  "Minimal"
+ ],
+ "skill": "",
+ "kind": "Architecture",
+ "mine": true,
+ "build_note": "Match the look, structure and scroll experience of the reference site 'Court & Void' but for the new business. Vite + vanilla JS. Keep it phone friendly and check it builds."
+}

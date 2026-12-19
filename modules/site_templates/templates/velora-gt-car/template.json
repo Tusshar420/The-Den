@@ -1,0 +1,15 @@
+{
+ "id": "velora-gt-car",
+ "label": "Velora GT",
+ "tagline": "A car launch site: one scroll-driven camera journey from the outside to the cockpit.",
+ "tags": [
+  "Car",
+  "3D",
+  "Scrolling",
+  "Launch"
+ ],
+ "skill": "",
+ "kind": "Car",
+ "mine": true,
+ "build_note": "Match the look, structure and scroll experience of the reference site 'Velora GT' but for the new business. Vite + vanilla JS. Keep it phone friendly and check it builds."
+}

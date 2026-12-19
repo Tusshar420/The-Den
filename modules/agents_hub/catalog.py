@@ -1,16 +1,28 @@
 """Plain-language use cases for the Claude agents. name -> (group, what it is for, sample prompt).
 An agent that is not listed here still shows up: its own description is used and it lands in "Other"."""
 
-GROUPS = ["Plan and design", "Review my code", "Fix and clean up", "Test and docs", "Security and speed",
+GROUPS = ["Den pro team", "Plan and design", "Review my code", "Fix and clean up", "Test and docs", "Security and speed",
           "Python and web", "Other languages", "Business and content", "Open-source release", "AI and automation", "Niche", "Other"]
 
 # Groups whose agents fit The Den (Python, web, general coding) - shown with a "Good for The Den" tag.
-RECOMMENDED = {"Plan and design", "Review my code", "Fix and clean up", "Test and docs", "Security and speed", "Python and web"}
+RECOMMENDED = {"Den pro team", "Plan and design", "Review my code", "Fix and clean up", "Test and docs", "Security and speed", "Python and web"}
 
 _R = "Review the most recent changes in this project and list any problems, most serious first."
 _B = "Check whether this project builds, and if not, explain what is broken and fix it with the smallest change."
 
 CATALOG = {
+    # Den pro team (installed by this module from den_team/; Octopus's orchestrator hands work to them)
+    "den-atlas": ("Den pro team", "Atlas, project manager: turns a goal into phases, tasks and a clear 'done'.", "Make a phased plan for the next piece of work in this project. Do not change any files."),
+    "den-sherlock": ("Den pro team", "Sherlock, auditor: checks what is really built against what was asked for.", "Audit this project against its brief and list each requirement's real status, with evidence."),
+    "den-architect": ("Den pro team", "Architect: designs how a feature should be built to fit the existing code.", "Design how a new 'export to PDF' feature would fit into this project. Do not change any files."),
+    "den-pixel": ("Den pro team", "Pixel, designer: specifies clear screens and flows for phone and desktop.", "Review the main screen of this project and suggest a clearer layout, with phone and desktop notes."),
+    "den-forge": ("Den pro team", "Forge, developer: builds complete features and checks them.", "Explain how you would add a small search box to this project. Do not change any files yet."),
+    "den-sentinel": ("Den pro team", "Sentinel, reviewer: independently checks changes for bugs and security issues.", _R),
+    "den-scout": ("Den pro team", "Scout, tester: tests a feature against what was agreed and gives PASS / FAIL.", "Run this project's tests and give me a PASS / FAIL report with any failures explained."),
+    "den-phoenix": ("Den pro team", "Phoenix, bug fixer: finds the real cause of a bug and makes a small safe fix.", "Explain how you would track down a bug where a page shows a blank screen. Do not change any files."),
+    "den-rocket": ("Den pro team", "Rocket, release manager: gets a release ready, never publishes on its own.", "Check whether this project is ready for a release and list what is missing. Do not change any files."),
+    "den-memo": ("Den pro team", "Memo, memory: keeps a short record of decisions, conventions and known issues.", "Read this project and propose the first entries for its project memory. Do not change any files yet."),
+    "den-pulse": ("Den pro team", "Pulse, reporter: writes honest progress reports from checked facts.", "Write a short progress report on this project for me, based only on what you can verify."),
     # Plan and design
     "planner": ("Plan and design", "Turns a big job into a clear step-by-step plan before any code is written.", "Make a step-by-step plan to add a simple search box to this project. Do not change any files."),
     "architect": ("Plan and design", "Advises on how to structure a system and weighs big technical choices.", "Look at how this project is organised and tell me what I should improve first. Do not change any files."),

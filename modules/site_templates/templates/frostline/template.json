@@ -1,0 +1,14 @@
+{
+ "id": "frostline",
+ "label": "Frostline",
+ "tagline": "A scrolling 3D snow scene with an igloo, crystals and a glowing portal.",
+ "tags": [
+  "3D",
+  "Scrolling",
+  "Snow",
+  "Animated"
+ ],
+ "skill": "website-animations",
+ "preview_note": "Run `npm install` then `npx vite` inside the site folder to preview it.",
+ "build_note": "Build with Vite + three.js, no 3D model files. Run npm install and check it builds. Keep it phone friendly."
+}

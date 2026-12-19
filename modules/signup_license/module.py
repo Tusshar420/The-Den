@@ -64,6 +64,8 @@ MSG = {
     "not_configured": "This copy of The Den isn't set up for sign-up. Ask {owner} for a new installer.",
     "owner_den": "This is the owner's Den, so it doesn't need a sign-up.",
     "exists": "You've signed up before, so we've emailed your licence to {email} again.",
+    "email_failed": "You've signed up before, but we couldn't send the email to {email} just now. "
+                    "Please press Try again in a few minutes, or ask {owner}.",
     "check_email": "We've sent your licence to {email}. It should arrive in a few minutes.",
     "auto_failed": "We couldn't switch on The Den by itself. Paste the key from your email to finish.",
     "token_empty": "Please paste the key from your email.",
@@ -310,6 +312,8 @@ class Module:
                     "message": MSG["waiting"].format(first=self._first(st), owner=self._owner())}
 
         if code == 200 and body.get("status") == "exists":
+            if body.get("email_sent") is not True:        # never say "emailed" when the server could not send it
+                return self._fail(st, "email_failed", "retry", MSG["email_failed"].format(email=email, owner=self._owner()))
             st.update(status="sent", signed_up_at=st.get("signed_up_at") or _now_iso(), last_error="")
             self._put(st)
             return {"ok": True, "code": "exists", "next": "check_email", "status": "sent",

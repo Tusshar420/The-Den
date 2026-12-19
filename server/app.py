@@ -357,7 +357,8 @@ def create_app(settings: Settings, mailer: Optional[Mailer] = None) -> FastAPI:
                 return error(429, "rate_limited", TOO_MANY)
             sent = await run_in_threadpool(send_licence, user_id, stored_name, email, token, True)
             return reply(200, {"status": "exists", "email_sent": sent,
-                               "message": "You're already signed up. We've emailed your licence again."})
+                               "message": ("You're already signed up. We've emailed your licence again." if sent else
+                                           "You're already signed up, but we couldn't send the email just now. Please try again in a few minutes.")})
         sent = await run_in_threadpool(send_licence, user_id, stored_name, email, token, False)
         return reply(201, {"status": "created",
                            "licence": {"token": token, "public_key": lic.public_key,

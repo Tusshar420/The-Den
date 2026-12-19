@@ -1,0 +1,13 @@
+{
+  "name": "plugins_hub",
+  "version": "1.0.0",
+  "description": "Lists the GitHub repos (plugin sources) and Claude plugins added on this computer, with on/off switches, update and add-a-repo. Powers the Plugins page.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {},
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

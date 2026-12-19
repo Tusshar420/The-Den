@@ -11,6 +11,7 @@ database from tests/helpers.
 
 import importlib.util
 import json
+import time
 import logging
 import re
 from unittest import mock
@@ -206,6 +207,12 @@ class UsageCounts(TestBase):
         self.assertFalse(self.mod._due())
         self.ctx.config["interval_minutes"] = 1          # clamped up to 15 minutes
         self.assertEqual(self.mod.interval_seconds(), 15 * 60)
+
+    def test_failed_upload_is_retried_soon_not_after_a_whole_interval(self):
+        self.capture_upload(reply={"ok": False, "reason": "revoked"})
+        self.assertFalse(self.mod._due())
+        self.assertTrue(self.mod._due(time.time() + uc.RETRY_SECONDS + 5))      # soon again ...
+        self.assertLess(uc.RETRY_SECONDS, self.mod.interval_seconds())          # ... well before a full interval
 
     def test_thread_starts_and_stops(self):
         with mock.patch.object(uc, "FIRST_DELAY", 3600):

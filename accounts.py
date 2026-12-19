@@ -128,15 +128,30 @@ def exists(account_id: Optional[str]) -> bool:
     return bool(account_id and _find(account_id))
 
 
-def for_project(project_id: int, own: Optional[str] = "?", default: Optional[str] = None) -> str:
+def excluded_for(project_id: int) -> set[str]:
+    """The account ids this project must never run on (its Settings › Never use)."""
+    return set(db.get_project_settings(project_id).get("excluded_accounts") or [])
+
+
+def for_project(project_id: int, own: Optional[str] = "?", default: Optional[str] = None,
+                excluded: Optional[set[str]] = None) -> str:
     """The account a project's Claude Code tasks run on: its own, or the default
-    account if it has none. own / default skip the lookups when the caller has
-    them already (own=None means "no account of its own")."""
+    account if it has none. Accounts the project excludes are never picked: if
+    the default is excluded, the first account that isn't is used instead.
+    own / default / excluded skip the lookups when the caller has them already
+    (own=None means "no account of its own")."""
+    settings = db.get_project_settings(project_id) if own == "?" or excluded is None else {}
     if own == "?":
-        own = db.get_project_settings(project_id)["claude_account"]
-    if own and exists(own):
+        own = settings["claude_account"]
+    if excluded is None:
+        excluded = set(settings.get("excluded_accounts") or [])
+    if own and own not in excluded and exists(own):
         return own
-    return default or active_id()
+    default = default or active_id()
+    if default not in excluded:
+        return default
+    ids = ([MAC] if mac_shown() else []) + [a["id"] for a in _load()]
+    return next((i for i in ids if i not in excluded), default)
 
 
 def set_alias(account_id: str, alias: str) -> bool:

@@ -1,0 +1,14 @@
+{
+ "id": "night-shift-film",
+ "label": "Night Shift",
+ "tagline": "A director's editing desk loaded with real, openly licensed film clips.",
+ "tags": [
+  "Film",
+  "Video",
+  "Interactive"
+ ],
+ "skill": "",
+ "kind": "Film",
+ "mine": true,
+ "build_note": "Match the look, structure and scroll experience of the reference site 'Night Shift' but for the new business. Vite + vanilla JS. Keep it phone friendly and check it builds."
+}

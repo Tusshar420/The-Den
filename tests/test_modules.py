@@ -351,6 +351,16 @@ class Module:
         self.assertEqual((self.st("s")["status"], self.st("s")["stage"]), (FAILED, "start"))
         self.assertEqual(self.mgr.commands(), [])
 
+    def test_start_failure_calls_stop_so_threads_do_not_leak(self):
+        self.write("leak", '''
+            class Module:
+                def start(self): raise ValueError("after opening something")
+                def stop(self): open(__file__ + ".stopped", "w").close()
+        ''')
+        self.boot()
+        self.assertEqual(self.st("leak")["stage"], "start")
+        self.assertTrue(any(self.root.rglob("leak/module.py.stopped")))
+
     def test_stop_and_unload_errors_are_recorded_and_cleanup_still_happens(self):
         self.write("bad", TOOL_CODE.format(tool="badtool", caps="[]", body='return {"text": "x"}') + '''
 class Module:

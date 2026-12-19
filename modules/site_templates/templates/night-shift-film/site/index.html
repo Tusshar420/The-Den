@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIGHT SHIFT — an editing desk for a small film studio (concept)</title>
+<meta name="description" content="Concept project: a director's editing desk. Drag the filmstrip, scrub the timecode, filter by genre, read case studies and build a screening reel that plays in order.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="#/" aria-label="NIGHT SHIFT, home">NIGHT<b>SHIFT</b></a>
+  <nav aria-label="Main">
+    <a href="#/" id="nDesk">Desk</a>
+    <a href="#/index" id="nIndex">Index</a>
+    <button id="nReel" type="button">Reel <span id="reelN">0</span></button>
+  </nav>
+</header>
+<main id="main">
+  <section class="stage" id="stage" aria-label="Screen">
+    <div class="monitor" id="monitor">
+      <canvas id="mon" width="1200" height="502" role="img" aria-label="Film playback area"></canvas>
+      <div class="fallback" id="fb" hidden></div>
+      <div class="osd"><span class="tally" id="tally">Stopped</span><span class="osdTitle" id="osdTitle"></span></div>
+      <div class="emptyMsg" id="emptyMsg" hidden><p>Your reel is empty.</p><p class="sm">Press “+ Reel” on any film, then come back.</p></div>
+      <div class="endcard" id="endcard" hidden><p>End</p><button type="button" id="again" class="btn">Play again</button></div>
+    </div>
+    <div class="transport" id="transport" role="group" aria-label="Playback controls">
+      <button type="button" id="bPrev" class="ic" aria-label="Previous film" title="Previous film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button type="button" id="bPlay" class="ic play" aria-label="Play" title="Play / pause (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pIcon" d="M7 4l13 8-13 8z"/></svg></button>
+      <button type="button" id="bNext" class="ic" aria-label="Next film" title="Next film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+      <input type="range" id="scrub" min="0" max="0" step="1" value="0" aria-label="Scrub through the sequence">
+      <output id="tcOut" class="tc" aria-hidden="true">00:00:00:00</output>
+      <span class="tcTot" aria-hidden="true">/ <span id="tcTot">00:00:00:00</span></span>
+      <button type="button" id="bStudy" class="btn small ghost">Case study</button>
+      <button type="button" id="bReelAdd" class="btn small ghost" aria-pressed="false">+ Reel</button>
+      <button type="button" id="bScreen" class="btn small">Screening</button>
+      <button type="button" id="bExit" class="btn small exit">Exit</button>
+    </div>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </section>
+
+  <section class="desk" aria-label="Editing desk">
+    <div class="deskbar">
+      <div class="seg2" role="group" aria-label="Source">
+        <button type="button" id="srcLib" aria-pressed="true">Library</button>
+        <button type="button" id="srcReel" aria-pressed="false">Reel <span id="srcN">0</span></button>
+      </div>
+      <div class="chips" id="genres" role="group" aria-label="Filter by genre"></div>
+      <div class="seg2 right" role="group" aria-label="View">
+        <button type="button" id="vTime" aria-pressed="true">Timeline</button>
+        <button type="button" id="vIndex" aria-pressed="false">Index</button>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="lower">
+        <div id="stripView">
+          <div class="strip-wrap" id="stripWrap" tabindex="0" role="group" aria-label="Filmstrip. Drag or click to move through the films. With this focused, use the left and right arrow keys to move one frame, hold Shift for one second.">
+            <div class="playhead" aria-hidden="true"><span id="phTc">00:00:00:00</span></div>
+            <div class="strip" id="strip"></div>
+          </div>
+          <p class="hint" id="stripHint">Drag the strip, or press the arrow keys while it is focused.</p>
+        </div>
+        <div id="indexView" hidden>
+          <div class="sortbar"><label for="sort">Sort</label><select id="sort"><option value="order">Order</option><option value="az">A–Z</option><option value="short">Shortest first</option><option value="new">Newest first</option></select><span id="count" class="count"></span></div>
+          <table class="idx"><caption class="sr">All films</caption><thead><tr><th scope="col">No.</th><th scope="col">Film</th><th scope="col">Genre</th><th scope="col">Year</th><th scope="col">Run</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody id="idxBody"></tbody></table>
+        </div>
+      </div>
+      <aside class="reel" id="reel" aria-labelledby="reelH">
+        <h2 id="reelH">Your reel</h2>
+        <ol id="reelList"></ol>
+        <p class="reelEmpty" id="reelEmpty">Nothing yet. Press “+ Reel” on any film.</p>
+        <p class="reelTot" id="reelTot"></p>
+        <div class="reelBtns"><button type="button" id="reelPlay" class="btn">Play reel</button><button type="button" id="reelSheet" class="btn ghost">Run sheet</button><button type="button" id="reelClear" class="btn ghost">Clear</button></div>
+      </aside>
+    </div>
+  </section>
+  <footer class="foot"><p id="note"></p></footer>
+</main>
+<dialog id="study" aria-labelledby="stTitle"></dialog>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>

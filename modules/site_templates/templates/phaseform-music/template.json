@@ -1,0 +1,14 @@
+{
+ "id": "phaseform-music",
+ "label": "Phaseform",
+ "tagline": "A sound instrument you can play, with a 3D sculpture moving to the real audio.",
+ "tags": [
+  "Music",
+  "3D",
+  "Interactive"
+ ],
+ "skill": "",
+ "kind": "Music",
+ "mine": true,
+ "build_note": "Match the look, structure and scroll experience of the reference site 'Phaseform' but for the new business. Vite + vanilla JS. Keep it phone friendly and check it builds."
+}

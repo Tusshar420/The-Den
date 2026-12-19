@@ -12,6 +12,7 @@ failure (Google not connected, offline) is only logged. Events can be switched o
 import json
 import logging
 import threading
+import time
 from pathlib import Path
 from typing import Any, Optional
 
@@ -78,8 +79,25 @@ def send(event: str, wait: bool = False, force: bool = False, **fields: Any) -> 
         return False
     if wait:
         return _deliver(event, fields)
-    threading.Thread(target=_deliver, args=(event, fields), daemon=True, name="den-mail").start()
+    threading.Thread(target=_deliver_with_retries, args=(event, fields), daemon=True, name="den-mail").start()
     return True
+
+
+# A mail that fails (Google down for a minute, a token that needs refreshing) is tried again a few times,
+# not dropped: after 1, 5 and 15 minutes.
+RETRY_DELAYS = (60, 300, 900)
+
+
+def _deliver_with_retries(event: str, fields: dict[str, Any]) -> bool:
+    if _deliver(event, fields):
+        return True
+    for delay in RETRY_DELAYS:
+        time.sleep(delay)
+        if _deliver(event, fields):
+            log.info("Email '%s' sent after a retry", event)
+            return True
+    log.error("Email '%s' could not be sent after %d retries", event, len(RETRY_DELAYS))
+    return False
 
 
 # ------------------------------------------------------------------ restarts
@@ -88,8 +106,8 @@ def note_restart_requested(hard: bool, busy: list[int]) -> None:
     """A restart was asked for: remember it for the next start, and say so."""
     try:
         RESTART_MARK.write_text(json.dumps({"at": db._now(), "hard": hard}))
-    except OSError:
-        pass
+    except OSError as e:
+        log.warning("Could not write the restart marker: %s", e)
     if hard:
         detail = "Stopping what is running now and restarting within seconds."
     elif busy:

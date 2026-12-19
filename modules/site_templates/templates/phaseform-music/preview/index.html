@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PHASEFORM — a sound instrument you can play</title>
+<meta name="description" content="A playable browser instrument: four layers, faders, solo, presets and a 3D sculpture driven by the real audio signal. Concept project by Kodeaura7.">
+<meta property="og:title" content="PHASEFORM"><meta property="og:description" content="Start the sound, isolate a layer, shape the mix.">
+<meta name="theme-color" content="#07080a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="./assets/index-C7-ocS2K.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DFsuYHQC.css">
+</head>
+<body>
+<a class="skip" href="#console">Skip to controls</a>
+<header class="top"><a class="mark" href="#" aria-label="PHASEFORM">PHASE<i>/</i>FORM</a><p class="tag">An instrument, not a video. Sound starts only when you press play.</p></header>
+<main>
+  <section class="stage" aria-label="Sound sculpture">
+    <canvas id="viz" aria-label="3D sculpture driven by the audio signal" role="img"></canvas>
+    <div class="idle" id="idle"><button id="start" class="big">Start sound</button><p>Turn your volume to a comfortable level first.</p></div>
+    <div class="live" id="live" aria-live="polite"></div>
+  </section>
+  <section class="console" id="console" aria-label="Mixer">
+    <div class="transport">
+      <button id="play" class="btn solid" aria-pressed="false">Play</button>
+      <button id="reset" class="btn">Reset</button>
+      <label class="sel">Preset <select id="preset"></select></label>
+      <div class="fx"><label>Filter <input id="fxF" type="range" min="0" max="1" step="0.01"></label><label>Space <input id="fxS" type="range" min="0" max="1" step="0.01"></label></div>
+    </div>
+    <div class="strips" id="strips"></div>
+    <div class="saves">
+      <div class="sv-row"><input id="mixName" placeholder="Name your mix" maxlength="24" aria-label="Mix name"><button id="saveMix" class="btn">Save mix</button></div>
+      <ul id="mixList" aria-label="Saved mixes"></ul>
+      <p class="small" id="msg" role="status"></p>
+    </div>
+  </section>
+</main>
+<noscript><p style="padding:2rem">PHASEFORM needs JavaScript and Web Audio.</p></noscript>
+</body>
+</html>

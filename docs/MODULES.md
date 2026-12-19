@@ -38,8 +38,8 @@ A module that is disabled, invalid or blocked is never imported and nothing is i
 Statuses: `running`, `disabled`, `blocked` (a dependency problem), `failed` (a stage
 raised - see `stage`/`detail`/`errors`), `invalid` (bad manifest or config).
 
-If `initialize` or `start` raises, `stop()`/`unload()` are **not** called (nothing
-finished starting); every tool, command and listener it registered is removed and its
+If `initialize` raises, `stop()`/`unload()` are **not** called (nothing
+finished starting). If `start` raises, `stop()` **is** called once (it may have opened threads or sockets), so write `stop()` to cope with a half-started module; every tool, command and listener it registered is removed and its
 `ctx.add_cleanup` callbacks run. If `stop()` or `unload()` raise, the errors are
 recorded and the removal still happens.
 

@@ -69,6 +69,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 FIRST_DELAY = 120                   # seconds after start before the first collect/upload
 COLLECT_SECONDS = 600               # how often den_usage's totals are read
+RETRY_SECONDS = 600                 # after a failed upload, try again this soon (checked every COLLECT_SECONDS)
 MIN_INTERVAL, MAX_INTERVAL, DEFAULT_INTERVAL = 15, 7 * 24 * 60, 360
 
 
@@ -274,7 +275,7 @@ class Module:
             self.ctx.log.info("usage counts sent (%d rows)", rows)
             return {"ok": True, "code": 200, "reason": "", "stored": stored, "rows": rows}
         reason = body.get("reason") if isinstance(body.get("reason"), str) else ("offline" if code == 0 else "server_error")
-        self.ctx.log.info("usage counts not sent: %s %s", code, reason[:40])
+        self.ctx.log.warning("usage counts not sent (will retry in %d min): %s %s", RETRY_SECONDS // 60, code, reason[:40])
         return {"ok": False, "code": code, "reason": reason[:40], "rows": rows}
 
     def _post(self, url: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -312,7 +313,11 @@ class Module:
             then = datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
         except ValueError:
             return True
-        return (now or time.time()) - then >= self.interval_seconds()
+        # A failed upload (offline, server down) is tried again soon, not after a whole interval.
+        wait = self.interval_seconds()
+        if isinstance(last, dict) and last.get("ok") is False:
+            wait = min(wait, RETRY_SECONDS)
+        return (now or time.time()) - then >= wait
 
     def tick(self) -> Optional[dict[str, Any]]:
         self.collect()

@@ -1,0 +1,18 @@
+{
+  "name": "den_health",
+  "version": "1.0.0",
+  "description": "Watches the Den's health (database, free disk, backups, stuck tasks, background worker). Emails once when something goes wrong and once when it is fixed. Command: health-check.",
+  "enabled": true,
+  "entry": "module.py",
+  "requires": {},
+  "optional": {},
+  "config": {
+    "check_minutes": {"type": "integer", "default": 5},
+    "min_free_gb": {"type": "number", "default": 2},
+    "backup_max_hours": {"type": "integer", "default": 48},
+    "stuck_hours": {"type": "integer", "default": 6}
+  },
+  "secrets": [],
+  "capabilities": [],
+  "hot_reload": true
+}

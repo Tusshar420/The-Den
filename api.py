@@ -3114,6 +3114,8 @@ class ProjectSettingsIn(BaseModel):
     auto_in_progress: Optional[bool] = None
     # An accounts.py id: every Claude Code task of the project runs on it. "" = the default account.
     claude_account: Optional[str] = Field(None, max_length=40)
+    # Accounts this project must never use (accounts.py ids). Saved as a whole list; [] clears it.
+    excluded_accounts: Optional[list[str]] = Field(None, max_length=20)
     # Phase autopilot (phases.py): manual | timeline | capacity, and the weekly-usage % it won't feed work past.
     autopilot: Optional[str] = Field(None, max_length=20)
     autopilot_ceiling: Optional[int] = None
@@ -3220,7 +3222,11 @@ def update_project_settings(project_id: int, body: ProjectSettingsIn):
         new = fields["claude_account"].strip()
         if new and not accounts.exists(new):
             raise HTTPException(status_code=400, detail="No such Claude account - add it in Settings › Claude account first")
-        moved = accounts.for_project(project_id, own=new or None) != accounts.for_project(project_id)
+    old_account = accounts.for_project(project_id)
+    if "excluded_accounts" in fields or "claude_account" in fields:
+        new_excl = set(fields["excluded_accounts"]) if "excluded_accounts" in fields else accounts.excluded_for(project_id)
+        new_own = (fields["claude_account"].strip() or None) if "claude_account" in fields else "?"
+        moved = accounts.for_project(project_id, own=new_own, excluded=new_excl) != old_account
     db.update_project_settings(project_id, **fields)
     if moved:
         # A task waiting out the old account's limit may try the new account at once.

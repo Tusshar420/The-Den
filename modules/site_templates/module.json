@@ -1,0 +1,6 @@
+{"name": "site_templates", "version": "1.0.0",
+ "description": "Website Templates: pick a ready-made website design, reuse it or have Claude generate a new site with the website-animations skill, and get a Den project to manage it.",
+ "enabled": true, "entry": "module.py", "requires": {}, "optional": {},
+ "config": {"sites_root": {"type": "string", "default": "workspace/websites"},
+            "category": {"type": "string", "default": "work"}},
+ "secrets": [], "capabilities": [], "hot_reload": true}

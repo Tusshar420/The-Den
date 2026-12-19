@@ -1,0 +1,1095 @@
+{
+ "start": "2026-12-17T03:44:19.462Z",
+ "round": 2,
+ "idle": 0,
+ "errors": 0,
+ "status": "fail",
+ "history": [
+  {
+   "at": "2026-12-17T08:57:01.944Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 57,
+   "round": 1,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-17T08:57:04.864Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 57,
+   "round": 1,
+   "reused": true,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-17T09:01:17.042Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 24,
+   "round": 2,
+   "reused": false,
+   "stopHookActive": false
+  },
+  {
+   "at": "2026-12-17T09:01:20.992Z",
+   "mode": "manual",
+   "status": "fail",
+   "fails": 24,
+   "round": 2,
+   "reused": true,
+   "stopHookActive": false
+  }
+ ],
+ "max": 3,
+ "marker": {
+  "page": "index.html",
+  "url": null,
+  "root": null,
+  "kind": "place",
+  "category": "restaurant",
+  "primary": "Book a table",
+  "rounds": 3,
+  "start": "2026-12-17T03:44:19.462Z",
+  "by": "gate.mjs --start"
+ },
+ "manual": true,
+ "roundKey": "1ae4b2d9d3cdc871:da39a3ee",
+ "roundFree": false,
+ "idleFree": false,
+ "blockKey": null,
+ "fp": "1ae4b2d9d3cdc871",
+ "page": "index.html",
+ "found": {
+  "fails": [
+   {
+    "check": "cut-text",
+    "where": "footer#contact > div.wrap > div.closing__cta.close--word > p.close__word \"Pellam & Rye\"",
+    "msg": "cut 63px at the top by the overflow of footer#contact > div.wrap > div.closing__cta.close--word > p.close__word",
+    "fix": "give the text room: no overflow clipping a line, no line past its box",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "cut-text"
+    ],
+    "wheres": [
+     "footer#contact > div.wrap > div.closing__cta.close--word > p.close__word \"Pellam & Rye\""
+    ]
+   },
+   {
+    "check": "copy-headings",
+    "where": "h2#story-h \"The kitchen\"",
+    "msg": "\"The kitchen\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"Reservations\")",
+    "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "copy-headings"
+    ],
+    "wheres": [
+     "h2#story-h \"The kitchen\""
+    ]
+   },
+   {
+    "check": "text-contrast",
+    "where": "div.wrap > div.closing__links > div.footer__legal > span \"© 2026 Pellam & Rye Privacy Terms\"",
+    "msg": "a caption, label or muted line in #feddd7 on #d92b21 reads 3.83:1 (needs 4.5:1); 4 like it, like \"Privacy\", \"Terms\", \"Photographs via Unspla\"",
+    "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "text-contrast"
+    ],
+    "wheres": [
+     "div.wrap > div.closing__links > div.footer__legal > span \"© 2026 Pellam & Rye Privacy Terms\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(1) > img \"img: A cake topped with poached pears an\"",
+    "msg": "photo-999-960.jpg: 282x188 shown at 282x282, blown up 1.50x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > div.strip > a.m-zoom:nth-of-type(1) > img \"img: A cake topped with poached pears an\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(2) > img \"img: A bowl of colourful salad seen from\"",
+    "msg": "photo-488-960.jpg: 282x188 shown at 282x282, blown up 1.50x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > div.strip > a.m-zoom:nth-of-type(2) > img \"img: A bowl of colourful salad seen from\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(3) > img \"img: A halved red onion, parsnip and her\"",
+    "msg": "photo-292-960.jpg: 282x186 shown at 282x282, blown up 1.52x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > div.strip > a.m-zoom:nth-of-type(3) > img \"img: A halved red onion, parsnip and her\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(4) > img \"img: A honey dipper resting in a ceramic\"",
+    "msg": "photo-312-960.jpg: 282x188 shown at 282x282, blown up 1.50x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > div.strip > a.m-zoom:nth-of-type(4) > img \"img: A honey dipper resting in a ceramic\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > div.grid.grid--top > figure.develop.span-6 > img \"img: The bar at the back of the room, wi\"",
+    "msg": "photo-f110892796-960.jpg: 587x440 shown at 588x588, blown up 1.34x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > div.grid.grid--top > figure.develop.span-6 > img \"img: The bar at the back of the room, wi\""
+    ]
+   },
+   {
+    "check": "container-edges",
+    "where": "h2#visit-h \"Visit\"",
+    "msg": "the h2 starts 48px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+    "fix": "start the text on the container's left, or on the one split line every split shares",
+    "widths": [
+     1440
+    ],
+    "from": "consistency",
+    "ids": [
+     "container-edges"
+    ],
+    "wheres": [
+     "h2#visit-h \"Visit\""
+    ]
+   },
+   {
+    "check": "off-grid",
+    "where": "div.closing__links > div.footer__legal > span > a:nth-of-type(2) \"Terms\"",
+    "msg": "left edge at 217px, 16px off a common edge of its section at 201px (3 elements)",
+    "fix": "move it onto the page margin, or the column edge its section uses",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "off-grid"
+    ],
+    "wheres": [
+     "div.closing__links > div.footer__legal > span > a:nth-of-type(2) \"Terms\""
+    ]
+   },
+   {
+    "check": "contrast",
+    "where": "div.wrap > div.section-head.section-head--row > p.t-small > a.link \"See the menu\"",
+    "msg": "body text over a effect reads at 4.1:1 at its worst tenth (needs 4.5:1), on a busy ground",
+    "fix": "put the text on a calm part of the picture, or on a solid panel",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "contrast"
+    ],
+    "wheres": [
+     "div.wrap > div.section-head.section-head--row > p.t-small > a.link \"See the menu\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(1) > img \"img: Stacks of white plates on a steel s\"",
+    "msg": "photo-f204592434-500.jpg: 195x109 shown at 170x204, blown up 1.87x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > ul.wall > li.m-zoom:nth-of-type(1) > img \"img: Stacks of white plates on a steel s\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(2) > img \"img: A long white dish of cheeses, nuts \"",
+    "msg": "photo-f74766913-500.jpg: 195x146 shown at 170x204, blown up 1.40x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > ul.wall > li.m-zoom:nth-of-type(2) > img \"img: A long white dish of cheeses, nuts \""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(3) > img \"img: A wire basket of courgettes, yellow\"",
+    "msg": "photo-m61660576-500.jpg: 195x129 shown at 170x204, blown up 1.58x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > ul.wall > li.m-zoom:nth-of-type(3) > img \"img: A wire basket of courgettes, yellow\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(4) > img \"img: A white cup filled with fresh raspb\"",
+    "msg": "photo-429-500.jpg: 195x109 shown at 170x204, blown up 1.87x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > ul.wall > li.m-zoom:nth-of-type(4) > img \"img: A white cup filled with fresh raspb\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(5) > img \"img: Milk poured from a steel jug into a\"",
+    "msg": "photo-c141-500.jpg: 195x130 shown at 170x204, blown up 1.57x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > ul.wall > li.m-zoom:nth-of-type(5) > img \"img: Milk poured from a steel jug into a\""
+    ]
+   },
+   {
+    "check": "photo-upscale",
+    "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(6) > img \"img: A wooden crate of carrots with thei\"",
+    "msg": "photo-m61663250-500.jpg: 195x129 shown at 170x204, blown up 1.58x",
+    "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "photo-upscale"
+    ],
+    "wheres": [
+     "div.wrap > ul.wall > li.m-zoom:nth-of-type(6) > img \"img: A wooden crate of carrots with thei\""
+    ]
+   },
+   {
+    "check": "menu-toggle",
+    "where": "header.nav.nav--split > div.wrap.nav__bar > button.nav__toggle \"Menu\"",
+    "msg": "the menu button keeps aria-expanded=\"false\" after a click: its state never changes (system.js flips it on .nav__toggle)",
+    "fix": "use the starter's button: <button class=\"nav__toggle\" type=\"button\" aria-expanded=\"false\" aria-label=\"Menu\">; system.js flips it",
+    "widths": [
+     390
+    ],
+    "from": "consistency",
+    "ids": [
+     "menu-toggle"
+    ],
+    "wheres": [
+     "header.nav.nav--split > div.wrap.nav__bar > button.nav__toggle \"Menu\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "#menu p.t-small \"The menu changes every Wednesday\"",
+    "msg": "starts at x 827.9; the lines are 120 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "#menu p.t-small \"The menu changes every Wednesday\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "#gallery p.t-small \"See the menu\"",
+    "msg": "starts at x 1175.5; the lines are 120 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "#gallery p.t-small \"See the menu\""
+    ]
+   },
+   {
+    "check": "edge-left",
+    "where": "#booking p.t-small \"We reply within a day.\"",
+    "msg": "starts at x 1120.1; the lines are 120 and the column starts",
+    "fix": "start it on the .wrap left line",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "edge-left"
+    ],
+    "wheres": [
+     "#booking p.t-small \"We reply within a day.\""
+    ]
+   },
+   {
+    "check": "lines",
+    "where": "page",
+    "msg": "headings and leads start on 5 lines (x 120, 732, 827.9, 1175.5, 1120.1); the page has 120 and one split line",
+    "fix": "put the block on the .wrap lines or the grid columns",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "lines"
+    ],
+    "wheres": [
+     "page"
+    ]
+   },
+   {
+    "check": "sparse",
+    "where": "#visit section.section \"Visit Cooper's RowMillgate Get d\"",
+    "msg": "its content fills 49% of its screen; merge it or give it its visual (0.55 is the aim)",
+    "fix": "fill the section or make it a screen shorter",
+    "widths": [
+     1440
+    ],
+    "from": "layout",
+    "ids": [
+     "sparse"
+    ],
+    "wheres": [
+     "#visit section.section \"Visit Cooper's RowMillgate Get d\""
+    ]
+   },
+   {
+    "check": "neighbour",
+    "where": "#menu section.section \"Dinner menu The menu changes eve\"",
+    "msg": "framed, 27px of #story section.section \"The kitchen Pellam & Rye is a sm\" shows",
+    "fix": "keep the next section's heading and picture out of this screen",
+    "widths": [
+     390
+    ],
+    "from": "layout",
+    "ids": [
+     "neighbour"
+    ],
+    "wheres": [
+     "#menu section.section \"Dinner menu The menu changes eve\""
+    ]
+   }
+  ],
+  "warns": [
+   {
+    "check": "scroll-reveal",
+    "where": "section#story > div.wrap > div.grid.grid--top > figure.develop.span-6",
+    "msg": "starts an animation (1.6 s) the moment it is scrolled into view (an IntersectionObserver) on img (inside a dealt moment's section, [data-moment]: an enter moment is expected on every kind; its still is judged under reduced motion)",
+    "fix": "show it at rest: no fade, rise or unmask when it is scrolled into view",
+    "widths": [
+     1440,
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "copy-actions",
+    "where": "(the page)",
+    "msg": "the main action \"Book a table\" does not read word for word the same in the nav or hero and the closing section",
+    "fix": "few actions, one wording: at most 2 in the hero, the main action word for word in nav, hero and close",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#visit / section#menu",
+    "msg": "423px between these sections, +41% against the median 299px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "section#menu / section#story",
+    "msg": "212px between these sections, -29% against the median 299px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "links",
+    "where": "div.closing__links > div.footer__legal > span > a:nth-of-type(1) \"Privacy\"",
+    "msg": "\"Privacy\" goes to privacy.html, which does not exist here",
+    "fix": "point every link at a real section, page or file",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "links",
+    "where": "div.closing__links > div.footer__legal > span > a:nth-of-type(2) \"Terms\"",
+    "msg": "\"Terms\" goes to terms.html, which does not exist here",
+    "fix": "point every link at a real section, page or file",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-set",
+    "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(5) > img \"photo-c141-500.jpg\"",
+    "msg": "10 photographs in more than one look: lightness from 0.28 to 0.74; saturation from 0.13 to 0.52; the odd one out is photo-c141-500.jpg",
+    "fix": "grade the photographs to one look (light, colour, warmth), or replace the odd one out",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-credit",
+    "where": "(the page text)",
+    "msg": "2 library sources (unsplash, wikimedia): the page credits unsplash, the page credits wikimedia; confirm each shows the client's own product, place or people",
+    "fix": "confirm the library photograph shows the client's own product, place or people; otherwise replace it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-labels",
+    "where": "header.nav.nav--split > div.wrap.nav__bar > a.nav__logo \"Pellam & Rye\"",
+    "msg": "\"Pellam & Rye\" opens a section headed \"Restaurant on Cooper's Row, Millgate\"",
+    "fix": "name each nav link after the heading of the section it opens",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-labels",
+    "where": "div.nav__item:nth-of-type(1) > div.nav__menu > div.wrap.grid > a.menu-card.span-3:nth-of-type(1) \"Small plates From 5.50\"",
+    "msg": "\"Small plates From 5.50\" opens a section headed \"Dinner menu\"",
+    "fix": "name each nav link after the heading of the section it opens",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-labels",
+    "where": "div.nav__item:nth-of-type(1) > div.nav__menu > div.wrap.grid > a.menu-card.span-3:nth-of-type(2) \"Mains From 22\"",
+    "msg": "\"Mains From 22\" opens a section headed \"Dinner menu\"",
+    "fix": "name each nav link after the heading of the section it opens",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-labels",
+    "where": "div.nav__item:nth-of-type(1) > div.nav__menu > div.wrap.grid > a.menu-card.span-3:nth-of-type(3) \"Sweet From 8\"",
+    "msg": "\"Sweet From 8\" opens a section headed \"Dinner menu\"",
+    "fix": "name each nav link after the heading of the section it opens",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-labels",
+    "where": "div.wrap.nav__bar > nav.nav__links > div.nav__item:nth-of-type(2) > a.nav__link \"Story\"",
+    "msg": "\"Story\" opens a section headed \"The kitchen\"",
+    "fix": "name each nav link after the heading of the section it opens",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "nav-current",
+    "where": "header.nav.nav--split",
+    "msg": "the nav stays on screen with 4 links to the page's sections, but never marks the one you are in (no link changes as the page scrolls)",
+    "fix": "mark the link of the section on screen (a colour, a weight or a line under it) as the visitor scrolls",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "split-align",
+    "where": "section#story > div.wrap > div.grid.grid--top \"The kitchen\"",
+    "msg": "the splits sit two ways: 2 to the middle of the taller side (\"Visit\", \"Name Email Day Time Gu\"); 1 to the top of the taller side (\"The kitchen\")",
+    "fix": "set every split one way: the text to the top of its visual, or every one centred on it",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "action-repeat",
+    "where": "header.nav.nav--split > div.wrap.nav__bar > div.nav__actions > a.btn.btn--primary \"request a table\"",
+    "msg": "\"request a table\" shows 2 times on the first screen at 1440px (nav, hero): the nav's button and the hero's; nothing else on the screen may repeat it",
+    "fix": "show the action once a screen besides the nav's button: the hero's, the close's or the phone bar's, never all at once",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "assumed",
+    "where": "div.hero-text > div.hero__text > p.hero__lead > span \"18:00\"",
+    "msg": "12 facts marked as assumed, for the report: \"18:00\", \"Wednesday to Friday 18:00 to 22:00 Saturday and Sunday 12:00\", \"8.50\", \"9.00\", \"5.50\", \"26.00\", \"22.00\", \"27.50\", \"9.00\", \"8.00\" and more",
+    "fix": "list each assumed fact in the report for the client to confirm, or take it from the brief",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "form-send",
+    "where": "div.wrap > div.grid:nth-of-type(2) > div.book__form.span-6 > form.form \"mailto:hello@pellamrye.example\"",
+    "msg": "the form opens a mail to hello@pellamrye.example: a stand-in until the client gives its form address; list it in the report",
+    "fix": "send the form to the client's address (data-endpoint) and show the confirmation only after it answers; list a mailto stand-in in the report",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-height",
+    "where": "main#top",
+    "msg": "the page is 7 screens long (6300px on a 900px screen): a place page runs 3 to 6 screens (over 7 FAIL) (SR-2)",
+    "fix": "keep a place page at 3 to 6 screens: merge a short block into the section above, or cut a section",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-air",
+    "where": "section#visit \"Visit Cooper's RowMillgate Get direction\"",
+    "msg": "the content fills 52% of the section's height (469 of 900px): 55% or more (40% WARN) (SR-3)",
+    "fix": "fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block",
+    "widths": [
+     1440
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "no-visual",
+    "where": "section#menu \"Dinner menu\"",
+    "msg": "pictures, effects and mocks cover 22% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "no-visual",
+    "where": "section#booking \"Reservations\"",
+    "msg": "pictures, effects and mocks cover 22% of this section; a feature section needs a visual (about 25% or more)",
+    "fix": "give the section a visual: a UI fragment on a ground, real icons, or a photograph that fits",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "section-gaps",
+    "where": "main#top > section.hero.hero--place / section#visit",
+    "msg": "115px between these sections, -43% against the median 203px",
+    "fix": "use one gap between sections (all within 25% of each other)",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   },
+   {
+    "check": "photo-set",
+    "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(1) > img \"photo-999-960.jpg\"",
+    "msg": "13 photographs in more than one look: lightness from 0.28 to 0.73; saturation from 0.17 to 0.61; the odd one out is photo-999-960.jpg",
+    "fix": "grade the photographs to one look (light, colour, warmth), or replace the odd one out",
+    "widths": [
+     390
+    ],
+    "from": "consistency"
+   }
+  ],
+  "crashed": [],
+  "seconds": {
+   "consistency": 126,
+   "layout": 8
+  }
+ },
+ "open": [
+  {
+   "check": "cut-text",
+   "where": "footer#contact > div.wrap > div.closing__cta.close--word > p.close__word \"Pellam & Rye\"",
+   "msg": "cut 63px at the top by the overflow of footer#contact > div.wrap > div.closing__cta.close--word > p.close__word",
+   "fix": "give the text room: no overflow clipping a line, no line past its box",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "cut-text"
+   ],
+   "wheres": [
+    "footer#contact > div.wrap > div.closing__cta.close--word > p.close__word \"Pellam & Rye\""
+   ]
+  },
+  {
+   "check": "copy-headings",
+   "where": "h2#story-h \"The kitchen\"",
+   "msg": "\"The kitchen\" names no product, part, place or section (2 headings like it; at most one brand line per page) (and 1 more like it: \"Reservations\")",
+   "fix": "name the thing in every heading: the product, a part, the place or a section noun",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "copy-headings"
+   ],
+   "wheres": [
+    "h2#story-h \"The kitchen\""
+   ]
+  },
+  {
+   "check": "text-contrast",
+   "where": "div.wrap > div.closing__links > div.footer__legal > span \"© 2026 Pellam & Rye Privacy Terms\"",
+   "msg": "a caption, label or muted line in #feddd7 on #d92b21 reads 3.83:1 (needs 4.5:1); 4 like it, like \"Privacy\", \"Terms\", \"Photographs via Unspla\"",
+   "fix": "body text in the ink at 7:1 or more; grey (4.5:1 or more) only for captions and labels",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "text-contrast"
+   ],
+   "wheres": [
+    "div.wrap > div.closing__links > div.footer__legal > span \"© 2026 Pellam & Rye Privacy Terms\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(1) > img \"img: A cake topped with poached pears an\"",
+   "msg": "photo-999-960.jpg: 282x188 shown at 282x282, blown up 1.50x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > div.strip > a.m-zoom:nth-of-type(1) > img \"img: A cake topped with poached pears an\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(2) > img \"img: A bowl of colourful salad seen from\"",
+   "msg": "photo-488-960.jpg: 282x188 shown at 282x282, blown up 1.50x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > div.strip > a.m-zoom:nth-of-type(2) > img \"img: A bowl of colourful salad seen from\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(3) > img \"img: A halved red onion, parsnip and her\"",
+   "msg": "photo-292-960.jpg: 282x186 shown at 282x282, blown up 1.52x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > div.strip > a.m-zoom:nth-of-type(3) > img \"img: A halved red onion, parsnip and her\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > div.strip > a.m-zoom:nth-of-type(4) > img \"img: A honey dipper resting in a ceramic\"",
+   "msg": "photo-312-960.jpg: 282x188 shown at 282x282, blown up 1.50x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > div.strip > a.m-zoom:nth-of-type(4) > img \"img: A honey dipper resting in a ceramic\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > div.grid.grid--top > figure.develop.span-6 > img \"img: The bar at the back of the room, wi\"",
+   "msg": "photo-f110892796-960.jpg: 587x440 shown at 588x588, blown up 1.34x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > div.grid.grid--top > figure.develop.span-6 > img \"img: The bar at the back of the room, wi\""
+   ]
+  },
+  {
+   "check": "container-edges",
+   "where": "h2#visit-h \"Visit\"",
+   "msg": "the h2 starts 48px right of the container's left: every h1 and h2 starts on it, 2px either way (SR-6)",
+   "fix": "start the text on the container's left, or on the one split line every split shares",
+   "widths": [
+    1440
+   ],
+   "from": "consistency",
+   "ids": [
+    "container-edges"
+   ],
+   "wheres": [
+    "h2#visit-h \"Visit\""
+   ]
+  },
+  {
+   "check": "off-grid",
+   "where": "div.closing__links > div.footer__legal > span > a:nth-of-type(2) \"Terms\"",
+   "msg": "left edge at 217px, 16px off a common edge of its section at 201px (3 elements)",
+   "fix": "move it onto the page margin, or the column edge its section uses",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "off-grid"
+   ],
+   "wheres": [
+    "div.closing__links > div.footer__legal > span > a:nth-of-type(2) \"Terms\""
+   ]
+  },
+  {
+   "check": "contrast",
+   "where": "div.wrap > div.section-head.section-head--row > p.t-small > a.link \"See the menu\"",
+   "msg": "body text over a effect reads at 4.1:1 at its worst tenth (needs 4.5:1), on a busy ground",
+   "fix": "put the text on a calm part of the picture, or on a solid panel",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "contrast"
+   ],
+   "wheres": [
+    "div.wrap > div.section-head.section-head--row > p.t-small > a.link \"See the menu\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(1) > img \"img: Stacks of white plates on a steel s\"",
+   "msg": "photo-f204592434-500.jpg: 195x109 shown at 170x204, blown up 1.87x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > ul.wall > li.m-zoom:nth-of-type(1) > img \"img: Stacks of white plates on a steel s\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(2) > img \"img: A long white dish of cheeses, nuts \"",
+   "msg": "photo-f74766913-500.jpg: 195x146 shown at 170x204, blown up 1.40x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > ul.wall > li.m-zoom:nth-of-type(2) > img \"img: A long white dish of cheeses, nuts \""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(3) > img \"img: A wire basket of courgettes, yellow\"",
+   "msg": "photo-m61660576-500.jpg: 195x129 shown at 170x204, blown up 1.58x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > ul.wall > li.m-zoom:nth-of-type(3) > img \"img: A wire basket of courgettes, yellow\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(4) > img \"img: A white cup filled with fresh raspb\"",
+   "msg": "photo-429-500.jpg: 195x109 shown at 170x204, blown up 1.87x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > ul.wall > li.m-zoom:nth-of-type(4) > img \"img: A white cup filled with fresh raspb\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(5) > img \"img: Milk poured from a steel jug into a\"",
+   "msg": "photo-c141-500.jpg: 195x130 shown at 170x204, blown up 1.57x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > ul.wall > li.m-zoom:nth-of-type(5) > img \"img: Milk poured from a steel jug into a\""
+   ]
+  },
+  {
+   "check": "photo-upscale",
+   "where": "div.wrap > ul.wall > li.m-zoom:nth-of-type(6) > img \"img: A wooden crate of carrots with thei\"",
+   "msg": "photo-m61663250-500.jpg: 195x129 shown at 170x204, blown up 1.58x",
+   "fix": "use a source at least as wide as the picture is shown (twice that for sharp screens)",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "photo-upscale"
+   ],
+   "wheres": [
+    "div.wrap > ul.wall > li.m-zoom:nth-of-type(6) > img \"img: A wooden crate of carrots with thei\""
+   ]
+  },
+  {
+   "check": "menu-toggle",
+   "where": "header.nav.nav--split > div.wrap.nav__bar > button.nav__toggle \"Menu\"",
+   "msg": "the menu button keeps aria-expanded=\"false\" after a click: its state never changes (system.js flips it on .nav__toggle)",
+   "fix": "use the starter's button: <button class=\"nav__toggle\" type=\"button\" aria-expanded=\"false\" aria-label=\"Menu\">; system.js flips it",
+   "widths": [
+    390
+   ],
+   "from": "consistency",
+   "ids": [
+    "menu-toggle"
+   ],
+   "wheres": [
+    "header.nav.nav--split > div.wrap.nav__bar > button.nav__toggle \"Menu\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "#menu p.t-small \"The menu changes every Wednesday\"",
+   "msg": "starts at x 827.9; the lines are 120 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "#menu p.t-small \"The menu changes every Wednesday\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "#gallery p.t-small \"See the menu\"",
+   "msg": "starts at x 1175.5; the lines are 120 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440,
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "#gallery p.t-small \"See the menu\""
+   ]
+  },
+  {
+   "check": "edge-left",
+   "where": "#booking p.t-small \"We reply within a day.\"",
+   "msg": "starts at x 1120.1; the lines are 120 and the column starts",
+   "fix": "start it on the .wrap left line",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "edge-left"
+   ],
+   "wheres": [
+    "#booking p.t-small \"We reply within a day.\""
+   ]
+  },
+  {
+   "check": "lines",
+   "where": "page",
+   "msg": "headings and leads start on 5 lines (x 120, 732, 827.9, 1175.5, 1120.1); the page has 120 and one split line",
+   "fix": "put the block on the .wrap lines or the grid columns",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "lines"
+   ],
+   "wheres": [
+    "page"
+   ]
+  },
+  {
+   "check": "sparse",
+   "where": "#visit section.section \"Visit Cooper's RowMillgate Get d\"",
+   "msg": "its content fills 49% of its screen; merge it or give it its visual (0.55 is the aim)",
+   "fix": "fill the section or make it a screen shorter",
+   "widths": [
+    1440
+   ],
+   "from": "layout",
+   "ids": [
+    "sparse"
+   ],
+   "wheres": [
+    "#visit section.section \"Visit Cooper's RowMillgate Get d\""
+   ]
+  },
+  {
+   "check": "neighbour",
+   "where": "#menu section.section \"Dinner menu The menu changes eve\"",
+   "msg": "framed, 27px of #story section.section \"The kitchen Pellam & Rye is a sm\" shows",
+   "fix": "keep the next section's heading and picture out of this screen",
+   "widths": [
+    390
+   ],
+   "from": "layout",
+   "ids": [
+    "neighbour"
+   ],
+   "wheres": [
+    "#menu section.section \"Dinner menu The menu changes eve\""
+   ]
+  }
+ ],
+ "waived": [],
+ "warnCount": 24,
+ "at": "2026-12-17T09:01:20.992Z"
+}

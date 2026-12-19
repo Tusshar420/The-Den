@@ -562,8 +562,13 @@ def make_backup(auto: bool = False) -> dict[str, Any]:
     tmp = dest.with_suffix(".db.part")
     out = sqlite3.connect(tmp)
     try:
-        with db._lock:
-            db.get_conn().backup(out)
+        # Copy from a second connection (WAL lets it read while the Den keeps writing), so the Den's
+        # one shared lock is not held for the whole copy: that is what froze everything during backups.
+        src = sqlite3.connect(f"file:{db.DB_PATH}?mode=ro", uri=True, timeout=30)
+        try:
+            src.backup(out)
+        finally:
+            src.close()
     finally:
         out.close()
     os.chmod(tmp, 0o600)
